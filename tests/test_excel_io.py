@@ -32,3 +32,8 @@ def test_orphan_aspect_rejected(tmp_path):
     wb=workbook_from_request(req);wb['Aspects']['A2']='unknown'
     p=tmp_path/'bad.xlsx';wb.save(p);wb.close()
     with pytest.raises(ValueError): read_workbook(p)
+
+def test_cell_overflow_rejected():
+    from openpyxl import Workbook
+    from dme.excel_io import write_sheet
+    with pytest.raises(ValueError): write_sheet(Workbook(),'Overflow',('text',),[('甲'*32768,)])
