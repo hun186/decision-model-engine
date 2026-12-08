@@ -13,19 +13,15 @@
 
 在各自隔離的模型環境啟動已審查且固定版本的 SystemOne 服務，預設 loopback。Kev 官方伺服器：
 
-    git clone https://github.com/jaredpalmer/kev.git
-    cd kev
-    # 先固定已審查的 upstream commit 與完整模型 revision
-    uv sync --extra serve
-    KEV_DTYPE=bf16 uv run --extra serve python -m kev.serve --run jaredpalmer/kev-9b --port 8008
+    # Review and pin upstream code and weights before launching.
+    # See docs/h100-runbook.md for required environment variables.
+    bash scripts/launch_kev.sh
 
-Clef 官方 checkpoint 提供 joint_schema_model.systemone Python API。DME 提供獨立 text-only HTTP wrapper，需在獨立 CUDA 環境安裝官方模型卡相容版本的 torch、transformers、accelerate、safetensors、huggingface_hub、pillow，及 DME。先下載固定完整 revision 的官方 snapshot、審查其中 Python 程式碼，設定 CLEF_MODEL_PATH 為該本機目錄。不要從未核准的來源執行程式碼。
+Clef：於獨立 CUDA 環境安裝官方相容依賴，下載並審查固定完整 revision 的 snapshot。設定 `CLEF_MODEL_REVISION`（40 字元 SHA）、`CLEF_MODEL_PATH`（basename 必須為該 SHA）、`CLEF_API_KEY`，再啟動：
 
-    export CLEF_MODEL_PATH=/path/to/reviewed/clef-flash/snapshot
-    export CLEF_API_KEY='replace-with-long-random-key'
-    uvicorn dme.clef_server:app --host 127.0.0.1 --port 8009
+    bash scripts/launch_clef.sh
 
-wrapper 只接受 text/noul，BF16 CUDA；以完整 state + schema 的 tokenizer 長度預檢，超過 16384 tokens 拒絕而非截斷。仍須實機驗證官方 snapshot 相容性與長度檢核。官方模型卡：https://huggingface.co/Cloudflare/clef-flash
+兩款模型都應先依 docs/h100-runbook.md 執行模型身分預檢。Clef wrapper 只接受 text/noul，BF16 CUDA；超過完整 state + schema token 容量即拒絕，真實 GPU 驗收尚未完成。
 
 在 DME 環境，服務就緒後：
 
