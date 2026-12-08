@@ -28,3 +28,16 @@ def test_bad_identity_refuses_inference(tmp_path):
 def test_scale_caps():
     assert plans('kev','full')[-1][3][-1]==100
     assert plans('clef','full')[-1][3][-1]==64
+
+def test_interrupted_acceptance_is_incomplete(tmp_path,monkeypatch):
+    import pytest
+    import dme.acceptance as acceptance
+    def interrupted(*a,**k):raise KeyboardInterrupt()
+    monkeypatch.setattr(acceptance,'run_suite',interrupted)
+    b=backend()
+    try:
+        with pytest.raises(KeyboardInterrupt):run_acceptance(b,'kev',REV,tmp_path/'out',0,'smoke',1,'unspecified',snapshot=snapshot)
+    finally:b.close()
+    m=json.loads((tmp_path/'out/manifest.json').read_text())
+    assert m['status']=='incomplete' and m['error_type']=='KeyboardInterrupt'
+    assert m['scenarios'][0]['status']=='interrupted' and m['finished_at']
