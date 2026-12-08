@@ -39,8 +39,8 @@ def test_shadow_preserves_verdict_and_multiple_source_spans():
     result = match(request(evidence_mode="shadow"), fake)
     a,b = result["results"][0]["decisions"]
     original = baseline["results"][0]["decisions"]
-    assert {k:v for k,v in a.items() if k != "passage_evidence"} == original[0]
-    assert {k:v for k,v in b.items() if k != "passage_evidence"} == original[1]
+    assert {k:v for k,v in a.items() if k not in ("passage_evidence", "evidence_diagnostics")} == original[0]
+    assert {k:v for k,v in b.items() if k not in ("passage_evidence", "evidence_diagnostics")} == original[1]
     evidence = a["passage_evidence"]
     assert evidence["status"] == "candidate_found"
     assert evidence["best_choice"]["choice"] == "p01"

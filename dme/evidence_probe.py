@@ -119,7 +119,14 @@ def decode_probe(probe: EvidenceProbe, answers: dict, *, threshold: float = .8) 
     else:
         raise ValueError("no evidence questions")
 
+    passage_scores = []
     for key, score in sorted(scores, key=lambda pair: (-pair[1], probe.candidates[pair[0]].start)):
+        chunk = probe.candidates[key]
+        passage_scores.append({"passage_id": key, "char_start": chunk.start,
+                               "char_end": chunk.end, "score": score,
+                               "gate": "accepted" if overall >= threshold and score >= threshold else
+                               "overall_below_threshold" if score >= threshold else
+                               "passage_below_threshold"})
         if overall >= threshold and score >= threshold:
             chunk = probe.candidates[key]
             candidates.append({"passage_id": key, "char_start": chunk.start, "char_end": chunk.end,
@@ -127,6 +134,8 @@ def decode_probe(probe: EvidenceProbe, answers: dict, *, threshold: float = .8) 
     result = {"overall_score": overall, "evidence_method": method,
               "evidence_status": "candidate_found" if candidates else "unresolved",
               "evidence_candidates": candidates, "answers": a}
+    if has_multi:
+        result["passage_scores"] = passage_scores
     if method == "mixed":
         # Choice is a relative best-passage decision, not an independent binary
         # probability. Keep it distinct from multi-noul candidate selection.
