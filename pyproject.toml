@@ -2,7 +2,7 @@
 name = "decision-model-engine"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.115,<1", "pydantic>=2.9,<3", "httpx>=0.27,<1", "uvicorn>=0.30,<1"]
+dependencies = ["fastapi>=0.115,<1", "pydantic>=2.9,<3", "httpx>=0.27,<1", "uvicorn>=0.30,<1", "PyYAML>=6,<7"]
 [project.optional-dependencies]
 excel = ["openpyxl>=3.1,<4"]
 test = ["pytest>=8,<10", "openpyxl>=3.1,<4"]

@@ -110,6 +110,19 @@ def configured_backend(provider=None):
     provider=provider or os.getenv('DME_BACKEND','kev')
     if provider not in ('kev','clef'): raise ValueError('unsupported backend')
     prefix=provider.upper()
+    config_path=os.getenv('DME_CONFIG')
+    if config_path:
+        from pathlib import Path
+        from .model_profiles import selected_profile, checked_url
+        try:
+            profile=selected_profile(provider,Path(config_path))
+            url=checked_url(os.getenv(prefix+'_URL',profile.base_url),active=True)
+            model=os.getenv(prefix+'_MODEL') or profile.model_name
+            backend=SystemOneBackend(url,os.getenv(prefix+'_API_KEY',''),provider=provider,model=model)
+            backend.max_questions=profile.max_questions
+            return backend
+        except Exception:
+            raise ValueError('invalid DME model profile configuration') from None
     return SystemOneBackend(os.getenv(prefix+'_URL','http://127.0.0.1:'+('8008' if provider=='kev' else '8009')),
                             os.getenv(prefix+'_API_KEY',''),provider=provider,model=os.getenv(prefix+'_MODEL') or None)
 
