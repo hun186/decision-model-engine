@@ -50,7 +50,10 @@ def refine(backend, window, instruction, *, threshold, question_batch, question_
                   for c in decoded["evidence_candidates"]]
     result.update(status=decoded["evidence_status"], overall_score=decoded["overall_score"],
                   evidence_candidates=candidates, best_choice=decoded["best_choice"],
-                  choice_in_candidates=decoded["choice_in_candidates"])
+                  choice_in_candidates=decoded["choice_in_candidates"],
+                  passage_scores=[{**c, "char_start": c["char_start"]+window.start,
+                                   "char_end": c["char_end"]+window.start}
+                                  for c in decoded["passage_scores"]])
     return result
 
 
