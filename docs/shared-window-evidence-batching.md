@@ -1,0 +1,14 @@
+# Shared-window evidence packing (experimental)
+The first operator-reported stress40 run used Kev BF16 through Windows DME / H100 Ollama. 14,900 Unicode characters, 40 raw requirements, four overlapping windows, 160 baseline questions and 3,800 evidence questions. 288 physical calls (8 baseline + 280 evidence), 221.318424 s. Operator believes one GPU was used; no GPU telemetry, exact running commit, cold/warm control, or independently repeated execution was recorded.
+
+The new standalone primitive `dme.shared_evidence.run_shared_probes` shares the same numbered source state across up to 64 requirement probes. It renames question IDs to collision-free request-local IDs, preserves instructions and choice criteria, respects the backend question cap, validates each physical response, and decodes each completed logical probe separately. Offsets are relative to the common window. A failed physical batch invalidates every touched logical probe; no partial candidates or automatic retries. Unrelated probes can complete. Counts distinguish physical requests and attempted questions. No API or job routing change in this PR.
+
+## Conditional call-count comparison
+For the observed four windows, each requirement generated 25, 26, 25 and 19 questions (95 total). At batch size 20, independent probe dispatch used 40 * (2+2+2+1) = 280 evidence calls; dense packing of identical-window work would use ceil(1000/20)+ceil(1040/20)+ceil(1000/20)+ceil(760/20) = 190. With unchanged 8 baseline calls: 198 vs 288 (31.25% fewer physical calls). This assumes all pairs and windows still eligible, no failure, no additional token constraints, identical candidate work and dense packing. It is NOT a measured time improvement, quality improvement, or integrated feature.
+At batch size 100 the arithmetic floor would be 39 evidence calls plus 4 baseline calls, but this requires a compatible backend, enough context, verified model capacity and real score parity. Do not extrapolate GPU speed from request counts.
+
+## Follow-up gates
+- Integrate per-window shared dispatch behind an opt-in mode, preserve independent per-pair budgets, ranked window selection, provenance, baseline outputs and complete/partial coverage. Prevent double-counted physical calls in job aggregation.
+- Compare actual 501-char and stress40 fixtures using identical baseline settings, report score shifts, gold precision/recall and exact offsets, latency and actual hardware configuration.
+- Record per-passage scores and distinguish overall-gate suppression from passage-level misses before choosing a recovery policy.
+- No automatic rejection of relevant candidates without evidence: stress40 includes five false positives without evidence and seven true positives without evidence. No production enablement, live inference or deployment in this PR.
