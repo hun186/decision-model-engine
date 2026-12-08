@@ -9,3 +9,5 @@ Optional glm_inventory points to the locally copied GLM end_point_config.json (r
 Execution fields and per-endpoint worker limits are validated configuration metadata only at this phase; no claim that they enforce concurrency. Use serial runtime until scheduler and process-wide admission integration. Shared physical GPUs still require cross-application admission or operator reservation. Q8 and Clef actual inference and the installed question limits are unverified.
 
 YAML parsing rejects duplicate keys, anchors, aliases, explicit tags, unknown schema fields, oversized files and invalid endpoint syntax. Startup errors at this boundary are deliberately redacted. Existing env-only behavior remains supported.
+
+Phase 2 service integration: see [service execution budget](service-execution-budget.md). The API and job worker now enforce the selected execution policy; the earlier phase-1 statements about reserved execution fields describe the original delivery only.

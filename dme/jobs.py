@@ -5,6 +5,7 @@ from threading import Event,Lock
 from time import monotonic
 from uuid import uuid4
 from .core import match
+from .service_budget import ServicePolicy
 
 TERMINAL={'completed','failed','cancelled'}
 
@@ -19,8 +20,9 @@ class Job:
     finished: float|None=None
 
 class Jobs:
-    def __init__(self,backend,backend_lock,max_active=3,max_finished=5,ttl=1800):
+    def __init__(self,backend,backend_lock,max_active=3,max_finished=5,ttl=1800,*,policy=None):
         self.backend=backend;self.backend_lock=backend_lock
+        self.policy=policy or ServicePolicy()
         self.max_active=max_active;self.max_finished=max_finished;self.ttl=ttl
         self.lock=Lock();self.jobs={};self.closed=False
         self.pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='dme-job')
@@ -39,7 +41,7 @@ class Jobs:
             self._prune()
             if self.closed or sum(j.status not in TERMINAL for j in self.jobs.values())>=self.max_active:
                 raise OverflowError('queue full or unavailable')
-            if req.question_batch>self.backend.max_questions: raise ValueError('batch exceeds backend limit')
+            req=self.policy.prepare(req,self.backend)
             j=Job(uuid4().hex,len(req.documents));self.jobs[j.id]=j
             try: self.pool.submit(self._work,j,req)
             except Exception:
@@ -86,17 +88,21 @@ class Jobs:
                 self._finish(j,'cancelled');return
             with self.lock: j.status='running'
             start=monotonic();combined=None
-            for doc in req.documents:
+            width=self.policy.effective_width
+            for i in range(0,len(req.documents),width):
                 if j.cancel.is_set(): break
-                single=req.model_copy(update={'documents':[doc]})
-                part=match(single,self.backend)
+                group=req.documents[i:i+width]
+                single=req.model_copy(update={'documents':group})
+                part=match(single,self.backend,document_concurrency=width)
                 if j.cancel.is_set(): break
                 if combined is None: combined=part
                 else:
                     combined['results'].extend(part['results'])
                     for key in ('requests','pairs','evaluated_window_pairs'):
                         if key in part: combined[key]+=part[key]
-                with self.lock: j.processed_documents+=1
+                    if 'document_service_seconds' in part:
+                        combined['document_service_seconds'].extend(part['document_service_seconds'])
+                with self.lock: j.processed_documents+=len(group)
             if j.cancel.is_set(): self._finish(j,'cancelled')
             elif combined is not None and j.processed_documents==j.total_documents:
                 combined['elapsed_seconds']=monotonic()-start

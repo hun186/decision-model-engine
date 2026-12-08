@@ -5,18 +5,21 @@ from threading import Lock
 from fastapi import FastAPI, HTTPException, Header
 from .core import configured_backend, MatchRequest, match
 from .jobs import Jobs
+from .service_budget import ServicePolicy, BudgetedBackend
 
 @asynccontextmanager
 async def lifespan(app):
     app.state.key=os.getenv('DME_API_KEY','')
     if not app.state.key: raise RuntimeError('DME_API_KEY is required')
-    app.state.backend=configured_backend()
-    app.state.lock=Lock()
-    app.state.jobs=Jobs(app.state.backend,app.state.lock)
-    try: yield
-    finally:
-        app.state.jobs.close()
-        app.state.backend.close()
+    backend=configured_backend()
+    app.state.policy=getattr(backend,'service_policy',ServicePolicy())
+    try:
+        app.state.backend=BudgetedBackend(backend,app.state.policy)
+        app.state.lock=Lock()
+        app.state.jobs=Jobs(app.state.backend,app.state.lock,policy=app.state.policy)
+        try: yield
+        finally: app.state.jobs.close()
+    finally: backend.close()
 
 app=FastAPI(title='Decision Model Engine PoC',version='0.1.0',lifespan=lifespan)
 @app.get('/health')
@@ -25,11 +28,11 @@ def health(): return {'status':'process_alive','model_readiness':'not_checked'}
 def matches(req: MatchRequest, authorization: str=Header(default='')):
     if not hmac.compare_digest(authorization.encode(),('Bearer '+app.state.key).encode()):
         raise HTTPException(401,'Unauthorized')
-    if req.question_batch>app.state.backend.max_questions:
-        raise HTTPException(422,'Question batch exceeds backend limit')
+    try: req=app.state.policy.prepare(req,app.state.backend)
+    except ValueError: raise HTTPException(422,'Question batch exceeds backend limit') from None
     if not app.state.lock.acquire(blocking=False): raise HTTPException(429,'Worker busy; retry later')
     try:
-        return match(req,app.state.backend)
+        return match(req,app.state.backend,document_concurrency=app.state.policy.effective_width)
     except Exception:
         raise HTTPException(502,'Decision backend failed; no partial results accepted') from None
     finally: app.state.lock.release()
