@@ -42,7 +42,7 @@ class MatchRequest(BaseModel):
             if len(ids)!=len(set(ids)): raise ValueError('duplicate aspect IDs')
         if self.document_mode=='whole' and any(len(d.text)>24000 for d in self.documents):
             raise ValueError('whole document length exceeds 24000 characters; use explicit chunked mode')
-        if self.chunk_overlap>=self.chunk_chars: raise ValueError('chunk overlap must be smaller than window')
+        if self.chunk_overlap>self.chunk_chars//2: raise ValueError('chunk overlap must not exceed half the window')
         windows=sum(len(split_text(d.text,self.chunk_chars,self.chunk_overlap)) if self.document_mode=='chunked' else 1 for d in self.documents)
         if windows*sum(len(r.aspects) for r in self.requirements)>10000:
             raise ValueError('maximum 10000 actual window/aspect pairs per synchronous request')
