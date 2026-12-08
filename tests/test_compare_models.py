@@ -26,3 +26,28 @@ def test_mismatched_evidence_refused(tmp_path,kw):
     k=bundle(tmp_path/'k','kev',100)
     c=bundle(tmp_path/'c','clef',200,**kw)
     with pytest.raises(ValueError):compare(k,c)
+
+
+def test_acceptance_producer_to_comparison(tmp_path):
+    import httpx
+    from dme.core import SystemOneBackend
+    from dme.acceptance import run_acceptance
+    rev='a'*40
+    def gpu(index):
+        return {'name':'fixture H100','index':index,'uuid':'fixture-gpu','driver_version':'fixture'}
+    for provider in ('kev','clef'):
+        def handler(req):
+            if req.method=='GET':
+                if provider=='kev':
+                    return httpx.Response(200,json={'models':[{'name':'kev-latest','run':'jaredpalmer/kev-9b@'+rev,'device':'cuda','backend':'torch','dtype':'bf16','truncate_states':False}]})
+                return httpx.Response(200,json={'status':'ready','model':'clef-flash','precision':'bf16','revision':rev})
+            body=json.loads(req.content)
+            return httpx.Response(200,json={'answers':{q:{'type':'noul','noul':.5} for q in body['questions']}})
+        b=SystemOneBackend('http://127.0.0.1:8008',provider=provider,transport=httpx.MockTransport(handler))
+        try:
+            m=run_acceptance(b,provider,rev,tmp_path/provider,0,'smoke',1,'unspecified',snapshot=gpu)
+            assert m['status']=='completed'
+        finally:b.close()
+    result=compare(tmp_path/'kev',tmp_path/'clef')
+    assert [r['batch'] for r in result['rows']]==[1,10,20]
+    assert not result['unavailable_or_unpaired']
