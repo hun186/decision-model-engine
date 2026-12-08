@@ -33,3 +33,7 @@
 
 ## Magnitude continuation
 - DME-010/015: #38–#44 and #46–#48 merged (marginal recovery, joint scheduling, context planning/dispatch, model usage, offline calibration and structural advisory). #45 superseded/closed. #49 categorical baseline merged and operator synthetic stress40 classification completed. #50 B/C evidence benchmark pending gate and real tests. Preserve native scores and independent evidence; no automatic promotion. Follow with cross-protocol comparison, bounded grouped selection and cascade validation, then API integration/semantic compiler. No production data/training/deployment.
+
+## Operator B/C results and D experiment
+- #50/#51 merged, B/C real synthetic stress40 operator runs completed. Evidence quality below A; retain B/C as baselines, not production policy. See docs/operator-magnitude-bc-stress40.md.
+- #52 D candidate pending exact-HEAD CI/review and local model acceptance: fixed selection batch sweep, independent boolean verification, bounded adaptive splitting, coverage/budget reporting. Next compare D fixed and adaptive with original baseline, then Clef/Qwen and cross-model cascade; no automatic switching or promotion until independently accepted.
