@@ -33,6 +33,7 @@ def main():
                 expect(page.locator('#status')).to_have_text('已載入虛構資料')
                 assert len(json.loads(page.locator('#input').input_value())['documents'])==44
                 page.locator('#load').click()
+                page.wait_for_function("JSON.parse(document.getElementById('input').value).documents.length === 32")
                 expect(page.locator('#status')).to_have_text('已載入虛構資料')
                 body=json.loads(page.locator('#input').input_value())
                 body['documents']=body['documents'][:1]
