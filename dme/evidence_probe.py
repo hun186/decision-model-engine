@@ -13,18 +13,21 @@ MAX_CANDIDATES = 25  # common choice limit: 26 including explicit none
 
 @dataclass(frozen=True)
 class EvidenceProbe:
-    state: str
+    state: str | dict[str, str]
     questions: dict
     candidates: dict[str, Chunk]
 
 
-def build_probe(text: str, instructions: str, *, mode: str = "choice") -> EvidenceProbe:
+def build_probe(text: str, instructions: str, *, mode: str = "choice",
+                state_format: str = "json_string") -> EvidenceProbe:
     if not text.strip() or not instructions.strip():
         raise ValueError("empty source or instructions")
     if len(text) > 24000 or len(instructions) > 12000:
         raise ValueError("experimental probe input limit")
-    if mode not in ("choice", "multi_noul"):
+    if mode not in ("choice", "multi_noul", "mixed"):
         raise ValueError("unsupported evidence probe mode")
+    if state_format not in ("json_string", "object"):
+        raise ValueError("unsupported evidence state format")
     # Boundaries preserve the original Unicode code-point coordinates.
     ends = [m.end() for m in re.finditer(r"[。！？!?]+|\r?\n+", text)]
     if not ends or ends[-1] != len(text):
@@ -38,9 +41,10 @@ def build_probe(text: str, instructions: str, *, mode: str = "choice") -> Eviden
         start = end
     if len(candidates) > MAX_CANDIDATES:
         raise ValueError("candidate limit exceeded; explicit grouped probe required")
-    state = json.dumps({key: c.text for key, c in candidates.items()}, ensure_ascii=False)
+    numbered = {key: c.text for key, c in candidates.items()}
+    state = numbered if state_format == "object" else json.dumps(numbered, ensure_ascii=False)
     questions = {"overall": {"type": "noul", "instructions": instructions}}
-    if mode == "choice":
+    if mode in ("choice", "mixed"):
         options = {key: f"Original passage {key}" for key in candidates}
         options["none"] = "No listed passage provides substantive evidence"
         questions["evidence"] = {
@@ -48,7 +52,7 @@ def build_probe(text: str, instructions: str, *, mode: str = "choice") -> Eviden
             "instructions": instructions + "\nSelect the single strongest supporting passage by ID; select none if no passage supports the criterion.",
             "criteria": options,
         }
-    else:
+    if mode in ("multi_noul", "mixed"):
         for key in candidates:
             questions[key] = {"type": "noul", "instructions": instructions +
                               f"\nDoes passage {key} itself provide substantive supporting evidence? Use surrounding passages only as context."}
@@ -97,19 +101,32 @@ def decode_probe(probe: EvidenceProbe, answers: dict, *, threshold: float = .8) 
     a = validate_answers(probe.questions, answers)
     overall = a["overall"]["noul"]
     candidates = []
-    if "evidence" in a:
+    has_choice = "evidence" in a
+    has_multi = all(key in a for key in probe.candidates)
+    if has_multi:
+        scores = [(key, a[key]["noul"]) for key in probe.candidates]
+        method = "mixed" if has_choice else "multi_noul"
+    elif has_choice:
         choice = a["evidence"]
         selected = choice["choice"]
         scores = [(selected, choice["probabilities"][selected])] if selected != "none" else []
         method = "choice"
     else:
-        scores = [(key, a[key]["noul"]) for key in probe.candidates]
-        method = "multi_noul"
+        raise ValueError("no evidence questions")
+
     for key, score in sorted(scores, key=lambda pair: (-pair[1], probe.candidates[pair[0]].start)):
         if overall >= threshold and score >= threshold:
             chunk = probe.candidates[key]
             candidates.append({"passage_id": key, "char_start": chunk.start, "char_end": chunk.end,
                                "text": chunk.text, "score": score})
-    return {"overall_score": overall, "evidence_method": method,
-            "evidence_status": "candidate_found" if candidates else "unresolved",
-            "evidence_candidates": candidates, "answers": a}
+    result = {"overall_score": overall, "evidence_method": method,
+              "evidence_status": "candidate_found" if candidates else "unresolved",
+              "evidence_candidates": candidates, "answers": a}
+    if method == "mixed":
+        # Choice is a relative best-passage decision, not an independent binary
+        # probability. Keep it distinct from multi-noul candidate selection.
+        result["best_choice"] = a["evidence"]
+        selected = a["evidence"]["choice"]
+        result["choice_in_candidates"] = (selected in {c["passage_id"] for c in candidates}
+                                          if selected != "none" else None)
+    return result
