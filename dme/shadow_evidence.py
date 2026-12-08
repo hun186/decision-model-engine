@@ -2,7 +2,8 @@
 import hashlib
 import json
 
-from .evidence_probe import build_probe, decode_probe
+from .evidence_probe import build_probe, decode_probe, source_passages, MAX_CANDIDATES
+from .chunks import Chunk
 
 MAX_SHADOW_PAIRS = 256
 
@@ -62,15 +63,16 @@ def sample_negative(document_id, requirement_id, aspect_id, percent):
 
 
 def audit_windows(backend, ranked, instruction, *, threshold, question_batch,
-                  max_windows, question_budget):
+                  max_windows, question_budget, grouped=False):
     """Bounded ranked-window audit; incomplete coverage is explicit."""
     attempted = []
     candidates = {}
     requests = questions = 0
     for baseline_score, window in ranked[:max_windows]:
-        row = refine(backend, window, instruction, threshold=threshold,
-                     question_batch=question_batch,
-                     question_budget=question_budget-questions)
+        inspect = refine_grouped if grouped else refine
+        row = inspect(backend, window, instruction, threshold=threshold,
+                      question_batch=question_batch,
+                      question_budget=question_budget-questions)
         requests += row["requests_attempted"]
         questions += row["questions_attempted"]
         row["baseline_window_score"] = baseline_score
@@ -83,9 +85,10 @@ def audit_windows(backend, ranked, instruction, *, threshold, question_batch,
             if existing is None or candidate["score"] > existing["score"]:
                 candidates[key] = {**candidate, "window_start": window.start,
                                    "window_end": window.end}
-    completed = sum(row["status"] in ("candidate_found", "unresolved") for row in attempted)
+    completed = sum(row["status"] in ("candidate_found", "unresolved") and
+                    row.get("coverage") != "partial_group_audit" for row in attempted)
     full = completed == len(ranked)
-    failures = sum(row["status"] == "failed" for row in attempted)
+    failures = sum(row["status"] == "failed" or row.get("groups_failed", 0)>0 for row in attempted)
     ordered = sorted(candidates.values(), key=lambda c: (-c["score"], c["char_start"], c["char_end"]))
     return {
         "status": "candidate_found" if ordered else "unresolved" if full else "incomplete",
@@ -97,3 +100,49 @@ def audit_windows(backend, ranked, instruction, *, threshold, question_batch,
         "requests_attempted": requests, "questions_attempted": questions,
         "evidence_candidates": ordered, "window_results": attempted,
     }
+
+
+def refine_grouped(backend, window, instruction, *, threshold, question_batch, question_budget):
+    """Cover consecutive source passages within a finite per-pair question budget.
+
+    Every attempted group costs two overhead questions (overall and choice).
+    Group-local scores are not global verdicts. Missing ranges remain explicit.
+    """
+    passages = source_passages(window.text)
+    if not passages:
+        return refine(backend, window, instruction, threshold=threshold,
+                      question_batch=question_batch, question_budget=question_budget)
+    results = []
+    candidates = []
+    requests = questions = cursor = checked = failures = 0
+    while cursor < len(passages):
+        width = min(MAX_CANDIDATES, len(passages)-cursor, question_budget-questions-2)
+        if width < 1:
+            break
+        lo, hi = passages[cursor].start, passages[cursor+width-1].end
+        group = Chunk(window.start+lo, window.start+hi, window.text[lo:hi])
+        row = refine(backend, group, instruction, threshold=threshold,
+                     question_batch=question_batch, question_budget=question_budget-questions)
+        row["passage_count"] = width
+        row["first_passage_index"] = cursor
+        results.append(row)
+        requests += row["requests_attempted"]
+        questions += row["questions_attempted"]
+        if row["status"] in ("candidate_found", "unresolved"):
+            checked += width
+            candidates.extend({**c, "group_start":group.start, "group_end":group.end}
+                              for c in row["evidence_candidates"])
+        failures += int(row["status"] == "failed")
+        cursor += width
+        # Do not keep dispatching after a malformed response or failed group.
+        if row["status"] not in ("candidate_found", "unresolved"):
+            break
+    full = checked == len(passages)
+    return {"status":"candidate_found" if candidates else "unresolved" if full else "incomplete",
+            "coverage":"all_passage_groups_checked" if full else "partial_group_audit",
+            "window_start":window.start,"window_end":window.end,
+            "passages_total":len(passages),"passages_checked":checked,
+            "passages_not_checked":len(passages)-checked,"groups_failed":failures,
+            "requests_attempted":requests,"questions_attempted":questions,
+            "evidence_candidates":sorted(candidates,key=lambda c:(-c["score"],c["char_start"])),
+            "group_results":results}
