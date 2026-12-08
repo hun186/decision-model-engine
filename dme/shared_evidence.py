@@ -62,6 +62,7 @@ def run_shared_probes(backend, text, instructions, *, question_batch, threshold=
                 row.update(status=decoded["evidence_status"],
                            overall_score=decoded["overall_score"],
                            evidence_candidates=decoded["evidence_candidates"],
+                           passage_scores=decoded["passage_scores"],
                            best_choice=decoded["best_choice"],
                            choice_in_candidates=decoded["choice_in_candidates"])
             except ValueError:
