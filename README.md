@@ -19,7 +19,13 @@
     uv sync --extra serve
     KEV_DTYPE=bf16 uv run --extra serve python -m kev.serve --run jaredpalmer/kev-9b --port 8008
 
-Clef 官方 checkpoint 提供 joint_schema_model.systemone Python API，而非必然提供可直接使用的 HTTP server。須使用已審查的 SystemOne HTTP wrapper（非 chat completions），預設 port 8009，並確認不會靜默截斷；尚未交付該 wrapper。官方模型卡：https://huggingface.co/Cloudflare/clef-flash
+Clef 官方 checkpoint 提供 joint_schema_model.systemone Python API。DME 提供獨立 text-only HTTP wrapper，需在獨立 CUDA 環境安裝官方模型卡相容版本的 torch、transformers、accelerate、safetensors、huggingface_hub、pillow，及 DME。先下載固定完整 revision 的官方 snapshot、審查其中 Python 程式碼，設定 CLEF_MODEL_PATH 為該本機目錄。不要從未核准的來源執行程式碼。
+
+    export CLEF_MODEL_PATH=/path/to/reviewed/clef-flash/snapshot
+    export CLEF_API_KEY='replace-with-long-random-key'
+    uvicorn dme.clef_server:app --host 127.0.0.1 --port 8009
+
+wrapper 只接受 text/noul，BF16 CUDA；以完整 state + schema 的 tokenizer 長度預檢，超過 16384 tokens 拒絕而非截斷。仍須實機驗證官方 snapshot 相容性與長度檢核。官方模型卡：https://huggingface.co/Cloudflare/clef-flash
 
 在 DME 環境，服務就緒後：
 
@@ -41,6 +47,6 @@ Swagger: /docs。預設同機 loopback；未提供 TLS、多租戶、正式資�
 
 ## Demo 與限制
 
-32 篇虛構中文文本，10 條結構化要項、20 個面向，640 組預期判定。gold 是合成情境標籤，非獨立業務標註。無敏感真實資料。尚無自由格式解析、長文證據定位、業務 Web GUI、Excel、英文題目 A/B、GPU 併發、訓練資料工廠、模型實機驗收。初始 0.8 門檻未校準。拒絕已明示截斷，但無 tokenizer 精確預檢；Clef wrapper 必須證明不靜默截斷。未執行正式部署。歷史原件與通用 AI 框架尚待移轉。
+32 篇虛構中文文本，10 條結構化要項、20 個面向，640 組預期判定。gold 是合成情境標籤，非獨立業務標註。無敏感真實資料。尚無自由格式解析、長文證據定位、業務 Web GUI、Excel、英文題目 A/B、GPU 併發、訓練資料工廠、模型實機驗收。初始 0.8 門檻未校準。拒絕已明示截斷，但無 tokenizer 精確預檢；Clef wrapper 已實作完整 token 預檢，真實 GPU 及 snapshot 驗收尚未執行。未執行正式部署。歷史原件與通用 AI 框架尚待移轉。
 
 上游契約：https://github.com/jaredpalmer/kev#api 及 https://huggingface.co/Cloudflare/clef-flash#jev--systemone-api
