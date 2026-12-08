@@ -1,0 +1,3164 @@
+{
+  "backend": "openai-compatible-categorical",
+  "requested_model": "hf:mradermacher/kev-9b-merged-GGUF/kev-9b-merged.Q4_K_S.gguf",
+  "decision_protocol": "chat_json_boolean_and_passage_ids",
+  "score_semantics": "unavailable_categorical",
+  "strategy": "joint",
+  "question_batch": 20,
+  "document_mode": "chunked",
+  "question_language": "zh",
+  "requested_evidence_mode": "shadow_audit",
+  "evidence_mode": "categorical_joint",
+  "recovery_enabled": false,
+  "threshold_applied": false,
+  "pairs": 40,
+  "evaluated_window_pairs": 160,
+  "requests": 8,
+  "baseline_requests": 0,
+  "evidence_requests_attempted": 0,
+  "joint_requests": 8,
+  "selection_window_pairs": 160,
+  "candidate_pairs": 11,
+  "match_selection_disagreement_windows": 0,
+  "elapsed_seconds": 199.6204140000009,
+  "model_usage": {
+    "reported_calls": 8,
+    "unknown_calls": 0,
+    "prompt_tokens": 53336,
+    "completion_tokens": 4665,
+    "total_tokens": 58001
+  },
+  "call_metrics": [
+    {
+      "questions": 20,
+      "elapsed_seconds": 29.1791704999996,
+      "usage": {
+        "prompt_tokens": 6802,
+        "completion_tokens": 746,
+        "total_tokens": 7548
+      },
+      "stage": "joint"
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 25.788472999998703,
+      "usage": {
+        "prompt_tokens": 6943,
+        "completion_tokens": 544,
+        "total_tokens": 7487
+      },
+      "stage": "joint"
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 26.301288800001203,
+      "usage": {
+        "prompt_tokens": 6806,
+        "completion_tokens": 544,
+        "total_tokens": 7350
+      },
+      "stage": "joint"
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 21.98861130000114,
+      "usage": {
+        "prompt_tokens": 6947,
+        "completion_tokens": 544,
+        "total_tokens": 7491
+      },
+      "stage": "joint"
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 24.088860699999714,
+      "usage": {
+        "prompt_tokens": 6851,
+        "completion_tokens": 544,
+        "total_tokens": 7395
+      },
+      "stage": "joint"
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 24.321315899998808,
+      "usage": {
+        "prompt_tokens": 6992,
+        "completion_tokens": 544,
+        "total_tokens": 7536
+      },
+      "stage": "joint"
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 26.20788420000099,
+      "usage": {
+        "prompt_tokens": 5927,
+        "completion_tokens": 544,
+        "total_tokens": 6471
+      },
+      "stage": "joint"
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 21.7431732999994,
+      "usage": {
+        "prompt_tokens": 6068,
+        "completion_tokens": 655,
+        "total_tokens": 6723
+      },
+      "stage": "joint"
+    }
+  ],
+  "results": [
+    {
+      "document_id": "NEWS-STRESS-001",
+      "window_count": 4,
+      "decisions": [
+        {
+          "requirement_id": "CR01",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": true,
+                "passages_presented": 23,
+                "selected_passage_ids": [
+                  "p02",
+                  "p06",
+                  "p10",
+                  "p14",
+                  "p18",
+                  "p22"
+                ]
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p02",
+                "char_start": 17,
+                "char_end": 168,
+                "text": "日本主管機關已正式核准秋田外海離岸風力發電擴建案，兩個風場合計新增裝置容量一百二十萬瓩，民間能源聯盟承諾投資四千八百億日圓，地方政府另與電池業者簽署具有執行期程的八百MWh大型儲能設施建置契約，風場及儲能工程均已取得預算及用地，預計二〇三〇年前依序完工，政府與業者將依工程進度公開採購、施工及併網資訊。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p06",
+                "char_start": 881,
+                "char_end": 1015,
+                "text": "東京地區電力公司已通過因應人工智慧資料中心負載的供電投資案，將投入一千二百億日圓興建三座大型變電站並更新既有輸電線路，兩家資料中心營運商簽署容量預留協議，電力公司已安排工程分期與設備採購，第一座變電站預計二〇二九年投入運作，契約明確列出資料中心新增用電需求及供電責任。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p10",
+                "char_start": 1728,
+                "char_end": 1826,
+                "text": "港務機關已核准釜山兩座貨櫃碼頭岸電改造工程，合約涵蓋船舶靠港供電設備、纜線接口與安全驗收，營運商將依泊位分批施工，並公布經核定的設備採購時程與責任分工，預計完成後可降低靠泊船舶使用輔助引擎的時間。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p14",
+                "char_start": 2499,
+                "char_end": 2594,
+                "text": "水務機構已簽署新建海水淡化廠的工程契約，設施每日設計產水量三十萬立方公尺，合約明定取水、前處理與膜組件採購項目，建設用地及資金均已核准，工程將按照年度進度驗收，主要目的為城市自來水供應韌性。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p18",
+                "char_start": 3272,
+                "char_end": 3362,
+                "text": "地方防災機關已決標地震預警感測站增設案，將於山區及交通幹線配置四十八座感測設備，並完成與既有告警平台的資料介面契約，採購規格明列測試、維護及通報責任，預計依場址施工完成後分區驗收。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p22",
+                "char_start": 4031,
+                "char_end": 4114,
+                "text": "礦業公司董事會已批准西澳鋰礦精煉產線擴建投資，將新增每年兩萬噸電池級鋰化合物產能，並簽訂主要製程設備採購合約，環境許可已完成，施工與試車工作將按經核准的時程分段進行。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR02",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": true,
+                "passages_presented": 23,
+                "selected_passage_ids": [
+                  "p02",
+                  "p06",
+                  "p10",
+                  "p14",
+                  "p18",
+                  "p22"
+                ]
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p02",
+                "char_start": 17,
+                "char_end": 168,
+                "text": "日本主管機關已正式核准秋田外海離岸風力發電擴建案，兩個風場合計新增裝置容量一百二十萬瓩，民間能源聯盟承諾投資四千八百億日圓，地方政府另與電池業者簽署具有執行期程的八百MWh大型儲能設施建置契約，風場及儲能工程均已取得預算及用地，預計二〇三〇年前依序完工，政府與業者將依工程進度公開採購、施工及併網資訊。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p06",
+                "char_start": 881,
+                "char_end": 1015,
+                "text": "東京地區電力公司已通過因應人工智慧資料中心負載的供電投資案，將投入一千二百億日圓興建三座大型變電站並更新既有輸電線路，兩家資料中心營運商簽署容量預留協議，電力公司已安排工程分期與設備採購，第一座變電站預計二〇二九年投入運作，契約明確列出資料中心新增用電需求及供電責任。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p10",
+                "char_start": 1728,
+                "char_end": 1826,
+                "text": "港務機關已核准釜山兩座貨櫃碼頭岸電改造工程，合約涵蓋船舶靠港供電設備、纜線接口與安全驗收，營運商將依泊位分批施工，並公布經核定的設備採購時程與責任分工，預計完成後可降低靠泊船舶使用輔助引擎的時間。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p14",
+                "char_start": 2499,
+                "char_end": 2594,
+                "text": "水務機構已簽署新建海水淡化廠的工程契約，設施每日設計產水量三十萬立方公尺，合約明定取水、前處理與膜組件採購項目，建設用地及資金均已核准，工程將按照年度進度驗收，主要目的為城市自來水供應韌性。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p18",
+                "char_start": 3272,
+                "char_end": 3362,
+                "text": "地方防災機關已決標地震預警感測站增設案，將於山區及交通幹線配置四十八座感測設備，並完成與既有告警平台的資料介面契約，採購規格明列測試、維護及通報責任，預計依場址施工完成後分區驗收。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p22",
+                "char_start": 4031,
+                "char_end": 4114,
+                "text": "礦業公司董事會已批准西澳鋰礦精煉產線擴建投資，將新增每年兩萬噸電池級鋰化合物產能，並簽訂主要製程設備採購合約，環境許可已完成，施工與試車工作將按經核准的時程分段進行。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR03",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": true,
+                "passages_presented": 23,
+                "selected_passage_ids": [
+                  "p06",
+                  "p10",
+                  "p14",
+                  "p18",
+                  "p22"
+                ]
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p06",
+                "char_start": 881,
+                "char_end": 1015,
+                "text": "東京地區電力公司已通過因應人工智慧資料中心負載的供電投資案，將投入一千二百億日圓興建三座大型變電站並更新既有輸電線路，兩家資料中心營運商簽署容量預留協議，電力公司已安排工程分期與設備採購，第一座變電站預計二〇二九年投入運作，契約明確列出資料中心新增用電需求及供電責任。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p10",
+                "char_start": 1728,
+                "char_end": 1826,
+                "text": "港務機關已核准釜山兩座貨櫃碼頭岸電改造工程，合約涵蓋船舶靠港供電設備、纜線接口與安全驗收，營運商將依泊位分批施工，並公布經核定的設備採購時程與責任分工，預計完成後可降低靠泊船舶使用輔助引擎的時間。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p14",
+                "char_start": 2499,
+                "char_end": 2594,
+                "text": "水務機構已簽署新建海水淡化廠的工程契約，設施每日設計產水量三十萬立方公尺，合約明定取水、前處理與膜組件採購項目，建設用地及資金均已核准，工程將按照年度進度驗收，主要目的為城市自來水供應韌性。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p18",
+                "char_start": 3272,
+                "char_end": 3362,
+                "text": "地方防災機關已決標地震預警感測站增設案，將於山區及交通幹線配置四十八座感測設備，並完成與既有告警平台的資料介面契約，採購規格明列測試、維護及通報責任，預計依場址施工完成後分區驗收。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p22",
+                "char_start": 4031,
+                "char_end": 4114,
+                "text": "礦業公司董事會已批准西澳鋰礦精煉產線擴建投資，將新增每年兩萬噸電池級鋰化合物產能，並簽訂主要製程設備採購合約，環境許可已完成，施工與試車工作將按經核准的時程分段進行。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR04",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": true,
+                "passages_presented": 23,
+                "selected_passage_ids": [
+                  "p03"
+                ]
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p03",
+                "char_start": 168,
+                "char_end": 247,
+                "text": "觀光部門僅公布旅客人數增加及多語服務改善方向，未核准簽證、觀光稅、航線、機場或大型旅客運輸投資，相關會議仍屬需求調查，地方商家提出的接駁構想亦未形成正式計畫。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR05",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": true,
+                "passages_presented": 23,
+                "selected_passage_ids": [
+                  "p04",
+                  "p07",
+                  "p16"
+                ]
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p04",
+                "char_start": 247,
+                "char_end": 437,
+                "text": "風電場的運轉資料須與沿海氣象紀錄相互對照，既有漁業活動、地方交通及海岸景觀等資料將由不同單位提供，說明會紀錄須區分工程承諾與居民意見，避免把不同年度的數據混為一談；在整理地方採訪紀錄時，記者先確認受訪者所屬機構及發言日期，再將已公開的說明文字與會議摘要分開保存；各項容量與金額保留原有單位，不以未經核對的換算數字取代原始紀錄，若資料未說明計價基準，便另以註記提示讀者查閱原始文件。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p07",
+                "char_start": 1015,
+                "char_end": 1089,
+                "text": "農業部門僅進行智慧灌溉與農業用水監控的可行性研究，尚未核准建設、採購或正式投資，研究人員建議先建立土壤及水文基線，不能把試驗性構想當成實際建設成果。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p16",
+                "char_start": 2655,
+                "char_end": 2841,
+                "text": "水務人員說明水質檢驗需依既有飲用水規範執行，採樣位置與季節差異都必須記錄，地方居民關心工程期間的交通安排及服務通知方式，這些議題不代表另有新建設案；採訪紀錄另包含地方人口結構、公共服務使用習慣及例行行政流程等背景，這些資訊有助理解各地差異，但不能用來推定新專案是否已獲批准；對於尚未取得書面資料的說法，編輯人員只保留原本的語意及不確定性，不以推測補齊缺漏的投資金額或日期。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR06",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": true,
+                "passages_presented": 23,
+                "selected_passage_ids": [
+                  "p10"
+                ]
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p10",
+                "char_start": 1728,
+                "char_end": 1826,
+                "text": "港務機關已核准釜山兩座貨櫃碼頭岸電改造工程，合約涵蓋船舶靠港供電設備、纜線接口與安全驗收，營運商將依泊位分批施工，並公布經核定的設備採購時程與責任分工，預計完成後可降低靠泊船舶使用輔助引擎的時間。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR07",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": true,
+                "passages_presented": 23,
+                "selected_passage_ids": [
+                  "p14"
+                ]
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p14",
+                "char_start": 2499,
+                "char_end": 2594,
+                "text": "水務機構已簽署新建海水淡化廠的工程契約，設施每日設計產水量三十萬立方公尺，合約明定取水、前處理與膜組件採購項目，建設用地及資金均已核准，工程將按照年度進度驗收，主要目的為城市自來水供應韌性。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR08",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": true,
+                "passages_presented": 23,
+                "selected_passage_ids": [
+                  "p18"
+                ]
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p18",
+                "char_start": 3272,
+                "char_end": 3362,
+                "text": "地方防災機關已決標地震預警感測站增設案，將於山區及交通幹線配置四十八座感測設備，並完成與既有告警平台的資料介面契約，採購規格明列測試、維護及通報責任，預計依場址施工完成後分區驗收。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR09",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": true,
+                "passages_presented": 23,
+                "selected_passage_ids": [
+                  "p22"
+                ]
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p22",
+                "char_start": 4031,
+                "char_end": 4114,
+                "text": "礦業公司董事會已批准西澳鋰礦精煉產線擴建投資，將新增每年兩萬噸電池級鋰化合物產能，並簽訂主要製程設備採購合約，環境許可已完成，施工與試車工作將按經核准的時程分段進行。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR10",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR11",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR12",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR13",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR14",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR15",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR16",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR17",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR18",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR19",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR20",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR21",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": true
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": true,
+                "passages_presented": 17,
+                "selected_passage_ids": [
+                  "p01",
+                  "p02",
+                  "p04",
+                  "p05",
+                  "p08",
+                  "p10",
+                  "p12",
+                  "p13"
+                ]
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p01",
+                "char_start": 12038,
+                "char_end": 12236,
+                "text": "數值先保留原始欄位，若公開資料未列出完整金額或適用區域，就明確記錄資訊缺口而不自行推估；採訪人員另核對各機構的既有服務名稱與行政區域，避免同名設施造成混淆，並將歷史背景、使用者意見及現行服務流程各自記錄，後續如有正式更新再依相同資料口徑比對；採訪人員另核對各機構的既有服務名稱與行政區域，避免同名設施造成混淆，並將歷史背景、使用者意見及現行服務流程各自記錄，後續如有正式更新再依相同資料口徑比對。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p02",
+                "char_start": 12238,
+                "char_end": 12315,
+                "text": "地方政府已核准公共污水處理廠擴建並完成工程決標，新增每日五萬立方公尺處理容量，合約包含生物處理槽、污泥脫水及水質監測設備，工程經費及完工驗收期程均已確定。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p04",
+                "char_start": 12364,
+                "char_end": 12530,
+                "text": "水質資料需要依採樣位置及檢測方法分開呈現，既有管線維修與擴建工作應區分，居民反映的氣味與交通問題則列入施工溝通紀錄；資料整理時另保留公開說明的來源類型與採集日期，對於沒有完整附件的簡報，只記載其討論主題，不將簡報中的假設當成執行承諾；地方需求、一般評論及既有服務狀況各自標示，待正式文件出現時再依相同口徑更新，避免重複計入同一事項。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p05",
+                "char_start": 12530,
+                "char_end": 12890,
+                "text": "就臺灣中部的整體報導而言，整理地方資料時亦應保留公告、會議紀錄、訪談與統計的區別，將原始日期、地點及單位與正文一起留存，對於尚待確認的說法另行註記，不以一般評論補足正式決策的證明；各地公開說明會的紀錄通常同時包含居民提問、產業觀點及行政單位回應，整理時須辨認發言者的角色，並區分正式決策與一般意見；相關圖表如未提供完整定義，則以原文描述為準，不把不同來源的估計直接合併，也不將背景介紹改寫為政策宣布；資料彙整過程中，報導所提及的不同機關並非必然共同參與同一計畫，須以明確文字確認責任關係，既有服務的數量與本期新增措施也必須分開，以免混淆分析期間及實際執行範圍；資料彙整過程中，報導所提及的不同機關並非必然共同參與同一計畫，須以明確文字確認責任關係，既有服務的數量與本期新增措施也必須分開，以免混淆分析期間及實際執行範圍。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p08",
+                "char_start": 13032,
+                "char_end": 13204,
+                "text": "防災主管說明監測資訊需與現場通報相互核對，既有火情資料應保留記錄時間與觀測位置，不能把試驗性裝置的功能描述等同正式部署；採訪紀錄另包含地方人口結構、公共服務使用習慣及例行行政流程等背景，這些資訊有助理解各地差異，但不能用來推定新專案是否已獲批准；對於尚未取得書面資料的說法，編輯人員只保留原本的語意及不確定性，不以推測補齊缺漏的投資金額或日期。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p10",
+                "char_start": 13567,
+                "char_end": 13642,
+                "text": "教育主管機關已核准公立學校校舍耐震補強工程，正式決標二十所學校的結構補強、施工安全與驗收項目，預算已編列並安排假期分期施工，完工後依核定規格辦理驗收。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p12",
+                "char_start": 13700,
+                "char_end": 13867,
+                "text": "學校管理人員提醒工程排程須與教學及學生安全協調，既有校舍檢查資料應保留檢查年度及位置，教育工具討論不屬本次耐震工程範圍；報導團隊將各項資料依公布機關、資料期間及統計單位整理，既有設施及服務的歷年紀錄只用於說明背景，不算本期新增措施；涉及不同年度的數值先保留原始欄位，若公開資料未列出完整金額或適用區域，就明確記錄資訊缺口而不自行推估。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p13",
+                "char_start": 13867,
+                "char_end": 14222,
+                "text": "就日本大阪的整體報導而言，資料彙整過程中，報導所提及的不同機關並非必然共同參與同一計畫，須以明確文字確認責任關係，既有服務的數量與本期新增措施也必須分開，以免混淆分析期間及實際執行範圍；在整理地方採訪紀錄時，記者先確認受訪者所屬機構及發言日期，再將已公開的說明文字與會議摘要分開保存；各項容量與金額保留原有單位，不以未經核對的換算數字取代原始紀錄，若資料未說明計價基準，便另以註記提示讀者查閱原始文件；整理地方資料時亦應保留公告、會議紀錄、訪談與統計的區別，將原始日期、地點及單位與正文一起留存，對於尚待確認的說法另行註記，不以一般評論補足正式決策的證明；整理地方資料時亦應保留公告、會議紀錄、訪談與統計的區別，將原始日期、地點及單位與正文一起留存，對於尚待確認的說法另行註記，不以一般評論補足正式決策的證明。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR22",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": true
+            }
+          ],
+          "passage_evidence": {
+            "status": "candidate_found",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": true,
+                "passages_presented": 17,
+                "selected_passage_ids": [
+                  "p01",
+                  "p05",
+                  "p09",
+                  "p10",
+                  "p12",
+                  "p13",
+                  "p17"
+                ]
+              }
+            ],
+            "evidence_candidates": [
+              {
+                "passage_id": "p01",
+                "char_start": 12038,
+                "char_end": 12236,
+                "text": "數值先保留原始欄位，若公開資料未列出完整金額或適用區域，就明確記錄資訊缺口而不自行推估；採訪人員另核對各機構的既有服務名稱與行政區域，避免同名設施造成混淆，並將歷史背景、使用者意見及現行服務流程各自記錄，後續如有正式更新再依相同資料口徑比對；採訪人員另核對各機構的既有服務名稱與行政區域，避免同名設施造成混淆，並將歷史背景、使用者意見及現行服務流程各自記錄，後續如有正式更新再依相同資料口徑比對。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p05",
+                "char_start": 12530,
+                "char_end": 12890,
+                "text": "就臺灣中部的整體報導而言，整理地方資料時亦應保留公告、會議紀錄、訪談與統計的區別，將原始日期、地點及單位與正文一起留存，對於尚待確認的說法另行註記，不以一般評論補足正式決策的證明；各地公開說明會的紀錄通常同時包含居民提問、產業觀點及行政單位回應，整理時須辨認發言者的角色，並區分正式決策與一般意見；相關圖表如未提供完整定義，則以原文描述為準，不把不同來源的估計直接合併，也不將背景介紹改寫為政策宣布；資料彙整過程中，報導所提及的不同機關並非必然共同參與同一計畫，須以明確文字確認責任關係，既有服務的數量與本期新增措施也必須分開，以免混淆分析期間及實際執行範圍；資料彙整過程中，報導所提及的不同機關並非必然共同參與同一計畫，須以明確文字確認責任關係，既有服務的數量與本期新增措施也必須分開，以免混淆分析期間及實際執行範圍。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p09",
+                "char_start": 13204,
+                "char_end": 13565,
+                "text": "就澳洲東部的整體報導而言，採訪人員另核對各機構的既有服務名稱與行政區域，避免同名設施造成混淆，並將歷史背景、使用者意見及現行服務流程各自記錄，後續如有正式更新再依相同資料口徑比對；編輯在彙整地方資料時特別注意事件日期與報導日期可能不同，並保留既有資料中的單位及措辭；不同部門的例行服務、意見交換與技術簡介都可提供理解脈絡，但若沒有正式程序與具體行動的佐證，不能推定另有新的實施成果；公共討論中經常同時出現不同機構的期待與疑慮，整理時應保持原本的表述並清楚標明來源，若當事者尚未提供正式書面說明，則只將其作為背景，不直接推論財務承諾、合約成立或實施結果；公共討論中經常同時出現不同機構的期待與疑慮，整理時應保持原本的表述並清楚標明來源，若當事者尚未提供正式書面說明，則只將其作為背景，不直接推論財務承諾、合約成立或實施結果。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p10",
+                "char_start": 13567,
+                "char_end": 13642,
+                "text": "教育主管機關已核准公立學校校舍耐震補強工程，正式決標二十所學校的結構補強、施工安全與驗收項目，預算已編列並安排假期分期施工，完工後依核定規格辦理驗收。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p12",
+                "char_start": 13700,
+                "char_end": 13867,
+                "text": "學校管理人員提醒工程排程須與教學及學生安全協調，既有校舍檢查資料應保留檢查年度及位置，教育工具討論不屬本次耐震工程範圍；報導團隊將各項資料依公布機關、資料期間及統計單位整理，既有設施及服務的歷年紀錄只用於說明背景，不算本期新增措施；涉及不同年度的數值先保留原始欄位，若公開資料未列出完整金額或適用區域，就明確記錄資訊缺口而不自行推估。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p13",
+                "char_start": 13867,
+                "char_end": 14222,
+                "text": "就日本大阪的整體報導而言，資料彙整過程中，報導所提及的不同機關並非必然共同參與同一計畫，須以明確文字確認責任關係，既有服務的數量與本期新增措施也必須分開，以免混淆分析期間及實際執行範圍；在整理地方採訪紀錄時，記者先確認受訪者所屬機構及發言日期，再將已公開的說明文字與會議摘要分開保存；各項容量與金額保留原有單位，不以未經核對的換算數字取代原始紀錄，若資料未說明計價基準，便另以註記提示讀者查閱原始文件；整理地方資料時亦應保留公告、會議紀錄、訪談與統計的區別，將原始日期、地點及單位與正文一起留存，對於尚待確認的說法另行註記，不以一般評論補足正式決策的證明；整理地方資料時亦應保留公告、會議紀錄、訪談與統計的區別，將原始日期、地點及單位與正文一起留存，對於尚待確認的說法另行註記，不以一般評論補足正式決策的證明。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              },
+              {
+                "passage_id": "p17",
+                "char_start": 14536,
+                "char_end": 14900,
+                "text": "就加拿大西岸的整體報導而言，公共討論中經常同時出現不同機構的期待與疑慮，整理時應保持原本的表述並清楚標明來源，若當事者尚未提供正式書面說明，則只將其作為背景，不直接推論財務承諾、合約成立或實施結果；報導的背景段落主要彙整先前年度的統計口徑、地理環境及既有服務使用情況，訪談中提及的需求並不代表主管機關已核准新的方案；編輯人員將不同機構的說法分開呈現，並對不確定的日期、範圍及數字保留原有表述，避免自行推定尚未說明的結果；採訪人員另核對各機構的既有服務名稱與行政區域，避免同名設施造成混淆，並將歷史背景、使用者意見及現行服務流程各自記錄，後續如有正式更新再依相同資料口徑比對；採訪人員另核對各機構的既有服務名稱與行政區域，避免同名設施造成混淆，並將歷史背景、使用者意見及現行服務流程各自記錄，後續如有正式更新再依相同資料口徑比對。",
+                "score": null,
+                "score_semantics": "unavailable_categorical"
+              }
+            ]
+          }
+        },
+        {
+          "requirement_id": "CR23",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR24",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR25",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR26",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR27",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR28",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR29",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR30",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR31",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR32",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR33",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR34",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR35",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR36",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR37",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR38",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR39",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        },
+        {
+          "requirement_id": "CR40",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ],
+          "passage_evidence": {
+            "status": "unresolved",
+            "coverage": "all_windows_presented_not_independent_passage_judgments",
+            "evidence_method": "categorical_passage_ids",
+            "window_results": [
+              {
+                "window_start": 0,
+                "window_end": 4164,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 3964,
+                "window_end": 8155,
+                "baseline_match": false,
+                "passages_presented": 24,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 7955,
+                "window_end": 12238,
+                "baseline_match": false,
+                "passages_presented": 23,
+                "selected_passage_ids": []
+              },
+              {
+                "window_start": 12038,
+                "window_end": 14900,
+                "baseline_match": false,
+                "passages_presented": 17,
+                "selected_passage_ids": []
+              }
+            ],
+            "evidence_candidates": []
+          }
+        }
+      ],
+      "matched_requirements": [
+        "CR01",
+        "CR02",
+        "CR03",
+        "CR04",
+        "CR05",
+        "CR06",
+        "CR07",
+        "CR08",
+        "CR09",
+        "CR21",
+        "CR22"
+      ]
+    }
+  ],
+  "limitations": [
+    "categorical decisions, not native Noul probabilities",
+    "explicit benchmark presents all windows and all requirements, not native audit budget policy",
+    "no independent per-passage judgment; selected IDs are model candidates, not verified facts",
+    "no recovery, automatic promotion or silent retries",
+    "all-false multi-window remains uncertain"
+  ],
+  "input_sha256": "524b11b28737f4937c91f76a960282c00cb6a23954796c047136557e7bef09c0"
+}
