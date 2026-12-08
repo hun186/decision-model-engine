@@ -70,7 +70,7 @@ def validate_gold(data, gold):
 
 def evaluate_evidence(result, data, gold, *, source="passage"):
     """Micro character metrics and gold span recovery; missing predictions count."""
-    if source not in ("baseline", "passage"):
+    if source not in ("baseline", "passage", "recovery", "combined"):
         raise ValueError("invalid evidence source")
     documents, labels = validate_gold(data, gold)
     rows = flatten(result)
@@ -93,6 +93,15 @@ def evaluate_evidence(result, data, gold, *, source="passage"):
             block = decision.get("passage_evidence", {})
             predicted = block.get("evidence_candidates", [])
             statuses[block.get("status","not_requested")] += 1
+        elif source == "recovery":
+            block = decision.get("evidence_recovery", {})
+            predicted = block.get("evidence_candidates", [])
+            statuses[block.get("status","not_requested")] += 1
+        elif source == "combined":
+            initial = decision.get("passage_evidence", {})
+            recovery = decision.get("evidence_recovery", {})
+            predicted = initial.get("evidence_candidates", []) + recovery.get("evidence_candidates", [])
+            statuses["present" if predicted else "absent"] += 1
         else:
             predicted = decision.get("evidence_candidates", [])
             statuses["present" if predicted else "absent"] += 1
@@ -129,3 +138,33 @@ def evaluate_evidence(result, data, gold, *, source="passage"):
         "baseline_negative_positive_pairs_with_gold_overlap": recoveries_on_baseline_negative,
         "evidence_status_counts": dict(statuses),
     }
+
+
+def evaluate_recovery_gain(result, data, gold):
+    """Measure incremental source overlap separately from baseline verdicts.
+
+    Union-based difference counts only newly covered gold characters; repeated
+    evidence from overlapping probes cannot inflate gain. Negative pair
+    additions are reported independently of model score or original verdict.
+    """
+    documents, labels = validate_gold(data, gold)
+    initial = evaluate_evidence(result,data,gold,source="passage")
+    recovery = evaluate_evidence(result,data,gold,source="recovery")
+    combined = evaluate_evidence(result,data,gold,source="combined")
+    restored = new_negative = 0
+    for key, row in flatten(result).items():
+        expected = union(labels[key])
+        text = documents[key[0]]
+        before = union(span(text,c) for c in row.get("passage_evidence",{}).get("evidence_candidates",[]))
+        after = union(before + [span(text,c) for c in row.get("evidence_recovery",{}).get("evidence_candidates",[])])
+        if expected:
+            restored += int(intersection(expected,before)==0 and intersection(expected,after)>0)
+        else:
+            new_negative += int(not before and bool(after))
+    added = combined["predicted_chars"]-initial["predicted_chars"]
+    overlap = combined["overlap_chars"]-initial["overlap_chars"]
+    return {"initial":initial,"recovery":recovery,"combined":combined,
+            "new_predicted_chars":added,"new_gold_overlap_chars":overlap,
+            "new_non_gold_chars":added-overlap,
+            "incremental_character_precision":ratio(overlap,added),
+            "positive_pairs_restored":restored,"new_negative_pairs_with_evidence":new_negative}

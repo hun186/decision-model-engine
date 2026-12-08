@@ -73,3 +73,39 @@ def test_reject_missing_gold_or_result_pairs():
     result["results"][0]["decisions"].pop()
     with pytest.raises(ValueError,match="pair universe"):
         evaluate_evidence(result,data,gold)
+
+
+def test_recovery_gain_deduplicates_original_and_counts_false_additions():
+    from dme.evidence_metrics import evaluate_recovery_gain
+    data,gold,result=small()
+    a,b=result["results"][0]["decisions"]
+    a["evidence_recovery"]={"status":"candidate_found","evidence_candidates":[
+        {"char_start":0,"char_end":6,"text":"甲乙。丙丁。"}]}
+    b["evidence_recovery"]={"status":"candidate_found","evidence_candidates":[
+        {"char_start":6,"char_end":9,"text":"其他。"}]}
+    r=evaluate_recovery_gain(result,data,gold)
+    assert r["new_predicted_chars"]==6
+    assert r["new_gold_overlap_chars"]==3
+    assert r["new_non_gold_chars"]==3
+    assert r["incremental_character_precision"]==.5
+    assert r["new_negative_pairs_with_evidence"]==1
+    assert r["positive_pairs_restored"]==0
+    assert r["initial"]["classification"]==r["combined"]["classification"]
+    assert r["combined"]["character_recall"]==1
+
+
+def test_recovery_restored_pair_and_no_recovery_are_distinguished():
+    from dme.evidence_metrics import evaluate_recovery_gain
+    data,gold,result=small()
+    a=result["results"][0]["decisions"][0]
+    a["passage_evidence"]={"status":"unresolved","evidence_candidates":[]}
+    r=evaluate_recovery_gain(result,data,gold)
+    assert r["positive_pairs_restored"]==0 and r["incremental_character_precision"] is None
+    a["evidence_recovery"]={"status":"candidate_found","evidence_candidates":[
+        {"char_start":3,"char_end":6,"text":"丙丁。"}]}
+    r=evaluate_recovery_gain(result,data,gold)
+    assert r["positive_pairs_restored"]==1
+    assert r["new_gold_overlap_chars"]==3
+    a["evidence_recovery"]["evidence_candidates"][0]["text"]="錯誤"
+    with pytest.raises(ValueError,match="does not match source"):
+        evaluate_recovery_gain(result,data,gold)
