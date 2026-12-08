@@ -26,6 +26,8 @@ def read_fixture(name):
     return json.loads(raw),hashlib.sha256(raw).hexdigest()
 
 def model_preflight(backend,provider,revision):
+    if not hasattr(backend,'url'):
+        raise ValueError('legacy acceptance requires a single endpoint')
     base=backend.url.removesuffix('/v1/systemone')
     if urlsplit(base).hostname not in ('127.0.0.1','localhost','::1'):
         raise ValueError('acceptance requires same-workstation loopback model server')
