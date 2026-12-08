@@ -66,28 +66,32 @@ def audit_windows(backend, ranked, instruction, *, threshold, question_batch,
                   max_windows, question_budget, grouped=False):
     """Bounded ranked-window audit; incomplete coverage is explicit."""
     attempted = []
-    candidates = {}
-    requests = questions = 0
+    questions = 0
     for baseline_score, window in ranked[:max_windows]:
         inspect = refine_grouped if grouped else refine
         row = inspect(backend, window, instruction, threshold=threshold,
                       question_batch=question_batch,
                       question_budget=question_budget-questions)
-        requests += row["requests_attempted"]
         questions += row["questions_attempted"]
         row["baseline_window_score"] = baseline_score
         attempted.append(row)
+    return summarize_audit(attempted, len(ranked), question_budget)
+
+
+def summarize_audit(attempted, baseline_windows, question_budget):
+    candidates = {}
+    for row in attempted:
         for candidate in row["evidence_candidates"]:
             # Overlap may yield identical spans with different scores.
             # Keep exact source coordinates; never concatenate fragments.
             key = (candidate["char_start"], candidate["char_end"])
             existing = candidates.get(key)
             if existing is None or candidate["score"] > existing["score"]:
-                candidates[key] = {**candidate, "window_start": window.start,
-                                   "window_end": window.end}
+                candidates[key] = {**candidate, "window_start": row["window_start"],
+                                   "window_end": row["window_end"]}
     completed = sum(row["status"] in ("candidate_found", "unresolved") and
                     row.get("coverage") != "partial_group_audit" for row in attempted)
-    full = completed == len(ranked)
+    full = completed == baseline_windows
     failures = sum(row["status"] == "failed" or row.get("groups_failed", 0)>0 for row in attempted)
     ordered = sorted(candidates.values(), key=lambda c: (-c["score"], c["char_start"], c["char_end"]))
     return {
@@ -98,7 +102,8 @@ def audit_windows(backend, ranked, instruction, *, threshold, question_batch,
         "probes_completed": sum(row.get("groups_completed", int(row["status"] in ("candidate_found", "unresolved"))) for row in attempted),
         "windows_not_selected": len(ranked)-len(attempted),
         "question_budget": question_budget,
-        "requests_attempted": requests, "questions_attempted": questions,
+        "requests_attempted": sum(row["requests_attempted"] for row in attempted),
+        "questions_attempted": sum(row["questions_attempted"] for row in attempted),
         "evidence_candidates": ordered, "window_results": attempted,
     }
 
