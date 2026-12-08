@@ -4,6 +4,7 @@ import json
 
 from .evidence_probe import build_probe, decode_probe, source_passages, MAX_CANDIDATES
 from .chunks import Chunk
+from .batch_dispatch import dispatch_batches, PayloadLimitError
 
 MAX_SHADOW_PAIRS = 256
 
@@ -29,12 +30,14 @@ def refine(backend, window, instruction, *, threshold, question_batch, question_
     if question_budget is not None and len(probe.questions) > question_budget:
         result['status'] = 'skipped_question_budget'
         return result
-    width = min(question_batch, backend.max_questions)
     answers = {}
-    questions = list(probe.questions.items())
     try:
-        for i in range(0, len(questions), width):
-            group = dict(questions[i:i+width])
+        groups = dispatch_batches(backend, probe.state, probe.questions, question_batch)
+    except PayloadLimitError:
+        result['status'] = 'skipped_payload_budget'
+        return result
+    try:
+        for group in groups:
             result["requests_attempted"] += 1
             result["questions_attempted"] += len(group)
             reply = backend.predict_typed(probe.state, group)
