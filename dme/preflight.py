@@ -19,7 +19,8 @@ def check_kev(payload, revision, requested_model):
     return {'provider':'kev','run':c['run'],'device':c['device'],'dtype':c['dtype'],
             'max_state_tokens':c.get('max_state_tokens'),'truncate_states':False}
 
-def check_clef(payload, revision):
+def check_clef(payload, revision, requested_model):
+    if requested_model!='clef-flash': raise ValueError('configured Clef model is unsupported')
     if not SHA.fullmatch(revision): raise ValueError('full model revision required')
     if payload.get('status')!='ready' or payload.get('model')!='clef-flash' or payload.get('precision')!='bf16':
         raise ValueError('Clef not ready at BF16')
@@ -39,7 +40,7 @@ def main():
         path='/v1/models' if args.backend=='kev' else '/health'
         r=b.client.get(base+path)
         r.raise_for_status()
-        result=check_kev(r.json(),args.revision,b.model) if args.backend=='kev' else check_clef(r.json(),args.revision)
+        result=check_kev(r.json(),args.revision,b.model) if args.backend=='kev' else check_clef(r.json(),args.revision,b.model)
         print(json.dumps({'status':'PASS',**result},ensure_ascii=False))
     except (ValueError,KeyError,httpx.HTTPError) as e:
         print(json.dumps({'status':'BLOCKED','error_type':type(e).__name__}))
