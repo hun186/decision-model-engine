@@ -4,6 +4,7 @@ No automatic policy change; operator integration must retain per-pair budgets.
 Physical batch counts are separate from logical probe accounting.
 """
 from .evidence_probe import build_probe, decode_probe, validate_answers
+from .batch_dispatch import dispatch_batches, PayloadLimitError
 
 MAX_SHARED_PROBES = 64
 
@@ -32,9 +33,15 @@ def run_shared_probes(backend, text, instructions, *, question_batch, threshold=
     touches = [0 for _ in probes]
     failed = set()
     requests = questions = 0
-    for start in range(0, len(pending), question_batch):
-        group = [item for item in pending[start:start+question_batch]
-                 if item[0] not in failed]
+    indexed = {item[2]:item for item in pending}
+    try:
+        batches = dispatch_batches(backend,state,{item[2]:item[3] for item in pending},question_batch)
+    except PayloadLimitError:
+        return {'requests_attempted':0,'questions_attempted':0,'probes_failed':0,
+                'results':[{'probe_index':i,'questions_attempted':0,'requests_attempted':0,
+                            'status':'skipped_payload_budget','evidence_candidates':[]} for i in range(len(probes))]}
+    for batch in batches:
+        group = [indexed[key] for key in batch if indexed[key][0] not in failed]
         if not group:
             continue
         payload = {remote: q for _, _, remote, q in group}
