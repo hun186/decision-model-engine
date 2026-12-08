@@ -28,20 +28,52 @@ def token(value):
     return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.:+-]{1,80}", value) else None
 
 
+def canonical_model(value):
+    """Canonical registry/namespace/model:tag for Ollama model-list matching."""
+    if not isinstance(value, str) or not value or value != value.strip():
+        raise ValueError("invalid model name")
+    parts = value.split("/")
+    if not 1 <= len(parts) <= 3 or any(not p for p in parts):
+        raise ValueError("invalid model name")
+    last = parts[-1].split(":")
+    if len(last) > 2 or not last[0] or (len(last) == 2 and not last[1]):
+        raise ValueError("invalid model name")
+    model, tag = last[0], last[1] if len(last) == 2 else "latest"
+    host = "registry.ollama.ai"
+    namespace = "library"
+    if len(parts) == 3:
+        host, namespace = parts[:2]
+    elif len(parts) == 2:
+        # Ollama short namespace/model form; explicit host requires namespace.
+        namespace = parts[0]
+    return (host.lower(), namespace.lower(), model.lower(), tag.lower())
+
+
 def card_for(payload, model, *, optional=False):
     cards = payload["models"]
     if not isinstance(cards, list):
         raise ValueError("invalid model list")
-    matches = [c for c in cards if isinstance(c, dict) and
-               (c.get("model") == model or c.get("name") == model)]
+    target = canonical_model(model)
+    matches = []
+    for card in cards:
+        if not isinstance(card, dict):
+            continue
+        names = []
+        for key in ("model", "name"):
+            if card.get(key) is not None:
+                try:
+                    names.append(canonical_model(card[key]))
+                except ValueError:
+                    names.append(None)
+        if target in names:
+            if any(name != target for name in names):
+                raise ValueError("inconsistent model identity")
+            matches.append(card)
     if optional and not matches:
         return None
     if len(matches) != 1:
         raise ValueError("requested model missing or ambiguous")
-    c = matches[0]
-    if any(c.get(k) not in (None, model) for k in ("model", "name")):
-        raise ValueError("inconsistent model identity")
-    return c
+    return matches[0]
 
 
 def precision_matches(expected, actual):
