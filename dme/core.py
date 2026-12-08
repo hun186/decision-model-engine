@@ -7,6 +7,8 @@ from typing import Protocol, Literal
 from urllib.parse import urlsplit
 import httpx
 from .chunks import Chunk, split_text
+from .batch_dispatch import EnvelopeBackend, dispatch_batches
+from .context_budget import MAX_CONTEXT
 from .shadow_evidence import MAX_SHADOW_PAIRS, refine, audit_windows, sample_negative
 from .shared_audit import audit_shared_windows
 from .shared_grouped_audit import audit_shared_grouped
@@ -48,6 +50,7 @@ class MatchRequest(BaseModel):
     requirements: list[Requirement] = Field(min_length=1,max_length=100)
     question_language: Literal['zh','en'] = 'zh'
     question_batch: int = Field(default=10,ge=1,le=100)
+    batch_payload_budget_bytes: int | None = Field(default=None,ge=256,le=MAX_CONTEXT,strict=True)
     threshold: float = Field(default=.8,gt=.5,le=1)
     document_mode: Literal['whole','chunked'] = 'whole'
     evidence_mode: Literal['off','shadow','shadow_audit','shadow_grouped','shadow_shared','shadow_shared_grouped'] = 'off'
@@ -211,6 +214,8 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
         raise ValueError('backend parallel document calls not enabled')
     if req.evidence_mode!='off' and not callable(getattr(backend,'predict_typed',None)):
         raise ValueError('shadow evidence requires typed backend')
+    if req.batch_payload_budget_bytes is not None:
+        backend=EnvelopeBackend(backend,req.batch_payload_budget_bytes)
     start=time.perf_counter()
     def process_document(doc):
         doc_start=time.perf_counter()
@@ -218,12 +223,11 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
         windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=='chunked' else [Chunk(0,len(doc.text),doc.text)]
         scored={qid:[] for qid,_,_,_ in rows}
         for window in windows:
-            for i in range(0,len(rows),req.question_batch):
-                group=rows[i:i+req.question_batch]
-                q={qid:question for qid,_,_,question in group}
+            all_questions={qid:question for qid,_,_,question in rows}
+            for q in dispatch_batches(backend,window.text,all_questions,req.question_batch):
                 scores=backend.predict(window.text,q); calls+=1; evaluated+=len(q)
                 if set(scores)!=set(q): raise ValueError('backend returned incomplete decisions')
-                for qid,_,_,_ in group:
+                for qid in q:
                     p=scores[qid]
                     if isinstance(p,bool) or not isinstance(p,(float,int)) or not math.isfinite(p) or not 0<=p<=1: raise ValueError('invalid score')
                     scored[qid].append((float(p),window))
@@ -309,6 +313,9 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
     response={'backend':backend.name,'question_batch':req.question_batch,'question_language':req.question_language,
             'document_mode':req.document_mode,'requests':calls,'pairs':len(rows)*len(req.documents),
             'evaluated_window_pairs':evaluated,'elapsed_seconds':time.perf_counter()-start,'results':results}
+    if req.batch_payload_budget_bytes is not None:
+        response['batch_payload_budget_bytes']=req.batch_payload_budget_bytes
+        response['batch_capacity_basis']='canonical_utf8_bytes_not_tokens'
     if req.evidence_mode!='off':
         response.update(evidence_mode=req.evidence_mode, evidence_requests_attempted=sum(r[4] for r in completed),
                         evidence_questions_attempted=sum(r[5] for r in completed),
