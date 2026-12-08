@@ -98,3 +98,19 @@ def test_core_and_jobs_grouped_integration():
         assert jobs.result(key)["evidence_questions_attempted"]==62
     finally:
         jobs.close()
+
+
+def test_partial_negative_group_counts_as_audited_not_complete():
+    class Negative(Fake):
+        def predict(self,state,questions):
+            return dict.fromkeys(questions,.05)
+    req=request().model_copy(update={"audit_question_budget":27,"audit_negative_percent":100})
+    result=match(req,Negative())
+    assert result["evidence_negative_pairs_audited"]==2
+    assert result["evidence_negative_pairs_with_candidates"]==2
+    assert result["evidence_incomplete_pairs"]==2
+    for doc in result["results"]:
+        row=doc["decisions"][0]
+        assert row["status"]=="not_relevant"
+        assert row["passage_evidence"]["windows_completed"]==0
+        assert row["passage_evidence"]["probes_completed"]==1
