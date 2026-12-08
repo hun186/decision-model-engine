@@ -5,6 +5,7 @@ import time
 from typing import Protocol, Literal
 from urllib.parse import urlsplit
 import httpx
+from .chunks import Chunk, split_text
 from pydantic import BaseModel, Field, model_validator
 
 class Aspect(BaseModel):
@@ -21,7 +22,7 @@ class Requirement(BaseModel):
 
 class Document(BaseModel):
     id: str = Field(min_length=1,max_length=100)
-    text: str = Field(min_length=1,max_length=24000)
+    text: str = Field(min_length=1,max_length=120000)
 
 class MatchRequest(BaseModel):
     documents: list[Document] = Field(min_length=1,max_length=100)
@@ -29,6 +30,9 @@ class MatchRequest(BaseModel):
     question_language: Literal['zh','en'] = 'zh'
     question_batch: int = Field(default=10,ge=1,le=100)
     threshold: float = Field(default=.8,gt=.5,le=1)
+    document_mode: Literal['whole','chunked'] = 'whole'
+    chunk_chars: int = Field(default=4000,ge=1000,le=8000)
+    chunk_overlap: int = Field(default=400,ge=0,le=999)
     @model_validator(mode='after')
     def check(self):
         for ids in ([d.id for d in self.documents],[r.id for r in self.requirements]):
@@ -36,8 +40,12 @@ class MatchRequest(BaseModel):
         for r in self.requirements:
             ids=[a.id for a in r.aspects]
             if len(ids)!=len(set(ids)): raise ValueError('duplicate aspect IDs')
-        if len(self.documents)*sum(len(r.aspects) for r in self.requirements)>10000:
-            raise ValueError('maximum 10000 decision pairs per synchronous request')
+        if self.document_mode=='whole' and any(len(d.text)>24000 for d in self.documents):
+            raise ValueError('whole document length exceeds 24000 characters; use explicit chunked mode')
+        if self.chunk_overlap>=self.chunk_chars: raise ValueError('chunk overlap must be smaller than window')
+        windows=sum(len(split_text(d.text,self.chunk_chars,self.chunk_overlap)) if self.document_mode=='chunked' else 1 for d in self.documents)
+        if windows*sum(len(r.aspects) for r in self.requirements)>10000:
+            raise ValueError('maximum 10000 actual window/aspect pairs per synchronous request')
         return self
 
 class Backend(Protocol):
@@ -103,21 +111,36 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False):
     rows=compile_questions(req.requirements,req.question_language)
     if reverse_questions: rows.reverse()
     if req.question_batch>backend.max_questions: raise ValueError('requested batch exceeds backend limit')
-    start=time.perf_counter(); calls=0; results=[]
+    start=time.perf_counter(); calls=0; results=[]; evaluated=0
     for doc in req.documents:
+        windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=='chunked' else [Chunk(0,len(doc.text),doc.text)]
+        scored={qid:[] for qid,_,_,_ in rows}
+        for window in windows:
+            for i in range(0,len(rows),req.question_batch):
+                group=rows[i:i+req.question_batch]
+                q={qid:question for qid,_,_,question in group}
+                scores=backend.predict(window.text,q); calls+=1; evaluated+=len(q)
+                if set(scores)!=set(q): raise ValueError('backend returned incomplete decisions')
+                for qid,_,_,_ in group:
+                    p=scores[qid]
+                    if isinstance(p,bool) or not isinstance(p,(float,int)) or not math.isfinite(p) or not 0<=p<=1: raise ValueError('invalid score')
+                    scored[qid].append((float(p),window))
         decisions=[]
-        for i in range(0,len(rows),req.question_batch):
-            group=rows[i:i+req.question_batch]
-            q={qid:question for qid,_,_,question in group}
-            scores=backend.predict(doc.text,q); calls+=1
-            if set(scores)!=set(q): raise ValueError('backend returned incomplete decisions')
-            for qid,r,a,_ in group:
-                p=scores[qid]
-                if isinstance(p,bool) or not math.isfinite(p) or not 0<=p<=1: raise ValueError('invalid score')
-                status='relevant' if p>=req.threshold else 'not_relevant' if p<=1-req.threshold else 'uncertain'
-                decisions.append({'requirement_id':r.id,'aspect_id':a.id,'score':p,'status':status,
-                                  'units':a.units if status=='relevant' else []})
+        for qid,r,a,_ in rows:
+            ranked=sorted(scored[qid],key=lambda item:(-item[0],item[1].start))
+            p=ranked[0][0]
+            status='relevant' if p>=req.threshold else 'not_relevant' if p<=1-req.threshold and len(windows)==1 else 'uncertain'
+            decision={'requirement_id':r.id,'aspect_id':a.id,'score':p,'status':status,
+                      'units':a.units if status=='relevant' else []}
+            if req.document_mode=='chunked':
+                decision['score_aggregation']='max_window'
+                decision['evidence_candidates']=[{'char_start':w.start,'char_end':w.end,'text':w.text,'score':s}
+                                                  for s,w in ranked[:3] if s>=req.threshold]
+            decisions.append(decision)
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
-        results.append({'document_id':doc.id,'matched_requirements':hits,'decisions':decisions})
-    return {'backend':backend.name,'question_batch':req.question_batch,'question_language':req.question_language,'requests':calls,'pairs':len(rows)*len(req.documents),
-            'elapsed_seconds':time.perf_counter()-start,'results':results}
+        result={'document_id':doc.id,'matched_requirements':hits,'decisions':decisions}
+        if req.document_mode=='chunked': result['window_count']=len(windows)
+        results.append(result)
+    return {'backend':backend.name,'question_batch':req.question_batch,'question_language':req.question_language,
+            'document_mode':req.document_mode,'requests':calls,'pairs':len(rows)*len(req.documents),
+            'evaluated_window_pairs':evaluated,'elapsed_seconds':time.perf_counter()-start,'results':results}
