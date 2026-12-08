@@ -10,6 +10,7 @@ from .chunks import Chunk, split_text
 from .shadow_evidence import MAX_SHADOW_PAIRS, refine, audit_windows, sample_negative
 from .shared_audit import audit_shared_windows
 from .evidence_diagnostics import diagnose_evidence
+from .evidence_recovery import recover_evidence, MAX_RECOVERY_QUESTIONS
 from .document_scheduler import schedule_documents, MAX_DOCUMENT_CONCURRENCY
 from pydantic import BaseModel, Field, model_validator
 
@@ -52,10 +53,13 @@ class MatchRequest(BaseModel):
     audit_max_windows: int = Field(default=2,ge=1,le=4,strict=True)
     audit_question_budget: int = Field(default=54,ge=1,le=108,strict=True)
     audit_negative_percent: int = Field(default=10,ge=0,le=100,strict=True)
+    recovery_question_budget: int = Field(default=0,ge=0,le=MAX_RECOVERY_QUESTIONS,strict=True)
     chunk_chars: int = Field(default=4000,ge=1000,le=8000)
     chunk_overlap: int = Field(default=400,ge=0,le=999)
     @model_validator(mode='after')
     def check(self):
+        if self.recovery_question_budget and self.evidence_mode not in ('shadow_audit','shadow_grouped','shadow_shared'):
+            raise ValueError('recovery requires a multi-window audit mode')
         for ids in ([d.id for d in self.documents],[r.id for r in self.requirements]):
             if len(ids)!=len(set(ids)): raise ValueError('duplicate IDs')
         for r in self.requirements:
@@ -283,9 +287,15 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                 if decision['status']=='not_relevant':
                     negative_audited+=int(audit['probes_completed']>0)
                     negative_candidates+=int(bool(audit['evidence_candidates']))
-        for decision in decisions:
+        for (_,r,a,question),decision in zip(rows,decisions):
             if 'passage_evidence' in decision:
                 decision['evidence_diagnostics']=diagnose_evidence(decision['status'],decision['passage_evidence'])
+                if req.recovery_question_budget:
+                    decision['evidence_recovery']=recover_evidence(
+                        backend,doc.text,question['instructions'],decision['status'],
+                        decision['passage_evidence'],decision['evidence_diagnostics'],
+                        threshold=req.threshold,question_batch=req.question_batch,
+                        question_budget=req.recovery_question_budget)
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
         result={'document_id':doc.id,'matched_requirements':hits,'decisions':decisions}
         if req.document_mode=='chunked': result['window_count']=len(windows)
@@ -308,6 +318,17 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                         evidence_incomplete_pairs=sum(r[9] for r in completed))
     if req.evidence_mode=='shadow_shared':
         response['evidence_request_accounting']='physical_shared_batches'
+    if req.recovery_question_budget:
+        recovery=[d['evidence_recovery'] for result in results for d in result['decisions']]
+        response.update(recovery_question_budget=req.recovery_question_budget,
+                        recovery_requests_attempted=sum(x['requests_attempted'] for x in recovery),
+                        recovery_questions_attempted=sum(x['questions_attempted'] for x in recovery),
+                        recovery_attempted_pairs=sum(x['requests_attempted']>0 for x in recovery),
+                        recovery_candidate_pairs=sum(x['status']=='candidate_found' for x in recovery),
+                        recovery_failed_pairs=sum(x['status']=='failed' for x in recovery))
+        response['requests']+=response['recovery_requests_attempted']
+        response['evidence_requests_attempted']+=response['recovery_requests_attempted']
+        response['evidence_questions_attempted']+=response['recovery_questions_attempted']
     if document_concurrency>1 or collect_document_timing:
         response['document_concurrency']=document_concurrency
         response['document_service_seconds']=[r[3] for r in completed]
