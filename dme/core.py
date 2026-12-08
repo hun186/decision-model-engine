@@ -116,13 +116,22 @@ def configured_backend(provider=None):
     config_path=os.getenv('DME_CONFIG')
     if config_path:
         from pathlib import Path
-        from .model_profiles import selected_profile, checked_url
+        from .model_profiles import load_profiles, checked_url
+        from .service_budget import ServicePolicy
         try:
-            profile=selected_profile(provider,Path(config_path))
+            profiles,_=load_profiles(Path(config_path))
+            profile=profiles.models[profiles.default_models[provider]]
+            policy=ServicePolicy(profiles.execution.document_concurrency,
+                                 profiles.execution.question_batch,
+                                 profiles.execution.execution_budget_capacity,
+                                 min(profile.workers_per_endpoint,profile.max_concurrent_per_endpoint))
+            if policy.question_batch>profile.max_questions:
+                raise ValueError('configured default batch exceeds backend limit')
             url=checked_url(os.getenv(prefix+'_URL',profile.base_url),active=True)
             model=os.getenv(prefix+'_MODEL') or profile.model_name
             backend=SystemOneBackend(url,os.getenv(prefix+'_API_KEY',''),provider=provider,model=model)
             backend.max_questions=profile.max_questions
+            backend.service_policy=policy
             return backend
         except Exception:
             raise ValueError('invalid DME model profile configuration') from None
