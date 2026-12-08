@@ -7,7 +7,7 @@ from pathlib import Path
 from .benchmark import flatten, write_report
 from .core import MatchRequest, configured_backend, match
 from .evidence_fixture import fixture
-from .evidence_metrics import evaluate_evidence, validate_gold
+from .evidence_metrics import evaluate_evidence, validate_gold, evaluate_recovery_gain, ratio
 
 
 def run(backend, *, batch=10, repeat=1, save=None, suite='legacy'):
@@ -27,14 +27,20 @@ def run(backend, *, batch=10, repeat=1, save=None, suite='legacy'):
         ("audit_4", {"evidence_mode":"shadow_audit","audit_max_windows":4,
                      "audit_question_budget":108,"audit_negative_percent":100}),
     ]
-    if suite not in ("legacy", "extended"):
+    if suite not in ("legacy", "extended", "recovery"):
         raise ValueError("unsupported benchmark suite")
-    if suite == "extended":
+    if suite in ("extended", "recovery"):
         for mode, prefix in (("shadow_grouped", "grouped"), ("shadow_shared", "shared")):
             for windows, budget in ((2,54),(4,108)):
                 plans.append((f"{prefix}_{windows}", {"evidence_mode":mode,
                     "audit_max_windows":windows,"audit_question_budget":budget,
                     "audit_negative_percent":100}))
+    if suite == "recovery":
+        for budget in (2, 6, 12):
+            plans.append((f"shared_recovery_{budget}", {
+                "evidence_mode":"shadow_shared","audit_max_windows":4,
+                "audit_question_budget":108,"audit_negative_percent":100,
+                "recovery_question_budget":budget}))
     report = {"suite":suite, "fixture_sha256":fingerprint, "synthetic_only":True,
               "requested_model":getattr(backend,"model",None), "question_batch":batch,
               "limitations":["fixed small synthetic corpus, not calibrated or held-out real data",
@@ -68,6 +74,16 @@ def run(backend, *, batch=10, repeat=1, save=None, suite='legacy'):
                            exact_baseline_decisions_agreement=(
                                sum(decisions[k]==baseline[k] for k in decisions)/len(decisions)
                                if baseline is not None else None))
+                if suite == "recovery":
+                    gain = evaluate_recovery_gain(result,data,gold)
+                    recovery_questions = result.get("recovery_questions_attempted",0)
+                    row.update(recovery_gain=gain,
+                               recovery_questions_attempted=recovery_questions,
+                               recovery_requests_attempted=result.get("recovery_requests_attempted",0),
+                               recovery_attempted_pairs=result.get("recovery_attempted_pairs",0),
+                               recovery_candidate_pairs=result.get("recovery_candidate_pairs",0),
+                               recovery_failed_pairs=result.get("recovery_failed_pairs",0),
+                               new_gold_chars_per_recovery_question=ratio(gain["new_gold_overlap_chars"],recovery_questions))
             except Exception as exc:
                 row.update(status="failed",error_type=type(exc).__name__)
             report["cases"].append(row)
@@ -82,14 +98,14 @@ def main():
     p.add_argument("--batch",type=int,default=10)
     p.add_argument("--repeat",type=int,default=1)
     p.add_argument("--out",required=True)
-    p.add_argument("--suite",choices=("legacy","extended"),default="legacy")
+    p.add_argument("--suite",choices=("legacy","extended","recovery"),default="legacy")
     args = p.parse_args()
     b = configured_backend(args.backend)
     try:
         report = run(b,batch=args.batch,repeat=args.repeat,suite=args.suite,save=lambda r:write_report(Path(args.out),r))
     finally:
         b.close()
-    if any(r["status"]!="completed" or r["evidence_failed_pairs"] for r in report["cases"]):
+    if any(r["status"]!="completed" or r["evidence_failed_pairs"] or r.get("recovery_failed_pairs",0) for r in report["cases"]):
         raise SystemExit(2)
 
 
