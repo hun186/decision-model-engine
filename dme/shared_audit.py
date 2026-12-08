@@ -50,6 +50,10 @@ def audit_shared_windows(backend, tasks, *, threshold, question_batch,
                 row["evidence_candidates"] = [
                     {**c, "char_start": c["char_start"]+start, "char_end": c["char_end"]+start}
                     for c in row["evidence_candidates"]]
+                if "passage_scores" in row:
+                    row["passage_scores"] = [
+                        {**c, "char_start": c["char_start"]+start, "char_end": c["char_end"]+start}
+                        for c in row["passage_scores"]]
     audits = []
     for (ranked, _), rows in zip(tasks, planned):
         audit = summarize_audit(rows, len(ranked), question_budget)
