@@ -1,5 +1,6 @@
 """Experimental local recheck of observed missing evidence; no verdict changes."""
 from .evidence_probe import validate_answers
+from .batch_dispatch import dispatch_batches, PayloadLimitError
 from .evidence_diagnostics import _leaves
 
 MAX_RECOVERY_QUESTIONS = 12
@@ -76,9 +77,12 @@ def recover_evidence(backend, text, instruction, status, evidence, diagnostics, 
         result["attempts"].append(attempt)
         answers = {}
         try:
-            keys = list(questions)
-            for i in range(0, len(keys), question_batch):
-                batch = {key: questions[key] for key in keys[i:i+question_batch]}
+            batches = dispatch_batches(backend,state,questions,question_batch)
+        except PayloadLimitError:
+            attempt['status'] = result['status'] = 'skipped_payload_budget'
+            break
+        try:
+            for batch in batches:
                 result["requests_attempted"] += 1
                 result["questions_attempted"] += len(batch)
                 answers.update(validate_answers(batch, backend.predict_typed(state, batch)))
