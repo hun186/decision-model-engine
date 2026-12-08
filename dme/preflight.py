@@ -36,6 +36,8 @@ def main():
     args=p.parse_args()
     b=configured_backend(args.backend)
     try:
+        if not hasattr(b,'url'):
+            raise ValueError('legacy preflight requires a single endpoint')
         base=b.url.removesuffix('/v1/systemone')
         path='/v1/models' if args.backend=='kev' else '/health'
         r=b.client.get(base+path)
