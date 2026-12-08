@@ -4,7 +4,7 @@
 - DME-003 synthetic fixtures: 640 and 4400 pairs merged; real business labels unverified.
 - DME-004 multi-aspect matching: CPU merged; real-model quality pending.
 - DME-005 API: synchronous and bounded asynchronous jobs merged; no durable queue, tenancy or production TLS.
-- DME-006 guarded startup/preflight and per-case benchmark merged; #13 acceptance bundle and #14 comparison pending at checkpoint. Actual H100 smoke/full, Chinese/English and batch throughput comparison remain P0.
+- DME-006 guarded startup/preflight and per-case benchmark merged; #13 acceptance bundle merged; #14 comparison pending at checkpoint. Actual H100 smoke/full, Chinese/English and batch throughput comparison remain P0.
 - DME-007 business-quality audit: synthetic gold only; no manual corpus collection.
 - DME-008 integrated demo GUI merged with browser E2E against test double; real model demo pending.
 - DME-009 long text requirements: explicit section compiler merged; unrestricted semantic compiler and reviewed teacher LLM integration pending.
