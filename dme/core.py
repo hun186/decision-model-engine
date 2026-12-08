@@ -9,6 +9,7 @@ import httpx
 from .chunks import Chunk, split_text
 from .shadow_evidence import MAX_SHADOW_PAIRS, refine, audit_windows, sample_negative
 from .shared_audit import audit_shared_windows
+from .evidence_diagnostics import diagnose_evidence
 from .document_scheduler import schedule_documents, MAX_DOCUMENT_CONCURRENCY
 from pydantic import BaseModel, Field, model_validator
 
@@ -282,6 +283,9 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                 if decision['status']=='not_relevant':
                     negative_audited+=int(audit['probes_completed']>0)
                     negative_candidates+=int(bool(audit['evidence_candidates']))
+        for decision in decisions:
+            if 'passage_evidence' in decision:
+                decision['evidence_diagnostics']=diagnose_evidence(decision['status'],decision['passage_evidence'])
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
         result={'document_id':doc.id,'matched_requirements':hits,'decisions':decisions}
         if req.document_mode=='chunked': result['window_count']=len(windows)
