@@ -58,3 +58,46 @@ def test_extended_suite_comparisons_keep_budgets_and_baseline():
         assert shared["requests"]<=independent["requests"]
         assert shared["passage_metrics"]==independent["passage_metrics"]
         assert grouped["evidence_questions_attempted"]>independent["evidence_questions_attempted"]
+
+
+def test_recovery_suite_reports_within_run_gain_cost_and_early_stop():
+    class Suppressed(Fake):
+        def predict_typed(self,state,questions):
+            out=super().predict_typed(state,questions)
+            if "target" not in state:
+                for k in questions:
+                    if k.split("_",1)[-1]=="overall":
+                        out[k]["noul"]=.7
+            return out
+    rows={x["strategy"]:x for x in run(Suppressed(),suite="recovery")["cases"]}
+    assert len(rows)==11
+    control=rows["shared_4"]
+    assert control["recovery_questions_attempted"]==0
+    assert control["new_gold_chars_per_recovery_question"] is None
+    for budget in (2,6,12):
+        row=rows[f"shared_recovery_{budget}"]
+        assert row["status"]=="completed"
+        assert row["options"]["recovery_question_budget"]==budget
+        assert row["recovery_questions_attempted"]>0
+        assert row["recovery_questions_attempted"]==2*row["recovery_candidate_pairs"]
+        assert row["evidence_questions_attempted"]-row["recovery_questions_attempted"]==control["evidence_questions_attempted"]
+        assert row["recovery_gain"]["initial"]==control["passage_metrics"]
+        assert row["recovery_gain"]["new_predicted_chars"]>0
+        assert row["max_abs_score_delta_to_repeat_baseline"]==0
+        assert row["recovery_gain"]["new_negative_pairs_with_evidence"]>0
+
+
+def test_recovery_failure_is_observable_without_upstream_details():
+    class FailingRecovery(Fake):
+        def predict_typed(self,state,questions):
+            if "target" in state:
+                raise RuntimeError("private upstream")
+            out=super().predict_typed(state,questions)
+            for k in questions:
+                if k.split("_",1)[-1]=="overall":
+                    out[k]["noul"]=.7
+            return out
+    rows=run(FailingRecovery(),suite="recovery")["cases"]
+    assert all(x["recovery_failed_pairs"]>0 for x in rows[-3:])
+    assert all(x["recovery_gain"]["new_predicted_chars"]==0 for x in rows[-3:])
+    assert "private upstream" not in str(rows)
