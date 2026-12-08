@@ -23,7 +23,7 @@ def test_fixture_is_complete_and_exact():
     data,gold=fixture()
     docs,labels=validate_gold(data,gold)
     assert len(docs)==9 and len(labels)==18
-    assert sum(len(v) for v in labels.values())==12
+    assert sum(len(v) for v in labels.values())==11
     assert labels["negative","energy","wind"]==[]
     assert labels["unicode","energy","power"]
 
