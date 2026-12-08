@@ -7,6 +7,7 @@ from typing import Protocol, Literal
 from urllib.parse import urlsplit
 import httpx
 from .chunks import Chunk, split_text
+from .model_usage import UsageCollector, observe_call
 from .shadow_evidence import MAX_SHADOW_PAIRS, refine, audit_windows, sample_negative
 from .shared_audit import audit_shared_windows
 from .shared_grouped_audit import audit_shared_grouped
@@ -55,6 +56,7 @@ class MatchRequest(BaseModel):
     audit_question_budget: int = Field(default=54,ge=1,le=108,strict=True)
     audit_negative_percent: int = Field(default=10,ge=0,le=100,strict=True)
     recovery_question_budget: int = Field(default=0,ge=0,le=MAX_RECOVERY_QUESTIONS,strict=True)
+    collect_model_usage: bool = Field(default=False,strict=True)
     chunk_chars: int = Field(default=4000,ge=1000,le=8000)
     chunk_overlap: int = Field(default=400,ge=0,le=999)
     @model_validator(mode='after')
@@ -97,31 +99,36 @@ class SystemOneBackend:
         self.url=url.rstrip('/')+'/v1/systemone'
         self.client=httpx.Client(timeout=120,headers={'Authorization':'Bearer '+key} if key else {},transport=transport,follow_redirects=False,trust_env=False)
     def close(self): self.client.close()
+    def _send(self,state,questions):
+        response=self.client.post(self.url,json={'model':self.model,'state':state,'questions':questions})
+        response.raise_for_status()
+        return response.json()
     def predict_typed(self,state,questions):
-        """Experimental mixed noul/choice path; legacy predict stays unchanged."""
+        """Experimental mixed noul/choice path; usage observation is opt-in."""
         from .evidence_probe import validate_answers
         if not 1<=len(questions)<=self.max_questions:
             raise ValueError('question count exceeds configured limit')
-        response=self.client.post(self.url,json={'model':self.model,'state':state,'questions':questions})
-        response.raise_for_status()
-        payload=response.json()
-        if payload.get('truncated'): raise ValueError('backend truncated state')
-        return validate_answers(questions,payload['answers'])
+        def validate(payload):
+            if payload.get('truncated'): raise ValueError('backend truncated state')
+            return validate_answers(questions,payload['answers'])
+        return observe_call(self.model,state,questions,'typed',
+                            lambda:self._send(state,questions),validate)
     def predict(self,state,questions):
-        if not 1<=len(questions)<=self.max_questions: raise ValueError('question count exceeds configured limit')
-        response=self.client.post(self.url,json={'model':self.model,'state':state,'questions':questions})
-        response.raise_for_status()
-        payload=response.json()
-        if payload.get('truncated'): raise ValueError('backend truncated state')
-        answers=payload['answers']
-        if set(answers)!=set(questions): raise ValueError('incomplete or unexpected answers')
-        scores={}
-        for qid,a in answers.items():
-            p=a['noul']
-            if a.get('type')!='noul' or isinstance(p,bool) or not isinstance(p,(int,float)) or not math.isfinite(p) or not 0<=p<=1:
-                raise ValueError('invalid decision probability')
-            scores[qid]=float(p)
-        return scores
+        if not 1<=len(questions)<=self.max_questions:
+            raise ValueError('question count exceeds configured limit')
+        def validate(payload):
+            if payload.get('truncated'): raise ValueError('backend truncated state')
+            answers=payload['answers']
+            if set(answers)!=set(questions): raise ValueError('incomplete or unexpected answers')
+            scores={}
+            for qid,a in answers.items():
+                p=a['noul']
+                if a.get('type')!='noul' or isinstance(p,bool) or not isinstance(p,(int,float)) or not math.isfinite(p) or not 0<=p<=1:
+                    raise ValueError('invalid decision probability')
+                scores[qid]=float(p)
+            return scores
+        return observe_call(self.model,state,questions,'baseline',
+                            lambda:self._send(state,questions),validate)
 
 def configured_backend(provider=None):
     provider=provider or os.getenv('DME_BACKEND','kev')
@@ -302,7 +309,12 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
         result={'document_id':doc.id,'matched_requirements':hits,'decisions':decisions}
         if req.document_mode=='chunked': result['window_count']=len(windows)
         return result,calls,evaluated,time.perf_counter()-doc_start,evidence_calls,evidence_questions,evidence_failed,negative_audited,negative_candidates,incomplete_pairs
-    completed=schedule_documents(req.documents,process_document,concurrency=document_concurrency)
+    usage=UsageCollector() if req.collect_model_usage else None
+    def observed_document(doc):
+        with usage.activate():
+            return process_document(doc)
+    completed=schedule_documents(req.documents,observed_document if usage is not None else process_document,
+                                 concurrency=document_concurrency)
     results=[r[0] for r in completed]
     calls=sum(r[1] for r in completed)
     evaluated=sum(r[2] for r in completed)
@@ -331,6 +343,8 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
         response['requests']+=response['recovery_requests_attempted']
         response['evidence_requests_attempted']+=response['recovery_requests_attempted']
         response['evidence_questions_attempted']+=response['recovery_questions_attempted']
+    if usage is not None:
+        response['model_usage']=usage.snapshot()
     if document_concurrency>1 or collect_document_timing:
         response['document_concurrency']=document_concurrency
         response['document_service_seconds']=[r[3] for r in completed]
