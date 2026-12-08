@@ -159,7 +159,7 @@ def compile_questions(requirements, language='zh'):
             rows.append((qid,r,a,{'type':'noul','instructions':instruction}))
     return rows
 
-def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, document_concurrency=1):
+def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, document_concurrency=1, collect_document_timing=False):
     rows=compile_questions(req.requirements,req.question_language)
     if reverse_questions: rows.reverse()
     if req.question_batch>backend.max_questions: raise ValueError('requested batch exceeds backend limit')
@@ -210,7 +210,7 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
     response={'backend':backend.name,'question_batch':req.question_batch,'question_language':req.question_language,
             'document_mode':req.document_mode,'requests':calls,'pairs':len(rows)*len(req.documents),
             'evaluated_window_pairs':evaluated,'elapsed_seconds':time.perf_counter()-start,'results':results}
-    if document_concurrency>1:
+    if document_concurrency>1 or collect_document_timing:
         response['document_concurrency']=document_concurrency
         response['document_service_seconds']=[r[3] for r in completed]
     return response
