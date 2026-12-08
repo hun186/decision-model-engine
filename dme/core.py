@@ -259,7 +259,7 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                     evidence_failed+=int(audit['windows_failed']>0)
                     incomplete_pairs+=int(audit['coverage']!='all_baseline_windows_checked')
                     if status=='not_relevant':
-                        negative_audited+=int(audit['windows_completed']>0)
+                        negative_audited+=int(audit['probes_completed']>0)
                         negative_candidates+=int(bool(audit['evidence_candidates']))
             decisions.append(decision)
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
