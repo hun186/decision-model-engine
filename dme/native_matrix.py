@@ -1,0 +1,409 @@
+"""Operator-only native System One matrix; no training, pulls or deployment."""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import statistics
+import subprocess
+import threading
+import time
+from collections import Counter
+from pathlib import Path
+
+import httpx
+
+from .benchmark import write_report, flatten
+from .chunks import split_text
+from .core import MatchRequest, SystemOneBackend, compile_questions, match
+from .evidence_probe import build_probe, validate_answers
+from .ollama_capabilities import inspect_endpoint
+
+FIXTURE=Path(__file__).resolve().parents[1]/"data"/"DME_PoC_and_Stress40"
+
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+
+def fixed_probe(req):
+    """100 distinct typed questions, one unchanged numbered source state."""
+    doc=req.documents[0]
+    text=split_text(doc.text,req.chunk_chars,req.chunk_overlap)[0].text if req.document_mode=="chunked" else doc.text
+    state=None
+    bank={}
+    for qid,_,_,q in compile_questions(req.requirements,req.question_language):
+        probe=build_probe(text,q["instructions"],mode="mixed",state_format="object")
+        if state is None:
+            state=probe.state
+        if probe.state!=state:
+            raise ValueError("inconsistent probe state")
+        for key,value in probe.questions.items():
+            bank[qid+"_"+key]=value
+            if len(bank)==100:
+                return state,bank
+    raise ValueError("fixture needs at least 100 distinct questions in one window")
+
+
+def gpu_sample():
+    """Host-wide sampled GPU use; not a process-specific allocation."""
+    p=subprocess.run(["nvidia-smi","--query-gpu=uuid,name,memory.total,memory.used,memory.free,utilization.gpu",
+                      "--format=csv,noheader,nounits"],capture_output=True,text=True,timeout=5,check=True)
+    result={}
+    for row in csv.reader(p.stdout.splitlines(),skipinitialspace=True):
+        if len(row)!=6:
+            raise ValueError("invalid GPU sample")
+        uuid,name,total,used,free,util=row
+        result[uuid]={"name":name,"total_mib":int(total),"used_mib":int(used),"free_mib":int(free),
+                      "utilization_percent":int(util) if util.strip().isdigit() else None}
+    if not result:
+        raise ValueError("no GPU sample")
+    return result
+
+
+class GpuMonitor:
+    def __init__(self,interval=1.0,reader=gpu_sample):
+        self.interval=interval
+        self.reader=reader
+        self.stop=threading.Event()
+        self.rows={}
+        self.samples=0
+        self.errors=0
+
+    def sample(self):
+        try:
+            data=self.reader()
+            for key,v in data.items():
+                row=self.rows.setdefault(key,{"name":v["name"],"total_mib":v["total_mib"],
+                    "first_used_mib":v["used_mib"],"first_free_mib":v["free_mib"],
+                    "peak_sampled_used_mib":v["used_mib"],"min_sampled_free_mib":v["free_mib"],
+                    "peak_sampled_utilization_percent":None})
+                row["peak_sampled_used_mib"]=max(row["peak_sampled_used_mib"],v["used_mib"])
+                row["min_sampled_free_mib"]=min(row["min_sampled_free_mib"],v["free_mib"])
+                row["last_used_mib"]=v["used_mib"]
+                row["last_free_mib"]=v["free_mib"]
+                if v["utilization_percent"] is not None:
+                    row["peak_sampled_utilization_percent"]=max(row["peak_sampled_utilization_percent"] or 0,v["utilization_percent"])
+            self.samples+=1
+        except Exception:
+            self.errors+=1
+
+    def loop(self):
+        while not self.stop.wait(self.interval):
+            self.sample()
+
+    def __enter__(self):
+        self.sample()
+        self.thread=threading.Thread(target=self.loop,daemon=True)
+        self.thread.start()
+        return self
+
+    def __exit__(self,*args):
+        self.stop.set()
+        self.thread.join()
+        self.sample()
+
+    def report(self):
+        return {"scope":"local_host_all_visible_gpus_not_process_specific","interval_seconds":self.interval,
+                "samples":self.samples,"sample_errors":self.errors,"gpus":self.rows,
+                "status":"observed" if self.samples else "unavailable"}
+
+
+class ObservedBackend:
+    """Count actual attempted/validated native calls, without modifying dispatch."""
+    def __init__(self,backend):
+        self.backend=backend
+        self.calls=[]
+
+    def __getattr__(self,name):
+        return getattr(self.backend,name)
+
+    def _call(self,method,state,questions):
+        started=time.perf_counter()
+        row={"kind":method,"questions":len(questions),"status":"failed"}
+        try:
+            out=getattr(self.backend,method)(state,questions)
+            row["status"]="completed"
+            return out
+        finally:
+            row["elapsed_seconds"]=time.perf_counter()-started
+            self.calls.append(row)
+
+    def predict(self,state,questions):
+        return self._call("predict",state,questions)
+
+    def predict_typed(self,state,questions):
+        return self._call("predict_typed",state,questions)
+
+
+def call_stats(calls,seconds):
+    completed=[c for c in calls if c["status"]=="completed"]
+    latencies=sorted(c["elapsed_seconds"] for c in completed)
+    return {"attempted_calls":len(calls),"validated_calls":len(completed),
+            "actual_batch_histogram":dict(sorted(Counter(c["questions"] for c in calls).items())),
+            "max_actual_batch":max((c["questions"] for c in calls),default=0),
+            "attempted_questions":sum(c["questions"] for c in calls),
+            "validated_questions":sum(c["questions"] for c in completed),
+            "validated_questions_per_second":sum(c["questions"] for c in completed)/max(seconds,1e-9),
+            "call_p50_seconds":statistics.median(latencies) if latencies else None,
+            "call_p95_seconds":latencies[math.ceil(.95*len(latencies))-1] if latencies else None}
+
+
+def probe_run(backend,state,bank,batch):
+    answers={}
+    keys=list(bank)
+    for i in range(0,len(keys),batch):
+        part={k:bank[k] for k in keys[i:i+batch]}
+        answers.update(validate_answers(part,backend.predict_typed(state,part)))
+    return answers
+
+
+def parity(reference,answers,threshold):
+    if reference is None:
+        return None
+    if set(reference)!=set(answers):
+        raise ValueError("parity key mismatch")
+    deltas=[]
+    agree=[]
+    for k,a in answers.items():
+        ref=reference[k]
+        if a["type"]=="noul":
+            deltas.append(abs(a["noul"]-ref["noul"]))
+            agree.append((a["noul"]>=threshold)==(ref["noul"]>=threshold))
+        else:
+            deltas.extend(abs(a["probabilities"][p]-ref["probabilities"][p]) for p in a["probabilities"])
+            agree.append(a["choice"]==ref["choice"])
+    return {"decision_agreement":sum(agree)/len(agree),"max_abs_score_delta":max(deltas),
+            "mean_abs_score_delta":statistics.mean(deltas)}
+
+
+def evaluate_stress(data,gold,result):
+    # Reuse the existing gold evaluator rather than introducing a second metric definition.
+    import importlib.util
+    spec=importlib.util.spec_from_file_location("dme_matrix_stress_eval",FIXTURE/"evaluate_stress.py")
+    mod=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.evaluate(data,gold,result)
+
+
+def validate_fixture(data,gold):
+    req=MatchRequest.model_validate(data)
+    if len(req.documents)!=1 or any(len(r.aspects)!=1 or r.aspects[0].id!="overall" for r in req.requirements):
+        raise ValueError("stress evaluator requires one document and overall aspects")
+    doc=req.documents[0]
+    if gold["document_id"]!=doc.id or hashlib.sha256(doc.text.encode()).hexdigest()!=gold["sha256"] or set(gold["labels"])!={r.id for r in req.requirements}:
+        raise ValueError("input/gold mismatch")
+    for spans in gold["labels"].values():
+        for c in spans:
+            a,b=c["char_start"],c["char_end"]
+            if type(a) is not int or type(b) is not int or not 0<=a<b<=len(doc.text) or c["text"]!=doc.text[a:b]:
+                raise ValueError("invalid gold span")
+    if req.batch_payload_budget_bytes is not None or req.recovery_question_budget:
+        raise ValueError("matrix requires original fixed native path without recovery or envelope")
+    return req
+
+
+def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
+              quality_mode="shadow_audit",monitor=GpuMonitor,inspect=inspect_endpoint,
+              save=lambda row:None):
+    req=validate_fixture(data,gold)
+    state,bank=fixed_probe(req)
+    meta=inspect(backend)
+    identity=meta["digest"]
+    # Explicit warmup, no gold. It is not part of measured cases.
+    warm_start=time.perf_counter()
+    backend.predict_typed(state,{next(iter(bank)):next(iter(bank.values()))})
+    warm_elapsed=time.perf_counter()-warm_start
+    loaded=inspect(backend)
+    if loaded["digest"]!=identity:
+        raise ValueError("model identity changed during warmup")
+    reference=None
+    quality_ref=None
+    for suite,values,reps in (("probe",batches,repeat),("stress",quality_batches,quality_repeat)):
+        for rep in range(1,reps+1):
+            # Keep first run batch 1 for parity; reverse subsequent order to expose drift.
+            order=list(values) if rep%2 else list(reversed(values))
+            for batch in order:
+                row={"suite":suite,"requested_model":backend.model,"backend":backend.name,
+                     "batch":batch,"repeat":rep,"model_metadata":loaded,"warmup_seconds":warm_elapsed,
+                     "status":"unsupported_batch" if batch>backend.max_questions else "running"}
+                if row["status"]=="unsupported_batch":
+                    save(row)
+                    continue
+                ob=ObservedBackend(backend)
+                mon=monitor()
+                elapsed=0
+                started=time.perf_counter()
+                try:
+                    before=inspect(backend)
+                    if before["digest"]!=identity:
+                        raise ValueError("model identity changed before case")
+                    with mon:
+                        started=time.perf_counter()
+                        try:
+                            if suite=="probe":
+                                answer=probe_run(ob,state,bank,batch)
+                            else:
+                                result=match(MatchRequest.model_validate({**data,"question_batch":batch,
+                                    "evidence_mode":quality_mode,"collect_model_usage":True}),ob,
+                                    document_concurrency=1)
+                        finally:
+                            elapsed=time.perf_counter()-started
+                    after=inspect(backend)
+                    if after["digest"]!=identity:
+                        raise ValueError("model identity changed after case")
+                    row["metadata_before"]=before
+                    row["metadata_after"]=after
+                    if suite=="probe":
+                        if reference is None and batch==1:
+                            reference=answer
+                        row.update(quality_parity=parity(reference,answer,req.threshold),answers=answer)
+                    else:
+                        metrics=evaluate_stress(data,gold,result)
+                        rows=flatten(result)
+                        if quality_ref is None:
+                            quality_ref=rows
+                        row.update(metrics=metrics,quality_reference_agreement=sum(v["status"]==quality_ref[k]["status"] for k,v in rows.items())/len(rows),
+                                   quality_mode=quality_mode,result=result)
+                    incomplete=suite=="stress" and (result.get("evidence_failed_pairs",0) or result.get("evidence_incomplete_pairs",0))
+                    row["status"]="incomplete" if incomplete else "completed"
+                except Exception as exc:
+                    row.update(status="failed",error_type=type(exc).__name__,
+                               http_status=exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None)
+                row.update(elapsed_seconds=elapsed if elapsed else time.perf_counter()-started,
+                           gpu=mon.report(),call_metrics=ob.calls)
+                row["cost"]=call_stats(ob.calls,row["elapsed_seconds"])
+                save(row)
+
+
+def parse_model(value):
+    provider,sep,model=value.partition("=")
+    if not sep or provider not in ("kev","clef") or not model.strip():
+        raise argparse.ArgumentTypeError("use kev=installed-tag or clef=installed-tag")
+    return provider,model
+
+
+def discover(url):
+    with httpx.Client(timeout=10,trust_env=False,follow_redirects=False) as client:
+        res=client.get(url.rstrip("/")+"/api/tags")
+        res.raise_for_status()
+        names=[x.get("name") or x.get("model") for x in res.json()["models"]]
+    found=[]
+    for name in names:
+        if isinstance(name,str):
+            leaf=name.rsplit("/",1)[-1].lower()
+            if leaf.startswith(("kev:","kev-")):
+                found.append(("kev",name))
+            elif leaf.startswith(("clef:","clef-")):
+                found.append(("clef",name))
+    return sorted(set(found))
+
+
+def batches_arg(value):
+    try:
+        rows=[int(x) for x in value.split(",")]
+    except ValueError:
+        raise argparse.ArgumentTypeError("comma-separated integers required")
+    if not rows or len(set(rows))!=len(rows) or any(not 1<=x<=100 for x in rows):
+        raise argparse.ArgumentTypeError("unique batch sizes 1..100 required")
+    return rows
+
+
+def summary_csv(path,rows):
+    fields=["suite","requested_model","backend","batch","repeat","status","elapsed_seconds",
+            "actual_max_batch","calls","questions_per_second","classification_f1","evidence_f1",
+            "evidence_recall","evidence_precision","parity","max_score_delta","sampled_min_free_mib"]
+    with path.open("w",encoding="utf-8-sig",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=fields)
+        w.writeheader()
+        for r in rows:
+            c=r.get("cost",{});m=r.get("metrics",{});e=m.get("evidence",{});p=r.get("quality_parity") or {}
+            g=r.get("gpu",{}).get("gpus",{})
+            w.writerow({**{k:r.get(k) for k in fields[:7]},"actual_max_batch":c.get("max_actual_batch"),
+                "calls":c.get("attempted_calls"),"questions_per_second":c.get("validated_questions_per_second"),
+                "classification_f1":m.get("classification",{}).get("f1"),"evidence_f1":e.get("character_f1"),
+                "evidence_recall":e.get("character_recall"),"evidence_precision":e.get("character_precision"),
+                "parity":p.get("decision_agreement"),"max_score_delta":p.get("max_abs_score_delta"),
+                "sampled_min_free_mib":min((v["min_sampled_free_mib"] for v in g.values()),default=None)})
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--model",type=parse_model,action="append",default=[])
+    p.add_argument("--discover",action="store_true",help="select installed tags starting with kev or clef")
+    p.add_argument("--url",default="http://127.0.0.1:11434")
+    p.add_argument("--input",type=Path,default=FIXTURE/"dme-stress-40.json")
+    p.add_argument("--gold",type=Path,default=FIXTURE/"dme-stress-40-gold.json")
+    p.add_argument("--batches",type=batches_arg,default=[1,5,10,20,40,64,80,100])
+    p.add_argument("--quality-batches",type=batches_arg,default=[20,40,64,80,100])
+    p.add_argument("--repeat",type=int,default=3)
+    p.add_argument("--quality-repeat",type=int,default=1)
+    p.add_argument("--probe-only",action="store_true")
+    p.add_argument("--quality-mode",choices=("shadow_audit","shadow_shared_grouped","off"),default="shadow_audit")
+    p.add_argument("--out",type=Path,required=True,help="new directory, never overwrite")
+    p.add_argument("--plan-only",action="store_true")
+    a=p.parse_args()
+    from urllib.parse import urlsplit
+    u=urlsplit(a.url)
+    if u.scheme not in ("http","https") or u.hostname not in ("localhost","127.0.0.1","::1") or u.username or u.password or u.query or u.fragment:
+        p.error("run on the inference host with its local Ollama endpoint; no remote GPU attribution")
+    if a.batches[0]!=1 or not 1<=a.repeat<=5 or not 1<=a.quality_repeat<=5 or (not a.model and not a.discover):
+        p.error("first probe batch=1, repeats 1..5, specify --model or --discover")
+    data,gold=load(a.input),load(a.gold)
+    req=validate_fixture(data,gold)
+    state,bank=fixed_probe(req)
+    models=list(dict.fromkeys(a.model+(discover(a.url) if a.discover else [])))
+    if not models:
+        p.error("no matching installed model tags")
+    if len(models)>20:
+        p.error("select at most 20 models explicitly")
+    quality=[] if a.probe_only else a.quality_batches
+    plan={"models":[{"provider":v,"model":m,"configured_batch_cap":100 if v=="kev" else 64} for v,m in models],
+          "probe_batches":a.batches,"quality_batches":quality,"probe_repeat":a.repeat,
+          "quality_repeat":a.quality_repeat,"quality_mode":a.quality_mode,
+          "probe_question_count":len(bank),"probe_sha256":fingerprint([state,bank]),
+          "input_sha256":hashlib.sha256(a.input.read_bytes()).hexdigest(),
+          "gold_sha256":hashlib.sha256(a.gold.read_bytes()).hexdigest(),
+          "limitations":["synthetic fixed fixture only; no generalization",
+                         "probe uses fixed 100 mixed typed questions, same state and total work for all batch sizes",
+                         "stress batch is a cap; actual calls may contain fewer questions",
+                         "GPU observations are sampled system-wide, not exact process peaks",
+                         "warmup excluded; cache residency and other workloads not controlled",
+                         "unsupported configured sizes skipped; no automatic batch increase, pull or retry"]}
+    print(json.dumps(plan,ensure_ascii=False,indent=2),flush=True)
+    if a.plan_only:
+        return
+    a.out.mkdir(parents=True,exist_ok=False)
+    report={**plan,"cases":[]}
+    write_report(a.out/"matrix.json",report)
+    def save(row):
+        detail={k:v for k,v in row.items() if k not in ("result","answers","call_metrics","metrics")}
+        detail["metrics"]={k:v for k,v in row.get("metrics",{}).items() if k!="decisions"}
+        filename=f"case-{len(report['cases'])+1:04d}.json"
+        write_report(a.out/filename,row)
+        report["cases"].append({**detail,"detail_file":filename})
+        write_report(a.out/"matrix.json",report)
+        summary_csv(a.out/"summary.csv",report["cases"])
+        print(row.get("requested_model"),row.get("suite"),row.get("batch"),row["status"],flush=True)
+    for provider,model in models:
+        b=SystemOneBackend(a.url,provider=provider,model=model)
+        try:
+            run_model(data,gold,b,batches=a.batches,quality_batches=quality,repeat=a.repeat,
+                      quality_repeat=a.quality_repeat,quality_mode=a.quality_mode,save=save)
+        except Exception as exc:
+            save({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
+                  "error_type":type(exc).__name__,"http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
+        finally:
+            b.close()
+    if any(r["status"] not in ("completed","unsupported_batch") for r in report["cases"]):
+        raise SystemExit(2)
+
+
+if __name__=="__main__":
+    main()
