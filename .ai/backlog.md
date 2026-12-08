@@ -1,12 +1,16 @@
 # DME backlog
-- DME-001 bootstrap: CPU/Review merged PR #1; framework migration and historical files still pending.
-- DME-002 common Kev/Clef HTTP adapter: merged PR #1; real GPU contract unverified.
-- DME-003 synthetic fixture: PR #1 640 pairs, PR #3 4400 pairs merged; real gold unverified.
+- DME-001 bootstrap: merged; official ai-project-md-template and historical artifacts remain pending.
+- DME-002 dual SystemOne adapters: merged; real GPU contracts unverified.
+- DME-003 synthetic fixtures: 640 and 4400 pairs merged; real business labels unverified.
 - DME-004 multi-aspect matching: CPU merged; real-model quality pending.
-- DME-005 synchronous API: CPU merged; TLS/tenancy/async pending.
-- DME-006 H100 zero-shot: per-case benchmark PR #4 merged, guarded launch PR #5 gate pending at checkpoint; actual CUDA inference, upstream pin validation, cold/warm measurement, bilingual A/B pending.
-- DME-007 business-quality audit: no manual corpus collection; teacher-assisted evaluation only with authorized data and model.
-- DME-008 local demo GUI PR #2 merged; browser acceptance, free-format compiler, long-text evidence, async jobs, XLSX pending.
-- DME-009 conditional automatic training dataset factory; not MVP blocker.
-- Framework and history: migrate official ai-project-md-template and original artifacts; provisional .ai notes only.
-- Development authority: max 10 PRs/round and exact-HEAD CI + Codex gate; see decisions.md. No production deployment or sensitive data use.
+- DME-005 API: synchronous and bounded asynchronous jobs merged; no durable queue, tenancy or production TLS.
+- DME-006 guarded startup/preflight and per-case benchmark merged; #13 acceptance bundle merged; #14 comparison pending at checkpoint. Actual H100 smoke/full, Chinese/English and batch throughput comparison remain P0.
+- DME-007 business-quality audit: synthetic gold only; no manual corpus collection.
+- DME-008 integrated demo GUI merged with browser E2E against test double; real model demo pending.
+- DME-009 long text requirements: explicit section compiler merged; unrestricted semantic compiler and reviewed teacher LLM integration pending.
+- DME-010 complete-coverage character chunking and candidate evidence merged; exact semantic evidence and token-aware adaptive splitting pending.
+- DME-011 local Excel import/export CLI merged; GUI Excel workflow pending.
+- DME-012 bounded process-local async jobs/progress/cancel merged; restart recovery, multi-user isolation pending.
+- Conditional autonomous dataset factory remains P2. No training unless measured need.
+- Formal production data, model training, deployment and external transmission remain outside current scope.
+- Max 10 PR/round, see decisions.md. Do not mistake synthetic test doubles for genuine inference.

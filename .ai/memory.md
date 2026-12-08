@@ -1,10 +1,18 @@
 # DME project continuation
-As of 2026-12-08.
-- PR #1 MERGED 1cfe97901d77a5388de910a41824c136d80f3e3a; 20 tests, Codex clean, CI 47972000062.
-- PR #2 MERGED 805cccad3319a74a7ee93232d79d02c20c050f4c; 21 tests, Codex clean, CI 47972939114; /demo API-backed GUI, JSON import/export; no browser/GPU acceptance yet.
-- PR #3 MERGED 3830216cc1ae6d74a4820418b0ae81b9190850a3; 21 tests, Codex clean, CI 47973183364; 44 synthetic documents, 50 requirements, 100 aspects, 4400 pairs.
-- PR #4 MERGED bd022d5dcce6900c4d4e31647acaf90c099c274e; 23 tests, Codex clean, CI 47973375562; preserves successful benchmark cases and records failed/unsupported ones.
-- PR #5 at c4da4688e4ad4ea1441c4d7b3519a0394f4fe2ed: guarded H100 launch/preflight; CI success observed, review pending at this checkpoint; check latest status before continuing.
-- Runtime GPU/real model readiness is unverified. Both models require pinned reviewed upstream code and exact weights; no weights downloaded or trained here. Keep all actual quality/throughput claims pending.
-- Next: confirm #5 gate; run synthetic smoke and scale matrix on actual H100 when authorized environment available; add free-format requirement parsing and chunk/evidence with offsets, bilingual question comparison, persistent jobs, then Excel. Avoid UI/advanced training as blockers to baseline measurement.
-- No real data, no deployment. Max 10 PRs per round; see decisions.md.
+As of 2026-12-08. All CI counts below refer to the checked PR HEAD, not a claim of real model validation.
+- #1 MERGED 1cfe97901d77a5388de910a41824c136d80f3e3a; 20 tests, Codex clean, CI 47972000062.
+- #2 MERGED 805cccad3319a74a7ee93232d79d02c20c050f4c; 21 tests, Codex clean, CI 47972939114.
+- #3 MERGED 3830216cc1ae6d74a4820418b0ae81b9190850a3; 21 tests, Codex clean, CI 47973183364; scale 44 docs × 100 aspects.
+- #4 MERGED bd022d5dcce6900c4d4e31647acaf90c099c274e; 23 tests, Codex clean, CI 47973375562.
+- #5 MERGED 8e5ca5e4e387957713be3ab930bce3066a4967a6; 31 tests, Codex clean, 2 resolved findings, CI 47974189639; pinned model launch and identity preflight, real model still unverified.
+- #6 MERGED 36408f585de02fc2f5c6021cf8a61080bef6fb92; 24 tests, Codex clean; provisional project memory.
+- #7 MERGED 6998b81da783f4188f89ba2a635f66cc1188defb; 26 tests, Codex clean; Chinese/English question control fixture.
+- #8 MERGED 77f98e6102bee442acc50932024d69c90ebef7b3; 42 tests, Codex clean, CI 47981247129; explicit section compiler, source spans, no unrestricted semantic parser.
+- #10 MERGED ccb56c6ab91b38e2f6ca0f970532252b22a7f326; 38 tests, Codex clean, CI 47981592890; local Excel CLI, no browser XLSX.
+- #9 MERGED c157fbfececb996d9aca98cf4f071a219bc57d65; 40 tests, Codex clean, CI 47981433806; overlapping windows and candidate excerpts, not independently verified evidence.
+- #11 MERGED 4dff4358a7b34709744e4019ea63fceffb6e2008; 47 tests, Codex clean, CI 47981815823; bounded process-local jobs, cooperative cancellation, no restart recovery.
+- #12 MERGED 225e4a68f1e297376d212fc4095abcee517dd4bd; 59 tests and Chromium E2E PASS with loopback test double, Codex clean, CI 47982372927 and 47982372874. Integrated /demo workflow with actual API calls, no real model.
+- #13 MERGED 9c1bab3abc134e57d3cb595077490f89ba7e87a7; 63 tests and Chromium E2E PASS, Codex clean, interruption finding resolved; CI 47982795040 and 47982795041. Operator-run acceptance bundle; no actual GPU evidence.
+- #14 HEAD 817758bfd6583bd21655028aab71737adac6c506 at this checkpoint; #13 producer dependency integrated, documentation and producer-to-comparison regression added, exact-HEAD gates pending.
+- Next verify #14 gate and integrated main CI, then actual H100 synthetic smoke/full acceptance when an authorized runtime is available. No real model, GPU, formal data or deployment access. The remaining blocker is runtime evidence, not mock test coverage.
+- Autonomous max 10 PR per round; do not bypass exact-HEAD Hosted CI and official Codex Review. Escalate substantive security/scope/licensing decisions only.
