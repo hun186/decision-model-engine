@@ -18,6 +18,21 @@ class EvidenceProbe:
     candidates: dict[str, Chunk]
 
 
+def source_passages(text: str) -> list[Chunk]:
+    """Same deterministic sentence/line boundaries as the original probe."""
+    ends = [m.end() for m in re.finditer(r"[。！？!?]+|\r?\n+", text)]
+    if not ends or ends[-1] != len(text):
+        ends.append(len(text))
+    passages = []
+    start = 0
+    for end in ends:
+        part = text[start:end]
+        if part.strip():
+            passages.append(Chunk(start, end, part))
+        start = end
+    return passages
+
+
 def build_probe(text: str, instructions: str, *, mode: str = "choice",
                 state_format: str = "json_string") -> EvidenceProbe:
     if not text.strip() or not instructions.strip():
@@ -28,17 +43,7 @@ def build_probe(text: str, instructions: str, *, mode: str = "choice",
         raise ValueError("unsupported evidence probe mode")
     if state_format not in ("json_string", "object"):
         raise ValueError("unsupported evidence state format")
-    # Boundaries preserve the original Unicode code-point coordinates.
-    ends = [m.end() for m in re.finditer(r"[。！？!?]+|\r?\n+", text)]
-    if not ends or ends[-1] != len(text):
-        ends.append(len(text))
-    candidates = {}
-    start = 0
-    for end in ends:
-        part = text[start:end]
-        if part.strip():
-            candidates[f"p{len(candidates)+1:02d}"] = Chunk(start, end, part)
-        start = end
+    candidates = {f"p{i+1:02d}": chunk for i, chunk in enumerate(source_passages(text))}
     if len(candidates) > MAX_CANDIDATES:
         raise ValueError("candidate limit exceeded; explicit grouped probe required")
     numbered = {key: c.text for key, c in candidates.items()}
