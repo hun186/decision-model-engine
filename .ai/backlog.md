@@ -18,3 +18,10 @@
 - DME-013 Issue #18 local model profiles/GLM inventory #20 and service budgets #23 merged. Explicit pool #24 OPEN; health/identity, adaptive dispatch and cross-project admission pending.
 - DME-014 #17/#22 request-local document scheduler and dual-axis benchmark merged; real throughput, VRAM peak, queue-inclusive P95 and controlled repeats pending.
 - DME-015 adaptive cascade: design and real acceptance pending; no automatic permanent rejection based on uncalibrated low score.
+
+## Superseding DME checkpoint 2026-12-08
+- DME-006/008: operator small and stress40 synthetic DME API E2E completed; business corpus, exact GPU/commit identity and controlled throughput remain OPEN. See docs/operator-stress40-baseline.md.
+- DME-010: #28/#29 opt-in passage evidence and window audits merged; #30 independent gold metrics/benchmark merged. #31 grouped audit pending exact-head gate. Do not treat no evidence as confirmed negative; diagnose overall-gate suppression and passage scores; test targeted recovery and context expansion.
+- DME-013: #24/#26/#27 explicit pool, Ollama identity preflight, runtime observations merged. Cross-project GPU admission and trusted LAN HTTP remain pending security review.
+- DME-015: #32 standalone cross-requirement same-window mixed batching primitive pending CI/review. Next integrate opt-in dispatch and per-pair accounting, compare actual stress40 input and gold with fixed baseline; adaptive stop/decision promotion remains unverified. Semantic compiler pending.
+- DME-016: operator convenience root /demo redirect, readiness status and Conda launcher backlog; no remote HTTP policy relaxation or deployment implied.
