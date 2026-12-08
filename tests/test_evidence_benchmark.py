@@ -39,3 +39,22 @@ def test_failed_backend_records_failure_without_upstream_body():
     r=run(Broken())
     assert all(x["status"]=="failed" and x["error_type"]=="RuntimeError" for x in r["cases"])
     assert "private-body" not in str(r)
+
+
+def test_extended_suite_comparisons_keep_budgets_and_baseline():
+    r=run(Fake(),batch=10,suite="extended")
+    rows={x["strategy"]:x for x in r["cases"]}
+    assert list(rows)==["baseline","top_window","audit_2","audit_4",
+                        "grouped_2","grouped_4","shared_2","shared_4"]
+    assert all(x["status"]=="completed" for x in rows.values())
+    assert all(x["max_abs_score_delta_to_repeat_baseline"]==0 for x in rows.values())
+    for n in (2,4):
+        independent=rows[f"audit_{n}"]
+        shared=rows[f"shared_{n}"]
+        grouped=rows[f"grouped_{n}"]
+        assert shared["options"]["audit_question_budget"]==independent["options"]["audit_question_budget"]
+        assert grouped["options"]["audit_question_budget"]==independent["options"]["audit_question_budget"]
+        assert shared["evidence_questions_attempted"]==independent["evidence_questions_attempted"]
+        assert shared["requests"]<=independent["requests"]
+        assert shared["passage_metrics"]==independent["passage_metrics"]
+        assert grouped["evidence_questions_attempted"]>independent["evidence_questions_attempted"]
