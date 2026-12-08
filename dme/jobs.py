@@ -98,7 +98,7 @@ class Jobs:
                 if combined is None: combined=part
                 else:
                     combined['results'].extend(part['results'])
-                    for key in ('requests','pairs','evaluated_window_pairs'):
+                    for key in ('requests','pairs','evaluated_window_pairs','evidence_requests_attempted','evidence_questions_attempted','evidence_failed_pairs'):
                         if key in part: combined[key]+=part[key]
                     if 'document_service_seconds' in part:
                         combined['document_service_seconds'].extend(part['document_service_seconds'])
