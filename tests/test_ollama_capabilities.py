@@ -115,3 +115,27 @@ def test_digest_pin_mismatch_and_no_private_errors():
         assert "digest mismatch" not in json.dumps(r)
     finally:
         b.close()
+
+
+@pytest.mark.parametrize("requested,reported", [
+    ("clef-flash", "clef-flash:latest"),
+    ("registry.ollama.ai/library/kev:9b-bf16", "kev:9b-bf16"),
+    ("library/kev:9b-bf16", "registry.ollama.ai/library/kev:9b-bf16"),
+    ("myteam/kev", "registry.ollama.ai/myteam/kev:latest"),
+    ("REGISTRY.OLLAMA.AI/Library/KEV:Latest", "kev:latest"),
+])
+def test_model_name_normalization(requested, reported):
+    from dme.ollama_capabilities import card_for
+    card = {"model": reported, "name": requested}
+    assert card_for({"models": [card]}, requested) == card
+
+
+def test_normalization_does_not_conflate_registry_namespace_or_tag():
+    from dme.ollama_capabilities import card_for
+    for other in ("other/kev:latest", "other.example/library/kev:latest", "kev:q8"):
+        with pytest.raises(ValueError):
+            card_for({"models": [{"name": other}]}, "kev")
+    with pytest.raises(ValueError, match="ambiguous"):
+        card_for({"models": [{"name": "kev"}, {"name": "kev:latest"}]}, "kev")
+    with pytest.raises(ValueError, match="inconsistent"):
+        card_for({"models": [{"model": "kev:latest", "name": "other/kev:latest"}]}, "kev")
