@@ -7,6 +7,7 @@ from typing import Protocol, Literal
 from urllib.parse import urlsplit
 import httpx
 from .chunks import Chunk, split_text
+from .document_scheduler import schedule_documents, MAX_DOCUMENT_CONCURRENCY
 from pydantic import BaseModel, Field, model_validator
 
 class Aspect(BaseModel):
@@ -67,6 +68,8 @@ class Backend(Protocol):
     def predict(self, state: str, questions: dict[str,dict]) -> dict[str,float]: ...
 
 class SystemOneBackend:
+    # httpx.Client supports sharing between threads; provider throughput remains unverified.
+    supports_parallel_documents = True
     def __init__(self, url: str, key: str='', *, provider: Literal['kev','clef']='kev', model: str|None=None, transport=None):
         if provider not in ('kev','clef'): raise ValueError('unsupported provider')
         u=urlsplit(url)
@@ -156,12 +159,18 @@ def compile_questions(requirements, language='zh'):
             rows.append((qid,r,a,{'type':'noul','instructions':instruction}))
     return rows
 
-def match(req: MatchRequest, backend: Backend, *, reverse_questions=False):
+def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, document_concurrency=1, collect_document_timing=False):
     rows=compile_questions(req.requirements,req.question_language)
     if reverse_questions: rows.reverse()
     if req.question_batch>backend.max_questions: raise ValueError('requested batch exceeds backend limit')
-    start=time.perf_counter(); calls=0; results=[]; evaluated=0
-    for doc in req.documents:
+    if type(document_concurrency) is not int or not 1<=document_concurrency<=MAX_DOCUMENT_CONCURRENCY:
+        raise ValueError('invalid document concurrency')
+    if document_concurrency>1 and getattr(backend,'supports_parallel_documents',False) is not True:
+        raise ValueError('backend parallel document calls not enabled')
+    start=time.perf_counter()
+    def process_document(doc):
+        doc_start=time.perf_counter()
+        calls=0; evaluated=0
         windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=='chunked' else [Chunk(0,len(doc.text),doc.text)]
         scored={qid:[] for qid,_,_,_ in rows}
         for window in windows:
@@ -193,7 +202,15 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False):
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
         result={'document_id':doc.id,'matched_requirements':hits,'decisions':decisions}
         if req.document_mode=='chunked': result['window_count']=len(windows)
-        results.append(result)
-    return {'backend':backend.name,'question_batch':req.question_batch,'question_language':req.question_language,
+        return result,calls,evaluated,time.perf_counter()-doc_start
+    completed=schedule_documents(req.documents,process_document,concurrency=document_concurrency)
+    results=[r[0] for r in completed]
+    calls=sum(r[1] for r in completed)
+    evaluated=sum(r[2] for r in completed)
+    response={'backend':backend.name,'question_batch':req.question_batch,'question_language':req.question_language,
             'document_mode':req.document_mode,'requests':calls,'pairs':len(rows)*len(req.documents),
             'evaluated_window_pairs':evaluated,'elapsed_seconds':time.perf_counter()-start,'results':results}
+    if document_concurrency>1 or collect_document_timing:
+        response['document_concurrency']=document_concurrency
+        response['document_service_seconds']=[r[3] for r in completed]
+    return response
