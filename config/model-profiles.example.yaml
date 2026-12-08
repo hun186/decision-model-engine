@@ -28,7 +28,7 @@ default_models:
   kev: kev-bf16
   clef: clef-q8
 execution:
-  # Reserved for later scheduler integration; currently not applied.
+  # API/jobs execution policy; keep serial until capacity is measured.
   document_concurrency: 1
   question_batch: 10
   execution_budget_capacity: 1
