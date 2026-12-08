@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from threading import Lock
 from fastapi import FastAPI, HTTPException, Header, Response
 from .core import configured_backend, MatchRequest, match
+from .batch_dispatch import PayloadLimitError
 from .jobs import Jobs
 from .service_budget import ServicePolicy, BudgetedBackend
 
@@ -47,6 +48,8 @@ def matches(req: MatchRequest, authorization: str=Header(default='')):
     if not app.state.lock.acquire(blocking=False): raise HTTPException(429,'Worker busy; retry later')
     try:
         return match(req,app.state.backend,document_concurrency=app.state.policy.effective_width)
+    except PayloadLimitError:
+        raise HTTPException(422,'Input exceeds selected payload budget; reduce window size or revise budget') from None
     except Exception:
         raise HTTPException(502,'Decision backend failed; no partial results accepted') from None
     finally: app.state.lock.release()
