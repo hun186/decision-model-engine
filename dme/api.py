@@ -29,3 +29,6 @@ def matches(req: MatchRequest, authorization: str=Header(default='')):
     except Exception:
         raise HTTPException(502,'Decision backend failed; no partial results accepted') from None
     finally: app.state.lock.release()
+
+from .web import router as demo_router
+app.include_router(demo_router)
