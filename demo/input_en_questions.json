@@ -1,0 +1,377 @@
+{
+  "documents": [
+    {
+      "id": "DOC001",
+      "text": "某國經貿主管機關公告，先進製程曝光及蝕刻設備出口須取得新許可；下月開始受理申請。"
+    },
+    {
+      "id": "DOC002",
+      "text": "青川科技董事會批准在東區增建兩座晶圓廠，預計將月產能提高三成。"
+    },
+    {
+      "id": "DOC003",
+      "text": "海灣能源公司公布離岸風電第二期工程，已取得投資核准，將新增二十座風機。"
+    },
+    {
+      "id": "DOC004",
+      "text": "山城在公有建築屋頂增設太陽能板，新增裝置容量十二百萬瓦。"
+    },
+    {
+      "id": "DOC005",
+      "text": "連月少雨後，北部水庫蓄水率降至三成，供水機構宣布工業用水分區限制。"
+    },
+    {
+      "id": "DOC006",
+      "text": "沿海縣政府核准海水淡化廠工程，完工後每日可供應五萬立方公尺淡水。"
+    },
+    {
+      "id": "DOC007",
+      "text": "都市交通局公告捷運環線東段正式動工，新增五座車站並與既有路線轉乘。"
+    },
+    {
+      "id": "DOC008",
+      "text": "因應通勤需求，市公車營運方宣布下週增加六條路線的尖峰班次。"
+    },
+    {
+      "id": "DOC009",
+      "text": "食品檢驗機關於冷凍水餃發現污染，製造商召回同批次商品。"
+    },
+    {
+      "id": "DOC010",
+      "text": "小麥進口延誤導致市場供應吃緊，批發價格較上月上升四成。"
+    },
+    {
+      "id": "DOC011",
+      "text": "北河雲端公司宣布擴建資料中心，新增機房用電需求預估達八十兆瓦。"
+    },
+    {
+      "id": "DOC012",
+      "text": "海底通訊纜線因地震故障，業者改走備援路徑並派船修復。"
+    },
+    {
+      "id": "DOC013",
+      "text": "地方醫院啟用急診新翼，增設三十張觀察病床以改善候診壅塞。"
+    },
+    {
+      "id": "DOC014",
+      "text": "衛生主管機關公布秋季公費疫苗接種計畫，預計開設一百處接種站。"
+    },
+    {
+      "id": "DOC015",
+      "text": "西灣商港完成第二座貨櫃碼頭擴建，年處理能力提升二成。"
+    },
+    {
+      "id": "DOC016",
+      "text": "航運公司新增每週一班往返兩座民用港口的定期貨櫃航線。"
+    },
+    {
+      "id": "DOC017",
+      "text": "市政府發包雨水下水道與滯洪池工程，改善低窪住宅區淹水問題。"
+    },
+    {
+      "id": "DOC018",
+      "text": "氣象與市政單位發布熱浪預警，開放圖書館與活動中心供民眾避暑。"
+    },
+    {
+      "id": "DOC019",
+      "text": "東原大學宣布明年新設半導體工程學位學程，首屆招收四十人。"
+    },
+    {
+      "id": "DOC020",
+      "text": "科研主管機關推出三年期基礎研究補助方案，公開徵求研究提案。"
+    },
+    {
+      "id": "DOC021",
+      "text": "地方議會核准水庫供水限制與海水淡化廠預算，同時強化乾旱期間供水。"
+    },
+    {
+      "id": "DOC022",
+      "text": "晶圓廠宣布擴產，並與大學合作成立新的製程工程學位學程。"
+    },
+    {
+      "id": "DOC023",
+      "text": "雲端園區新建資料中心需增供電；業主另外公布離岸風電投資案以取得再生電力。"
+    },
+    {
+      "id": "DOC024",
+      "text": "暴雨後港區貨櫃碼頭關閉，航商暫停定期貨運航線；市府隨後核准防洪排水工程。"
+    },
+    {
+      "id": "DOC025",
+      "text": "食品污染導致麵粉召回，市場供應不足且批發價格大幅上升。"
+    },
+    {
+      "id": "DOC026",
+      "text": "海水淡化廠將動工，市府同時公布熱浪預警及避暑中心安排。"
+    },
+    {
+      "id": "DOC027",
+      "text": "評論文章介紹十年前某地半導體出口限制史，未提及新政策或現行措施。"
+    },
+    {
+      "id": "DOC028",
+      "text": "旅行部落客搭捷運前往港口，介紹海景、餐廳及個人行程，沒有交通服務或建設消息。"
+    },
+    {
+      "id": "DOC029",
+      "text": "網路傳言某醫院擴建病床，院方澄清並無任何擴建計畫或床位變更。"
+    },
+    {
+      "id": "DOC030",
+      "text": "企業報告提到太陽能與風電是能源轉型背景，但本次只宣布更換辦公室照明。"
+    },
+    {
+      "id": "DOC031",
+      "text": "學校歷史課介紹早期海底電纜技術，未述及新建或故障事件。"
+    },
+    {
+      "id": "DOC032",
+      "text": "美食雜誌介紹小麥麵包的烘焙技巧，未涉及供應短缺、價格異常或食品安全。"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "CR01",
+      "title": "Semiconductor industry and policy",
+      "background": "Global technological competition affects semiconductor supply chains and investment. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only concrete policies, measures or company developments; not background alone. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "01A",
+          "focus": "Export restrictions on advanced semiconductor manufacturing equipment",
+          "units": [
+            "甲組",
+            "專責01組"
+          ]
+        },
+        {
+          "id": "01B",
+          "focus": "Construction, expansion or production capacity changes at wafer fabrication plants",
+          "units": [
+            "乙組",
+            "專責01組"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CR02",
+      "title": "Renewable energy supply",
+      "background": "Energy transition affects power supply and industrial investment. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only concrete wind or solar developments; general energy conservation is excluded. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "02A",
+          "focus": "Offshore wind investment or construction plans",
+          "units": [
+            "甲組",
+            "專責02組"
+          ]
+        },
+        {
+          "id": "02B",
+          "focus": "Solar photovoltaic installation or generation capacity changes",
+          "units": [
+            "乙組",
+            "專責02組"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CR03",
+      "title": "Water resource management",
+      "background": "Extreme precipitation and water demand affect public water supply. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only concrete water-resource measures or reservoir information. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "03A",
+          "focus": "Declining reservoir storage or water supply restrictions",
+          "units": [
+            "甲組",
+            "專責03組"
+          ]
+        },
+        {
+          "id": "03B",
+          "focus": "Planning or construction of seawater desalination facilities",
+          "units": [
+            "乙組",
+            "專責03組"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CR04",
+      "title": "Public transportation",
+      "background": "Urban mobility demand drives infrastructure and service adjustments. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only concrete public transit events; exclude private travel arrangements. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "04A",
+          "focus": "Construction of new railway or metro lines",
+          "units": [
+            "甲組",
+            "專責04組"
+          ]
+        },
+        {
+          "id": "04B",
+          "focus": "Changes to public bus routes or service frequency",
+          "units": [
+            "乙組",
+            "專責04組"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CR05",
+      "title": "Food supply and safety",
+      "background": "Food supply chains and public health affect livelihoods. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only food safety measures and actual supply changes. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "05A",
+          "focus": "Food contamination incidents or product recalls",
+          "units": [
+            "甲組",
+            "專責05組"
+          ]
+        },
+        {
+          "id": "05B",
+          "focus": "Shortages or abnormal prices of major staple foods",
+          "units": [
+            "乙組",
+            "專責05組"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CR06",
+      "title": "Digital infrastructure",
+      "background": "Growing demand for digital services drives infrastructure investment. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only concrete events involving data centers and network infrastructure. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "06A",
+          "focus": "Data center construction, expansion or electricity demand",
+          "units": [
+            "甲組",
+            "專責06組"
+          ]
+        },
+        {
+          "id": "06B",
+          "focus": "New submarine communications cables or cable failures",
+          "units": [
+            "乙組",
+            "專責06組"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CR07",
+      "title": "Public health services",
+      "background": "Demographic changes may affect medical services. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only healthcare capacity and public vaccination measures. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "07A",
+          "focus": "Hospital bed or emergency department expansion",
+          "units": [
+            "甲組",
+            "專責07組"
+          ]
+        },
+        {
+          "id": "07B",
+          "focus": "Public vaccination programs",
+          "units": [
+            "乙組",
+            "專責07組"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CR08",
+      "title": "Port logistics",
+      "background": "Trade and transport developments affect logistics services. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only civilian ports and commercial shipping. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "08A",
+          "focus": "Commercial port expansion or terminal capacity adjustments",
+          "units": [
+            "甲組",
+            "專責08組"
+          ]
+        },
+        {
+          "id": "08B",
+          "focus": "New, canceled or interrupted commercial freight shipping routes",
+          "units": [
+            "乙組",
+            "專責08組"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CR09",
+      "title": "Disaster prevention and climate adaptation",
+      "background": "Climate change increases urban disaster management needs. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only concrete measures announced or implemented. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "09A",
+          "focus": "Construction of urban flood control or drainage infrastructure",
+          "units": [
+            "甲組",
+            "專責09組"
+          ]
+        },
+        {
+          "id": "09B",
+          "focus": "Heatwave alerts or public cooling measures",
+          "units": [
+            "乙組",
+            "專責09組"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CR10",
+      "title": "Education and research",
+      "background": "Talent development and technology research affect society. This requirement supports routine cross-unit information filtering; background alone is not a match.",
+      "scope": "Only concrete education policies or research funding. Exclude purely historical descriptions and explicitly denied events unless there is other concrete information meeting the aspect.",
+      "aspects": [
+        {
+          "id": "10A",
+          "focus": "New specialized higher-education degree programs",
+          "units": [
+            "甲組",
+            "專責10組"
+          ]
+        },
+        {
+          "id": "10B",
+          "focus": "Government research grant programs",
+          "units": [
+            "乙組",
+            "專責10組"
+          ]
+        }
+      ]
+    }
+  ],
+  "question_batch": 10,
+  "threshold": 0.8,
+  "question_language": "en"
+}
