@@ -25,6 +25,8 @@ def write_sheet(wb,name,headers,rows):
     ws.freeze_panes='A2'
 
 def workbook_from_request(req):
+    if any(r.raw_text is not None for r in req.requirements):
+        raise ValueError('raw requirements are not supported by this Excel template; retain original JSON')
     wb=Workbook();wb.remove(wb.active)
     write_sheet(wb,'Documents',COLUMNS['Documents'],((d.id,d.text) for d in req.documents))
     write_sheet(wb,'Requirements',COLUMNS['Requirements'],((r.id,r.title,r.background,r.scope) for r in req.requirements))
