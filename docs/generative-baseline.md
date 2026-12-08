@@ -6,6 +6,10 @@ The isolated CLI accepts the original stress40 input, preserves source and deter
 
 PowerShell from repository root:
 ```powershell
-python -m dme.generative_benchmark --input data/dme-stress-40.json --out data/dme-stress-40-magnitude-kev-result.json --model "hf:mradermacher/kev-9b-merged-GGUF/kev-9b-merged.Q4_K_S.gguf" --baseline-only
+python -m dme.generative_benchmark --input data/DME_PoC_and_Stress40/dme-stress-40.json --out data/DME_PoC_and_Stress40/dme-stress-40-magnitude-kev-result.json --model "hf:mradermacher/kev-9b-merged-GGUF/kev-9b-merged.Q4_K_S.gguf" --baseline-only
+```
+Evaluate from the same repository root:
+```powershell
+python data/DME_PoC_and_Stress40/evaluate_stress.py data/DME_PoC_and_Stress40/dme-stress-40-magnitude-kev-result.json --input data/DME_PoC_and_Stress40/dme-stress-40.json --gold data/DME_PoC_and_Stress40/dme-stress-40-gold.json --out data/DME_PoC_and_Stress40/dme-stress-40-magnitude-kev-evaluation.json
 ```
 The base URL defaults to http://127.0.0.1:10100/inference/v1. This is an operator-run local request, not a cloud teacher call. Existing API backend selection and native scores remain unchanged. Next steps: separate structured evidence contract, provider telemetry and explicit cross-protocol comparison. CI uses MockTransport only; no live model calls.
