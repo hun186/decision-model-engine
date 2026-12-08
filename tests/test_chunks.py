@@ -51,3 +51,6 @@ def test_failed_window_never_yields_partial():
             if '乙' in state: raise ValueError('window failed')
             return super().predict(state,questions)
     with pytest.raises(ValueError): match(req('甲'*1100+'乙'*1400),Broken())
+
+def test_overlap_amplification_rejected():
+    with pytest.raises(ValueError): req('甲'*1000,chunk_overlap=999)
