@@ -26,6 +26,7 @@ class Document(BaseModel):
 class MatchRequest(BaseModel):
     documents: list[Document] = Field(min_length=1,max_length=100)
     requirements: list[Requirement] = Field(min_length=1,max_length=100)
+    question_language: Literal['zh','en'] = 'zh'
     question_batch: int = Field(default=10,ge=1,le=100)
     threshold: float = Field(default=.8,gt=.5,le=1)
     @model_validator(mode='after')
@@ -81,7 +82,7 @@ def configured_backend(provider=None):
     return SystemOneBackend(os.getenv(prefix+'_URL','http://127.0.0.1:'+('8008' if provider=='kev' else '8009')),
                             os.getenv(prefix+'_API_KEY',''),provider=provider,model=os.getenv(prefix+'_MODEL') or None)
 
-def compile_questions(requirements):
+def compile_questions(requirements, language='zh'):
     rows=[]
     for r in requirements:
         for a in r.aspects:
@@ -90,11 +91,16 @@ def compile_questions(requirements):
                          f'要項：{r.title}\n背景（只供理解）：{r.background}\n'
                          f'範圍限制：{r.scope}\n蒐集面向：{a.focus}\n'
                          '僅提及相同關鍵字、背景或不符合限制不算命中；否定或未證實消息依面向定義判斷。')
+            if language=='en':
+                instruction=('Based solely on the supplied text, determine whether substantive information meets the collection aspect.\n'
+                             f'Requirement: {r.title}\nBackground (context only): {r.background}\n'
+                             f'Scope: {r.scope}\nCollection aspect: {a.focus}\n'
+                             'Shared keywords, background alone, or information outside the scope do not count. Evaluate denials and unverified claims according to the aspect definition.')
             rows.append((qid,r,a,{'type':'noul','instructions':instruction}))
     return rows
 
 def match(req: MatchRequest, backend: Backend, *, reverse_questions=False):
-    rows=compile_questions(req.requirements)
+    rows=compile_questions(req.requirements,req.question_language)
     if reverse_questions: rows.reverse()
     if req.question_batch>backend.max_questions: raise ValueError('requested batch exceeds backend limit')
     start=time.perf_counter(); calls=0; results=[]
@@ -113,5 +119,5 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False):
                                   'units':a.units if status=='relevant' else []})
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
         results.append({'document_id':doc.id,'matched_requirements':hits,'decisions':decisions})
-    return {'backend':backend.name,'question_batch':req.question_batch,'requests':calls,'pairs':len(rows)*len(req.documents),
+    return {'backend':backend.name,'question_batch':req.question_batch,'question_language':req.question_language,'requests':calls,'pairs':len(rows)*len(req.documents),
             'elapsed_seconds':time.perf_counter()-start,'results':results}
