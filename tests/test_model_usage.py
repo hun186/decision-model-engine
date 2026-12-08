@@ -130,3 +130,25 @@ def test_collector_scope_is_restored_after_exception():
     row=c.snapshot()["by_kind"]["baseline"]
     assert row["attempted_calls"]==1 and row["failed_calls"]==1
     assert "private" not in str(c.snapshot())
+
+
+def test_usage_and_envelope_share_actual_physical_call_accounting():
+    from dme.context_budget import payload_size
+    from dme.core import compile_questions
+    from dme.evidence_probe import build_probe
+    req=request(collect_model_usage=True)
+    b=backend()
+    try:
+        question=compile_questions(req.requirements)[0][3]
+        probe=build_probe(req.documents[0].text,question["instructions"],mode="mixed",state_format="object")
+        limit=max(payload_size(b.model,probe.state,{"r000_"+k:v}) for k,v in probe.questions.items())+100
+        req=req.model_copy(update={"batch_payload_budget_bytes":limit})
+        result=match(req,b)
+        rows=result["model_usage"]["by_kind"]
+        assert result["requests"]>2
+        assert sum(row["attempted_calls"] for row in rows.values())==result["requests"]
+        assert rows["typed"]["attempted_questions"]==5
+        assert rows["typed"]["max_reported_payload_bytes"]<=limit
+        assert result["batch_payload_budget_bytes"]==limit
+    finally:
+        b.close()
