@@ -11,5 +11,7 @@ def test_kev_fail_closed(key,val):
     with pytest.raises(ValueError): check_kev(p,REV,'kev-latest')
 def test_clef_revision():
     p={'status':'ready','model':'clef-flash','precision':'bf16','revision':REV}
-    assert check_clef(p,REV)['revision']==REV
-    with pytest.raises(ValueError): check_clef(p,'b'*40)
+    assert check_clef(p,REV,'clef-flash')['revision']==REV
+    with pytest.raises(ValueError): check_clef(p,'b'*40,'clef-flash')
+
+    with pytest.raises(ValueError): check_clef(p,REV,'wrong-model')
