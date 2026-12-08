@@ -25,3 +25,8 @@
 - DME-013: #24/#26/#27 explicit pool, Ollama identity preflight, runtime observations merged. Cross-project GPU admission and trusted LAN HTTP remain pending security review.
 - DME-015: #32 standalone cross-requirement same-window mixed batching primitive pending CI/review. Next integrate opt-in dispatch and per-pair accounting, compare actual stress40 input and gold with fixed baseline; adaptive stop/decision promotion remains unverified. Semantic compiler pending.
 - DME-016: operator convenience root /demo redirect, readiness status and Conda launcher backlog; no remote HTTP policy relaxation or deployment implied.
+
+## Superseding continuation: targeted evidence recovery
+- DME-010: #31/#35 merged; grouped coverage and per-passage score/gate diagnostics available. Real stress40 diagnostic repeat pending; old output cannot establish why a passage was missed.
+- DME-015: #32/#34 shared audit and #36 extended comparison merged. #37 opt-in recovery shadow merged. #38 marginal evidence metrics pending gate. Next compare initial vs recovery vs combined gold, then integrate benchmark and evaluate measured marginal cost and gain; adaptive policy remains off until independent acceptance. Grouped + shared joint scheduling, dynamic context capacity planning, and semantic compiler remain open.
+- DME-006/014: operator model-only comparison deferred until H100 access; preserve original baseline input/config/software where possible. Model labels, exact model digest, hardware, cold/warm condition and repeated run timing must be recorded before attributing differences. Do not claim quantized model comparison or actual throughput from CPU results.
