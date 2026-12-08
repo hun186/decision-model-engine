@@ -2,7 +2,7 @@ import os
 import hmac
 from contextlib import asynccontextmanager
 from threading import Lock
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Response
 from .core import configured_backend, MatchRequest, match
 from .jobs import Jobs
 from .service_budget import ServicePolicy, BudgetedBackend
@@ -24,6 +24,20 @@ async def lifespan(app):
 app=FastAPI(title='Decision Model Engine PoC',version='0.1.0',lifespan=lifespan)
 @app.get('/health')
 def health(): return {'status':'process_alive','model_readiness':'not_checked'}
+@app.get('/v1/runtime')
+def runtime(response: Response, authorization: str=Header(default='')):
+    if not hmac.compare_digest(authorization.encode(),('Bearer '+app.state.key).encode()):
+        raise HTTPException(401,'Unauthorized')
+    response.headers['Cache-Control']='no-store'
+    policy=app.state.policy
+    backend=app.state.backend
+    return {'scope':'process_local_client_calls','model_readiness':'not_checked',
+            'effective_document_concurrency':policy.effective_width,
+            'default_question_batch':policy.question_batch,
+            'configured_question_limit':backend.max_questions,
+            'task_busy':app.state.lock.locked(),
+            'observations':backend.runtime_snapshot()}
+
 @app.post('/v1/matches')
 def matches(req: MatchRequest, authorization: str=Header(default='')):
     if not hmac.compare_digest(authorization.encode(),('Bearer '+app.state.key).encode()):
