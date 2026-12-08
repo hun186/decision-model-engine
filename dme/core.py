@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 import httpx
 from .chunks import Chunk, split_text
 from .shadow_evidence import MAX_SHADOW_PAIRS, refine, audit_windows, sample_negative
+from .shared_audit import audit_shared_windows
 from .document_scheduler import schedule_documents, MAX_DOCUMENT_CONCURRENCY
 from pydantic import BaseModel, Field, model_validator
 
@@ -46,7 +47,7 @@ class MatchRequest(BaseModel):
     question_batch: int = Field(default=10,ge=1,le=100)
     threshold: float = Field(default=.8,gt=.5,le=1)
     document_mode: Literal['whole','chunked'] = 'whole'
-    evidence_mode: Literal['off','shadow','shadow_audit','shadow_grouped'] = 'off'
+    evidence_mode: Literal['off','shadow','shadow_audit','shadow_grouped','shadow_shared'] = 'off'
     audit_max_windows: int = Field(default=2,ge=1,le=4,strict=True)
     audit_question_budget: int = Field(default=54,ge=1,le=108,strict=True)
     audit_negative_percent: int = Field(default=10,ge=0,le=100,strict=True)
@@ -221,6 +222,8 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                     if isinstance(p,bool) or not isinstance(p,(float,int)) or not math.isfinite(p) or not 0<=p<=1: raise ValueError('invalid score')
                     scored[qid].append((float(p),window))
         decisions=[]
+        shared_tasks=[]
+        shared_decisions=[]
         for qid,r,a,question in rows:
             ranked=sorted(scored[qid],key=lambda item:(-item[0],item[1].start))
             p=ranked[0][0]
@@ -261,7 +264,24 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                     if status=='not_relevant':
                         negative_audited+=int(audit['probes_completed']>0)
                         negative_candidates+=int(bool(audit['evidence_candidates']))
+            elif req.evidence_mode=='shadow_shared':
+                if status=='not_relevant' and not sample_negative(doc.id,r.id,a.id,req.audit_negative_percent):
+                    decision['passage_evidence']={'status':'skipped_negative_sample','coverage':'none','evidence_candidates':[]}
+                else:
+                    shared_tasks.append((ranked,question['instructions']))
+                    shared_decisions.append(decision)
             decisions.append(decision)
+        if shared_tasks:
+            audits,evidence_calls,evidence_questions=audit_shared_windows(
+                backend,shared_tasks,threshold=req.threshold,question_batch=req.question_batch,
+                max_windows=req.audit_max_windows,question_budget=req.audit_question_budget)
+            for decision,audit in zip(shared_decisions,audits):
+                decision['passage_evidence']=audit
+                evidence_failed+=int(audit['windows_failed']>0)
+                incomplete_pairs+=int(audit['coverage']!='all_baseline_windows_checked')
+                if decision['status']=='not_relevant':
+                    negative_audited+=int(audit['probes_completed']>0)
+                    negative_candidates+=int(bool(audit['evidence_candidates']))
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
         result={'document_id':doc.id,'matched_requirements':hits,'decisions':decisions}
         if req.document_mode=='chunked': result['window_count']=len(windows)
@@ -278,10 +298,12 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                         evidence_questions_attempted=sum(r[5] for r in completed),
                         evidence_failed_pairs=sum(r[6] for r in completed))
         response['requests']+=response['evidence_requests_attempted']
-    if req.evidence_mode in ('shadow_audit','shadow_grouped'):
+    if req.evidence_mode in ('shadow_audit','shadow_grouped','shadow_shared'):
         response.update(evidence_negative_pairs_audited=sum(r[7] for r in completed),
                         evidence_negative_pairs_with_candidates=sum(r[8] for r in completed),
                         evidence_incomplete_pairs=sum(r[9] for r in completed))
+    if req.evidence_mode=='shadow_shared':
+        response['evidence_request_accounting']='physical_shared_batches'
     if document_concurrency>1 or collect_document_timing:
         response['document_concurrency']=document_concurrency
         response['document_service_seconds']=[r[3] for r in completed]
