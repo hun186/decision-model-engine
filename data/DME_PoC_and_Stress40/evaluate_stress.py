@@ -19,7 +19,7 @@ def evaluate(data,gold,result):
     rows=result['results'][0]['decisions']; ids=[r['requirement_id'] for r in rows]
     if len(ids)!=len(set(ids)) or set(ids)!=set(labels) or result['pairs']!=len(labels) or any(r['aspect_id']!='overall' for r in rows):raise ValueError('result pair universe mismatch')
     tp=fp=fn=tn=uncertain=tri_correct=0; spans=half=full=gold_chars=pred_chars=overlap=0; negative_candidates=0; errors=[]; detail=[]
-    evidence_requested=result.get('evidence_mode') in ('shadow','shadow_audit','shadow_grouped','shadow_shared','shadow_shared_grouped','categorical_two_stage','categorical_joint')
+    evidence_requested=result.get('evidence_mode') in ('shadow','shadow_audit','shadow_grouped','shadow_shared','shadow_shared_grouped','categorical_two_stage','categorical_joint','categorical_selection','categorical_boolean','categorical_adaptive')
     for r in rows:
         rid=r['requirement_id']; status=r['status']; assert status in ('relevant','not_relevant','uncertain')
         expected=bool(labels[rid]); pred=status=='relevant'; uncertain+=status=='uncertain';tri_correct+=status==('relevant' if expected else 'not_relevant')
