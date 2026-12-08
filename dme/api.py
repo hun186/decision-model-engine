@@ -38,16 +38,32 @@ from .web import router as demo_router
 app.include_router(demo_router)
 
 from pydantic import BaseModel, Field
+from datetime import date
+from typing import Literal
+from .core import Requirement, Aspect, RAW_FOCUS
 from .requirement_text import parse_requirement_text
 
 class CompileRequest(BaseModel):
     text: str = Field(min_length=1,max_length=100000)
+    mode: Literal['explicit_sections','raw_direct'] = 'explicit_sections'
+    requirement_id: str = Field(default='RAW-001',min_length=1,max_length=100)
+    title: str = Field(default='原始蒐集要項',min_length=1,max_length=300)
+    reference_date: date | None = None
 
 @app.post('/v1/requirements/compile')
 def compile_requirement_text(req: CompileRequest, authorization: str=Header(default='')):
     if not hmac.compare_digest(authorization.encode(),('Bearer '+app.state.key).encode()):
         raise HTTPException(401,'Unauthorized')
-    try: return parse_requirement_text(req.text)
+    try:
+        if req.mode=='raw_direct':
+            r=Requirement(id=req.requirement_id,title=req.title,raw_text=req.text,reference_date=req.reference_date,
+                          aspects=[Aspect(id='overall',focus=RAW_FOCUS)])
+            return {'requirements':[r.model_dump(mode='json')],'mode':'raw_direct','requires_review':True,
+                    'source_spans':[{'requirement_id':r.id,'aspect_id':'overall','section':'raw',
+                                     'char_start':0,'char_end':len(req.text)}],
+                    'limitations':['overall relevance only; no automatic department routing or semantic decomposition',
+                                   'relative dates require a reference date; no deterministic time filtering']}
+        return parse_requirement_text(req.text)
     except ValueError:
         raise HTTPException(422,'Invalid or ambiguous requirement sections; review input') from None
 
