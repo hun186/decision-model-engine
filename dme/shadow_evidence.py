@@ -97,10 +97,10 @@ def summarize_audit(attempted, baseline_windows, question_budget):
     return {
         "status": "candidate_found" if ordered else "unresolved" if full else "incomplete",
         "coverage": "all_baseline_windows_checked" if full else "partial_window_audit",
-        "baseline_windows": len(ranked), "windows_selected": len(attempted),
+        "baseline_windows": baseline_windows, "windows_selected": len(attempted),
         "windows_completed": completed, "windows_failed": failures,
         "probes_completed": sum(row.get("groups_completed", int(row["status"] in ("candidate_found", "unresolved"))) for row in attempted),
-        "windows_not_selected": len(ranked)-len(attempted),
+        "windows_not_selected": baseline_windows-len(attempted),
         "question_budget": question_budget,
         "requests_attempted": sum(row["requests_attempted"] for row in attempted),
         "questions_attempted": sum(row["questions_attempted"] for row in attempted),
