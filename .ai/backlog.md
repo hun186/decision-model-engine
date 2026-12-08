@@ -37,3 +37,6 @@
 ## Operator B/C results and D experiment
 - #50/#51 merged, B/C real synthetic stress40 operator runs completed. Evidence quality below A; retain B/C as baselines, not production policy. See docs/operator-magnitude-bc-stress40.md.
 - #52 D candidate pending exact-HEAD CI/review and local model acceptance: fixed selection batch sweep, independent boolean verification, bounded adaptive splitting, coverage/budget reporting. Next compare D fixed and adaptive with original baseline, then Clef/Qwen and cross-model cascade; no automatic switching or promotion until independently accepted.
+
+## D operator acceptance / E follow-up
+- #52/#53 merged. Real D comparison complete (synthetic fixture only): see docs/operator-magnitude-d-stress40.md. Precision remains bottleneck. #54 E bounded local isolation and separate topic/support pending gate/real acceptance. #55 offline incremental comparison pending gate and #54 evaluator integration. Next test E on saved Adaptive then Boolean, controlled local radius/batch, then bounded missed-event recovery, Clef/Qwen comparison and cross-model cascade. No production use or automatic promotion.
