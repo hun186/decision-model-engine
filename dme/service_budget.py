@@ -1,6 +1,7 @@
 """Process-local leaf admission for the API and its job worker."""
 from dataclasses import dataclass
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
+from time import monotonic
 
 
 @dataclass(frozen=True)
@@ -41,19 +42,56 @@ class BudgetedBackend:
         if policy.effective_width > 1 and getattr(backend, "supports_parallel_documents", False) is not True:
             raise ValueError("backend parallel calls not enabled")
         self._backend = backend
-        self._slots = BoundedSemaphore(min(policy.execution_budget_capacity, policy.endpoint_capacity))
+        self._capacity = min(policy.execution_budget_capacity, policy.endpoint_capacity)
+        self._slots = BoundedSemaphore(self._capacity)
+        self._metrics_lock = Lock()
+        self._active = self._waiting = self._completed = self._failed = self._admission_failed = 0
+        self._elapsed = 0.0
         self.name = backend.name
         self.model = getattr(backend, "model", None)
         self.max_questions = backend.max_questions
         self.supports_parallel_documents = getattr(backend, "supports_parallel_documents", False)
 
     def _call(self, method, state, questions):
-        if not self._slots.acquire(timeout=120):
-            raise TimeoutError("process-local backend admission timed out")
+        with self._metrics_lock:
+            self._waiting += 1
+        acquired = False
         try:
-            return method(state, questions)
+            acquired = self._slots.acquire(timeout=120)
         finally:
+            with self._metrics_lock:
+                self._waiting -= 1
+                if acquired:
+                    self._active += 1
+                else:
+                    self._admission_failed += 1
+        if not acquired:
+            raise TimeoutError("process-local backend admission timed out")
+        started = monotonic()
+        ok = False
+        try:
+            result = method(state, questions)
+            ok = True
+            return result
+        finally:
+            with self._metrics_lock:
+                self._active -= 1
+                self._completed += int(ok)
+                self._failed += int(not ok)
+                self._elapsed += monotonic()-started
             self._slots.release()
+
+    def runtime_snapshot(self):
+        """Local observations only; never contacts the backend."""
+        with self._metrics_lock:
+            count = self._completed + self._failed
+            result = {"capacity": self._capacity, "active": self._active,
+                      "waiting": self._waiting, "completed": self._completed,
+                      "failed": self._failed, "admission_failed": self._admission_failed,
+                      "mean_call_seconds": self._elapsed/count if count else None}
+        from .endpoint_pool import EndpointPool
+        result["endpoints"] = self._backend.snapshot() if isinstance(self._backend, EndpointPool) else None
+        return result
 
     def predict(self, state, questions):
         return self._call(self._backend.predict, state, questions)
