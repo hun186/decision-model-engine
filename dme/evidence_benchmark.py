@@ -27,18 +27,28 @@ def run(backend, *, batch=10, repeat=1, save=None, suite='legacy'):
         ("audit_4", {"evidence_mode":"shadow_audit","audit_max_windows":4,
                      "audit_question_budget":108,"audit_negative_percent":100}),
     ]
-    if suite not in ("legacy", "extended", "recovery"):
+    if suite not in ("legacy", "extended", "recovery", "joint"):
         raise ValueError("unsupported benchmark suite")
-    if suite in ("extended", "recovery"):
+    if suite in ("extended", "recovery", "joint"):
         for mode, prefix in (("shadow_grouped", "grouped"), ("shadow_shared", "shared")):
             for windows, budget in ((2,54),(4,108)):
                 plans.append((f"{prefix}_{windows}", {"evidence_mode":mode,
                     "audit_max_windows":windows,"audit_question_budget":budget,
                     "audit_negative_percent":100}))
-    if suite == "recovery":
+    if suite in ("recovery", "joint"):
         for budget in (2, 6, 12):
             plans.append((f"shared_recovery_{budget}", {
                 "evidence_mode":"shadow_shared","audit_max_windows":4,
+                "audit_question_budget":108,"audit_negative_percent":100,
+                "recovery_question_budget":budget}))
+    if suite == "joint":
+        for windows, budget in ((2,54),(4,108)):
+            plans.append((f"joint_{windows}", {"evidence_mode":"shadow_shared_grouped",
+                "audit_max_windows":windows,"audit_question_budget":budget,
+                "audit_negative_percent":100}))
+        for budget in (2,6,12):
+            plans.append((f"joint_recovery_{budget}", {
+                "evidence_mode":"shadow_shared_grouped","audit_max_windows":4,
                 "audit_question_budget":108,"audit_negative_percent":100,
                 "recovery_question_budget":budget}))
     report = {"suite":suite, "fixture_sha256":fingerprint, "synthetic_only":True,
@@ -74,7 +84,7 @@ def run(backend, *, batch=10, repeat=1, save=None, suite='legacy'):
                            exact_baseline_decisions_agreement=(
                                sum(decisions[k]==baseline[k] for k in decisions)/len(decisions)
                                if baseline is not None else None))
-                if suite == "recovery":
+                if suite in ("recovery", "joint"):
                     gain = evaluate_recovery_gain(result,data,gold)
                     recovery_questions = result.get("recovery_questions_attempted",0)
                     row.update(recovery_gain=gain,
@@ -98,7 +108,7 @@ def main():
     p.add_argument("--batch",type=int,default=10)
     p.add_argument("--repeat",type=int,default=1)
     p.add_argument("--out",required=True)
-    p.add_argument("--suite",choices=("legacy","extended","recovery"),default="legacy")
+    p.add_argument("--suite",choices=("legacy","extended","recovery","joint"),default="legacy")
     args = p.parse_args()
     b = configured_backend(args.backend)
     try:

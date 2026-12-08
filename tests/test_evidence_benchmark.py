@@ -101,3 +101,22 @@ def test_recovery_failure_is_observable_without_upstream_details():
     assert all(x["recovery_failed_pairs"]>0 for x in rows[-3:])
     assert all(x["recovery_gain"]["new_predicted_chars"]==0 for x in rows[-3:])
     assert "private upstream" not in str(rows)
+
+
+def test_joint_suite_preserves_grouped_work_and_adds_recovery_controls():
+    rows={x["strategy"]:x for x in run(Fake(),suite="joint")["cases"]}
+    assert len(rows)==16
+    for n in (2,4):
+        grouped,joint=rows[f"grouped_{n}"],rows[f"joint_{n}"]
+        assert grouped["status"]==joint["status"]=="completed"
+        assert grouped["passage_metrics"]==joint["passage_metrics"]
+        assert joint["evidence_questions_attempted"]==grouped["evidence_questions_attempted"]
+        assert joint["evidence_requests_attempted"]<=grouped["evidence_requests_attempted"]
+        assert joint["evidence_incomplete_pairs"]==grouped["evidence_incomplete_pairs"]
+    for n in (2,6,12):
+        row=rows[f"joint_recovery_{n}"]
+        assert row["status"]=="completed"
+        assert row["options"]["recovery_question_budget"]==n
+        assert row["recovery_gain"]["initial"]==rows["joint_4"]["passage_metrics"]
+        assert row["max_abs_score_delta_to_repeat_baseline"]==0
+        assert row["recovery_failed_pairs"]==0

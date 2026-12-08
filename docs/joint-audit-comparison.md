@@ -1,0 +1,4 @@
+# Joint grouped/shared evidence comparison
+`python -m dme.evidence_benchmark --backend kev --batch 20 --repeat 1 --suite joint --out evidence-joint.json`
+
+The 16-case suite extends the existing 11-case recovery suite with joint_2, joint_4 and joint recovery at budgets 2, 6 and 12. Compare joint versus sequential grouped at the same initial audit limits, and joint recovery versus its own initial evidence. Independent gold, physical calls, attempted questions, incomplete/failed pairs, score drift and marginal recovery quality are retained. Equal budgets alone do not prove equal work under failures; compare observed question counts. No automatic winner, no business-quality claim. Legacy, extended and recovery suites retain their original strategy lists. Real GPU and model quality remain operator-run; test doubles validate scheduling only.
