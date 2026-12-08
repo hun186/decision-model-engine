@@ -10,7 +10,7 @@ from .evidence_fixture import fixture
 from .evidence_metrics import evaluate_evidence, validate_gold
 
 
-def run(backend, *, batch=10, repeat=1, save=None):
+def run(backend, *, batch=10, repeat=1, save=None, suite='legacy'):
     data, gold = fixture()
     validate_gold(data, gold)
     if type(repeat) is not int or not 1 <= repeat <= 5:
@@ -27,7 +27,15 @@ def run(backend, *, batch=10, repeat=1, save=None):
         ("audit_4", {"evidence_mode":"shadow_audit","audit_max_windows":4,
                      "audit_question_budget":108,"audit_negative_percent":100}),
     ]
-    report = {"fixture_sha256":fingerprint, "synthetic_only":True,
+    if suite not in ("legacy", "extended"):
+        raise ValueError("unsupported benchmark suite")
+    if suite == "extended":
+        for mode, prefix in (("shadow_grouped", "grouped"), ("shadow_shared", "shared")):
+            for windows, budget in ((2,54),(4,108)):
+                plans.append((f"{prefix}_{windows}", {"evidence_mode":mode,
+                    "audit_max_windows":windows,"audit_question_budget":budget,
+                    "audit_negative_percent":100}))
+    report = {"suite":suite, "fixture_sha256":fingerprint, "synthetic_only":True,
               "requested_model":getattr(backend,"model",None), "question_batch":batch,
               "limitations":["fixed small synthetic corpus, not calibrated or held-out real data",
                              "negative audit is exhaustive only for the baseline-negative pairs in this fixture",
@@ -54,6 +62,9 @@ def run(backend, *, batch=10, repeat=1, save=None):
                            verdict_agreement_to_repeat_baseline=(
                                sum(decisions[k][0]==baseline[k][0] for k in decisions)/len(decisions)
                                if baseline is not None else None),
+                           max_abs_score_delta_to_repeat_baseline=(
+                               max(abs(decisions[k][1]-baseline[k][1]) for k in decisions)
+                               if baseline is not None else None),
                            exact_baseline_decisions_agreement=(
                                sum(decisions[k]==baseline[k] for k in decisions)/len(decisions)
                                if baseline is not None else None))
@@ -71,10 +82,11 @@ def main():
     p.add_argument("--batch",type=int,default=10)
     p.add_argument("--repeat",type=int,default=1)
     p.add_argument("--out",required=True)
+    p.add_argument("--suite",choices=("legacy","extended"),default="legacy")
     args = p.parse_args()
     b = configured_backend(args.backend)
     try:
-        report = run(b,batch=args.batch,repeat=args.repeat,save=lambda r:write_report(Path(args.out),r))
+        report = run(b,batch=args.batch,repeat=args.repeat,suite=args.suite,save=lambda r:write_report(Path(args.out),r))
     finally:
         b.close()
     if any(r["status"]!="completed" or r["evidence_failed_pairs"] for r in report["cases"]):
