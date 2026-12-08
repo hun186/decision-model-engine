@@ -9,6 +9,7 @@ import httpx
 from .chunks import Chunk, split_text
 from .shadow_evidence import MAX_SHADOW_PAIRS, refine, audit_windows, sample_negative
 from .shared_audit import audit_shared_windows
+from .shared_grouped_audit import audit_shared_grouped
 from .evidence_diagnostics import diagnose_evidence
 from .evidence_recovery import recover_evidence, MAX_RECOVERY_QUESTIONS
 from .document_scheduler import schedule_documents, MAX_DOCUMENT_CONCURRENCY
@@ -49,7 +50,7 @@ class MatchRequest(BaseModel):
     question_batch: int = Field(default=10,ge=1,le=100)
     threshold: float = Field(default=.8,gt=.5,le=1)
     document_mode: Literal['whole','chunked'] = 'whole'
-    evidence_mode: Literal['off','shadow','shadow_audit','shadow_grouped','shadow_shared'] = 'off'
+    evidence_mode: Literal['off','shadow','shadow_audit','shadow_grouped','shadow_shared','shadow_shared_grouped'] = 'off'
     audit_max_windows: int = Field(default=2,ge=1,le=4,strict=True)
     audit_question_budget: int = Field(default=54,ge=1,le=108,strict=True)
     audit_negative_percent: int = Field(default=10,ge=0,le=100,strict=True)
@@ -58,7 +59,7 @@ class MatchRequest(BaseModel):
     chunk_overlap: int = Field(default=400,ge=0,le=999)
     @model_validator(mode='after')
     def check(self):
-        if self.recovery_question_budget and self.evidence_mode not in ('shadow_audit','shadow_grouped','shadow_shared'):
+        if self.recovery_question_budget and self.evidence_mode not in ('shadow_audit','shadow_grouped','shadow_shared','shadow_shared_grouped'):
             raise ValueError('recovery requires a multi-window audit mode')
         for ids in ([d.id for d in self.documents],[r.id for r in self.requirements]):
             if len(ids)!=len(set(ids)): raise ValueError('duplicate IDs')
@@ -269,7 +270,7 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                     if status=='not_relevant':
                         negative_audited+=int(audit['probes_completed']>0)
                         negative_candidates+=int(bool(audit['evidence_candidates']))
-            elif req.evidence_mode=='shadow_shared':
+            elif req.evidence_mode in ('shadow_shared','shadow_shared_grouped'):
                 if status=='not_relevant' and not sample_negative(doc.id,r.id,a.id,req.audit_negative_percent):
                     decision['passage_evidence']={'status':'skipped_negative_sample','coverage':'none','evidence_candidates':[]}
                 else:
@@ -277,7 +278,8 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                     shared_decisions.append(decision)
             decisions.append(decision)
         if shared_tasks:
-            audits,evidence_calls,evidence_questions=audit_shared_windows(
+            dispatch=audit_shared_grouped if req.evidence_mode=='shadow_shared_grouped' else audit_shared_windows
+            audits,evidence_calls,evidence_questions=dispatch(
                 backend,shared_tasks,threshold=req.threshold,question_batch=req.question_batch,
                 max_windows=req.audit_max_windows,question_budget=req.audit_question_budget)
             for decision,audit in zip(shared_decisions,audits):
@@ -312,11 +314,11 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                         evidence_questions_attempted=sum(r[5] for r in completed),
                         evidence_failed_pairs=sum(r[6] for r in completed))
         response['requests']+=response['evidence_requests_attempted']
-    if req.evidence_mode in ('shadow_audit','shadow_grouped','shadow_shared'):
+    if req.evidence_mode in ('shadow_audit','shadow_grouped','shadow_shared','shadow_shared_grouped'):
         response.update(evidence_negative_pairs_audited=sum(r[7] for r in completed),
                         evidence_negative_pairs_with_candidates=sum(r[8] for r in completed),
                         evidence_incomplete_pairs=sum(r[9] for r in completed))
-    if req.evidence_mode=='shadow_shared':
+    if req.evidence_mode in ('shadow_shared','shadow_shared_grouped'):
         response['evidence_request_accounting']='physical_shared_batches'
     if req.recovery_question_budget:
         recovery=[d['evidence_recovery'] for result in results for d in result['decisions']]
