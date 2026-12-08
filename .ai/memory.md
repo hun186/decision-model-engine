@@ -12,7 +12,7 @@ As of 2026-12-08. All CI counts below refer to the checked PR HEAD, not a claim 
 - #9 MERGED c157fbfececb996d9aca98cf4f071a219bc57d65; 40 tests, Codex clean, CI 47981433806; overlapping windows and candidate excerpts, not independently verified evidence.
 - #11 MERGED 4dff4358a7b34709744e4019ea63fceffb6e2008; 47 tests, Codex clean, CI 47981815823; bounded process-local jobs, cooperative cancellation, no restart recovery.
 - #12 MERGED 225e4a68f1e297376d212fc4095abcee517dd4bd; 59 tests and Chromium E2E PASS with loopback test double, Codex clean, CI 47982372927 and 47982372874. Integrated /demo workflow with actual API calls, no real model.
-- #13 HEAD 47b709a0be2d9889679869faa37f126923af8346 at this checkpoint; H100 acceptance bundle, interruption finding fixed, exact-HEAD gates pending.
-- #14 HEAD a50ebac96e54e2de990e2473ab39707770eb630e at this checkpoint; matched acceptance comparison, exact-HEAD gates pending.
-- Next verify #13/#14 gate and integrated main CI, then actual H100 synthetic smoke/full acceptance when an authorized runtime is available. No real model, GPU, formal data or deployment access. The remaining blocker is runtime evidence, not mock test coverage.
+- #13 MERGED 9c1bab3abc134e57d3cb595077490f89ba7e87a7; 63 tests and Chromium E2E PASS, Codex clean, interruption finding resolved; CI 47982795040 and 47982795041. Operator-run acceptance bundle; no actual GPU evidence.
+- #14 HEAD 817758bfd6583bd21655028aab71737adac6c506 at this checkpoint; #13 producer dependency integrated, documentation and producer-to-comparison regression added, exact-HEAD gates pending.
+- Next verify #14 gate and integrated main CI, then actual H100 synthetic smoke/full acceptance when an authorized runtime is available. No real model, GPU, formal data or deployment access. The remaining blocker is runtime evidence, not mock test coverage.
 - Autonomous max 10 PR per round; do not bypass exact-HEAD Hosted CI and official Codex Review. Escalate substantive security/scope/licensing decisions only.
