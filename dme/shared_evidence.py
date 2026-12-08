@@ -29,6 +29,7 @@ def run_shared_probes(backend, text, instructions, *, question_batch, threshold=
                for i, probe in enumerate(probes) for key, q in probe.questions.items()]
     answers = [{} for _ in probes]
     counts = [0 for _ in probes]
+    touches = [0 for _ in probes]
     failed = set()
     requests = questions = 0
     for start in range(0, len(pending), question_batch):
@@ -39,6 +40,8 @@ def run_shared_probes(backend, text, instructions, *, question_batch, threshold=
         payload = {remote: q for _, _, remote, q in group}
         requests += 1
         questions += len(payload)
+        for i in {item[0] for item in group}:
+            touches[i] += 1
         for i, _, _, _ in group:
             counts[i] += 1
         try:
@@ -51,6 +54,7 @@ def run_shared_probes(backend, text, instructions, *, question_batch, threshold=
     rows = []
     for i, probe in enumerate(probes):
         row = {"probe_index": i, "questions_attempted": counts[i],
+               "requests_attempted": touches[i],
                "status": "failed", "evidence_candidates": []}
         if i not in failed:
             try:
