@@ -1,0 +1,11 @@
+# DME backlog
+- DME-001: project bootstrap candidate; PR and review pending.
+- DME-002: common Kev/Clef HTTP adapter candidate; Clef local server wrapper and actual responses pending.
+- DME-003: synthetic 32 x 20 demonstration data.
+- DME-004: multi-aspect matching candidate; CPU CI pending.
+- DME-005: synchronous API candidate.
+- DME-006: H100 zero-shot test, upstream version pinning, no-truncation checks, GPU telemetry, Chinese/English and batch order comparison.
+- DME-007: real-world quality audit, no manual corpus collection.
+- DME-008: GUI, asynchronous jobs, CSV/Excel, evidence, free-format compiler.
+- DME-009: conditional automatic training data factory; not MVP blocker.
+- Framework and history: migrate official ai-project-md-template and original artifacts; this file is temporary backlog, not installed framework.
