@@ -1,0 +1,34 @@
+# Copy to config/private/model-profiles.yaml, then set DME_CONFIG.
+# Existing GLM inventory is optional and never automatically activated.
+version: 1
+# glm_inventory: end_point_config.json
+models:
+  kev-bf16:
+    provider: kev
+    protocol: systemone
+    base_url: http://127.0.0.1:11434
+    model_name: kev:9b-bf16
+    precision: bf16
+    max_questions: 100
+  kev-q8:
+    provider: kev
+    protocol: systemone
+    base_url: http://127.0.0.1:11434
+    model_name: kev:9b-q8_0
+    precision: q8
+    max_questions: 100
+  clef-q8:
+    provider: clef
+    protocol: systemone
+    base_url: http://127.0.0.1:11434
+    model_name: clef-flash:9b-q8_0
+    precision: q8
+    max_questions: 64
+default_models:
+  kev: kev-bf16
+  clef: clef-q8
+execution:
+  # Reserved for later scheduler integration; currently not applied.
+  document_concurrency: 1
+  question_batch: 10
+  execution_budget_capacity: 1
