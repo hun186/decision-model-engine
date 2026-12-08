@@ -1,0 +1,69 @@
+"""Hosted browser E2E using a loopback model test double, never real inference."""
+import json,os,subprocess,sys,time
+from pathlib import Path
+import httpx
+from playwright.sync_api import sync_playwright,expect
+ROOT=Path(__file__).resolve().parents[1]
+def wait_for(url,process):
+    end=time.monotonic()+30
+    while time.monotonic()<end:
+        if process.poll() is not None: raise RuntimeError('test service exited')
+        try:
+            if httpx.get(url,timeout=1,trust_env=False).status_code==200:return
+        except httpx.HTTPError:pass
+        time.sleep(.2)
+    raise RuntimeError('test service unavailable')
+def main():
+    env={**os.environ,'DME_API_KEY':'browser-fixture-key','DME_BACKEND':'kev','KEV_URL':'http://127.0.0.1:18008','KEV_API_KEY':''}
+    children=[]
+    try:
+        stub=subprocess.Popen([sys.executable,'-m','uvicorn','demo_fixture_server:app','--app-dir','tests','--host','127.0.0.1','--port','18008'],cwd=ROOT,env=env)
+        children.append(stub);wait_for('http://127.0.0.1:18008/health',stub)
+        dme=subprocess.Popen([sys.executable,'-m','uvicorn','dme.api:app','--host','127.0.0.1','--port','19012'],cwd=ROOT,env=env)
+        children.append(dme);wait_for('http://127.0.0.1:19012/health',dme)
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True)
+            try:
+                page=browser.new_page(accept_downloads=True)
+                errors=[]
+                page.on('pageerror',lambda e:errors.append(str(e)))
+                page.goto('http://127.0.0.1:19012/demo')
+                page.locator('#key').fill('browser-fixture-key')
+                page.locator('#scale').click()
+                expect(page.locator('#status')).to_have_text('已載入虛構資料')
+                assert len(json.loads(page.locator('#input').input_value())['documents'])==44
+                page.locator('#load').click()
+                page.wait_for_function("JSON.parse(document.getElementById('input').value).documents.length === 32")
+                expect(page.locator('#status')).to_have_text('已載入虛構資料')
+                body=json.loads(page.locator('#input').input_value())
+                body['documents']=body['documents'][:1]
+                page.locator('#input').fill(json.dumps(body,ensure_ascii=False))
+                page.locator('details').first.locator('summary').click()
+                page.locator('#loadreq').click()
+                expect(page.locator('#status')).to_have_text('已載入虛構長篇要項')
+                page.locator('#compile').click()
+                expect(page.locator('#apply')).to_be_enabled()
+                page.locator('#apply').click()
+                expect(page.locator('#status')).to_have_text('已套用確認後的長篇要項')
+                actual=json.loads(page.locator('#input').input_value())
+                assert len(actual['requirements'])==2 and len(actual['documents'])==1
+                page.locator('#mode').select_option('chunked')
+                page.locator('#run').click()
+                expect(page.locator('#status')).to_have_text('已取得實際 API 結果',timeout=30000)
+                expect(page.locator('#rows tr')).to_have_count(4)
+                assert '候選' in page.locator('#rows').inner_text()
+                expect(page.locator('#export')).to_be_enabled()
+                with page.expect_download() as event:page.locator('#export').click()
+                download=event.value
+                result=json.loads(Path(download.path()).read_text(encoding='utf-8'))
+                assert result['pairs']==4 and result['document_mode']=='chunked'
+                assert result['results'][0]['decisions'][0]['evidence_candidates']
+                assert errors==[]
+                print('Browser E2E PASS (loopback test double; no real model)',flush=True)
+            finally:browser.close()
+    finally:
+        for p in reversed(children):
+            p.terminate()
+            try:p.wait(timeout=5)
+            except subprocess.TimeoutExpired:p.kill();p.wait()
+if __name__=='__main__':main()
