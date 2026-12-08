@@ -1,11 +1,12 @@
 # DME backlog
-- DME-001: project bootstrap candidate; PR and review pending.
-- DME-002: common Kev/Clef HTTP adapter candidate; Clef local server wrapper and actual responses pending.
-- DME-003: synthetic 32 x 20 demonstration data.
-- DME-004: multi-aspect matching candidate; CPU CI pending.
-- DME-005: synchronous API candidate.
-- DME-006: H100 zero-shot test, upstream version pinning, no-truncation checks, GPU telemetry, Chinese/English and batch order comparison.
-- DME-007: real-world quality audit, no manual corpus collection.
-- DME-008: GUI, asynchronous jobs, CSV/Excel, evidence, free-format compiler.
-- DME-009: conditional automatic training data factory; not MVP blocker.
-- Framework and history: migrate official ai-project-md-template and original artifacts; this file is temporary backlog, not installed framework.
+- DME-001 bootstrap: CPU/Review merged PR #1; framework migration and historical files still pending.
+- DME-002 common Kev/Clef HTTP adapter: merged PR #1; real GPU contract unverified.
+- DME-003 synthetic fixture: PR #1 640 pairs, PR #3 4400 pairs merged; real gold unverified.
+- DME-004 multi-aspect matching: CPU merged; real-model quality pending.
+- DME-005 synchronous API: CPU merged; TLS/tenancy/async pending.
+- DME-006 H100 zero-shot: per-case benchmark PR #4 merged, guarded launch PR #5 gate pending at checkpoint; actual CUDA inference, upstream pin validation, cold/warm measurement, bilingual A/B pending.
+- DME-007 business-quality audit: no manual corpus collection; teacher-assisted evaluation only with authorized data and model.
+- DME-008 local demo GUI PR #2 merged; browser acceptance, free-format compiler, long-text evidence, async jobs, XLSX pending.
+- DME-009 conditional automatic training dataset factory; not MVP blocker.
+- Framework and history: migrate official ai-project-md-template and original artifacts; provisional .ai notes only.
+- Development authority: max 10 PRs/round and exact-HEAD CI + Codex gate; see decisions.md. No production deployment or sensitive data use.
