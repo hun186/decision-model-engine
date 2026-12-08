@@ -77,6 +77,7 @@ class ModelProfile(_Strict):
     provider: Literal["kev", "clef"]
     protocol: Literal["systemone"] = "systemone"
     base_url: str
+    additional_base_urls: list[str] = Field(default_factory=list, max_length=15)
     model_name: str = Field(min_length=1, max_length=200)
     precision: Literal["bf16", "q8", "q4", "unknown"] = "unknown"
     max_questions: StrictInt = Field(ge=1, le=100)
@@ -85,7 +86,10 @@ class ModelProfile(_Strict):
 
     @model_validator(mode="after")
     def check(self):
-        checked_url(self.base_url, active=True)
+        urls = [checked_url(x, active=True) for x in [self.base_url, *self.additional_base_urls]]
+        origins = [(urlsplit(x).hostname.rstrip('.'), urlsplit(x).port or (443 if urlsplit(x).scheme == 'https' else 80)) for x in urls]
+        if len(set(origins)) != len(origins):
+            raise ValueError('duplicate endpoint origin')
         if self.provider == "clef" and self.max_questions > 64:
             raise ValueError("Clef question cap exceeds current conservative limit")
         if self.workers_per_endpoint > self.max_concurrent_per_endpoint:
