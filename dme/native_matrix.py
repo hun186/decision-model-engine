@@ -20,6 +20,8 @@ from .chunks import split_text
 from .core import MatchRequest, SystemOneBackend, compile_questions, match
 from .evidence_probe import build_probe, validate_answers
 from .ollama_capabilities import inspect_endpoint
+from .stress_scale import fixture as scale_fixture, request_shards, run_sharded
+from .evidence_probe import source_passages
 
 FIXTURE=Path(__file__).resolve().parents[1]/"data"/"DME_PoC_and_Stress40"
 
@@ -193,11 +195,13 @@ def evaluate_stress(data,gold,result):
 
 
 def validate_fixture(data,gold):
-    req=MatchRequest.model_validate(data)
-    if len(req.documents)!=1 or any(len(r.aspects)!=1 or r.aspects[0].id!="overall" for r in req.requirements):
+    shards=request_shards(data)
+    req=shards[0]
+    requirements=[r for shard in shards for r in shard.requirements]
+    if len(req.documents)!=1 or any(len(r.aspects)!=1 or r.aspects[0].id!="overall" for r in requirements):
         raise ValueError("stress evaluator requires one document and overall aspects")
     doc=req.documents[0]
-    if gold["document_id"]!=doc.id or hashlib.sha256(doc.text.encode()).hexdigest()!=gold["sha256"] or set(gold["labels"])!={r.id for r in req.requirements}:
+    if gold["document_id"]!=doc.id or hashlib.sha256(doc.text.encode()).hexdigest()!=gold["sha256"] or set(gold["labels"])!={r.id for r in requirements}:
         raise ValueError("input/gold mismatch")
     for spans in gold["labels"].values():
         for c in spans:
@@ -210,7 +214,7 @@ def validate_fixture(data,gold):
 
 
 def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
-              quality_mode="shadow_audit",monitor=GpuMonitor,inspect=inspect_endpoint,
+              quality_mode="shadow_audit",quality_modes=None,monitor=GpuMonitor,inspect=inspect_endpoint,
               save=lambda row:None):
     req=validate_fixture(data,gold)
     state,bank=fixed_probe(req)
@@ -225,13 +229,19 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
         raise ValueError("model identity changed during warmup")
     reference=None
     quality_ref=None
-    for suite,values,reps in (("probe",batches,repeat),("stress",quality_batches,quality_repeat)):
+    stress_refs={}
+    modes=quality_modes if quality_modes is not None else [quality_mode]
+    if not modes or len(modes)!=len(set(modes)) or any(m not in ("off","shadow_audit","shadow_shared","shadow_shared_grouped") for m in modes):
+        raise ValueError("invalid quality modes")
+    for suite,values,reps,mode in [("probe",batches,repeat,None)]+[
+            ("stress",quality_batches,quality_repeat,m) for m in modes]:
         for rep in range(1,reps+1):
             # Keep first run batch 1 for parity; reverse subsequent order to expose drift.
             order=list(values) if rep%2 else list(reversed(values))
             for batch in order:
                 row={"suite":suite,"requested_model":backend.model,"backend":backend.name,
                      "batch":batch,"repeat":rep,"model_metadata":loaded,"warmup_seconds":warm_elapsed,
+                     "quality_mode":mode,
                      "status":"unsupported_batch" if batch>backend.max_questions else "running"}
                 if row["status"]=="unsupported_batch":
                     save(row)
@@ -250,9 +260,8 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
                             if suite=="probe":
                                 answer=probe_run(ob,state,bank,batch)
                             else:
-                                result=match(MatchRequest.model_validate({**data,"question_batch":batch,
-                                    "evidence_mode":quality_mode,"collect_model_usage":True}),ob,
-                                    document_concurrency=1)
+                                result=run_sharded({**data,"question_batch":batch,
+                                    "evidence_mode":mode,"collect_model_usage":True},ob)
                         finally:
                             elapsed=time.perf_counter()-started
                     after=inspect(backend)
@@ -267,10 +276,27 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
                     else:
                         metrics=evaluate_stress(data,gold,result)
                         rows=flatten(result)
-                        if quality_ref is None:
+                        incomplete=bool(result.get("evidence_failed_pairs",0) or result.get("evidence_incomplete_pairs",0))
+                        if quality_ref is None and not incomplete:
                             quality_ref=rows
-                        row.update(metrics=metrics,quality_reference_agreement=sum(v["status"]==quality_ref[k]["status"] for k,v in rows.items())/len(rows),
-                                   quality_mode=quality_mode,result=result)
+                        row.update(metrics=metrics,quality_reference_agreement=(
+                            sum(v["status"]==quality_ref[k]["status"] for k,v in rows.items())/len(rows) if quality_ref is not None else None),
+                            quality_reference_max_abs_score_delta=(
+                            max(abs(v["score"]-quality_ref[k]["score"]) for k,v in rows.items()) if quality_ref is not None else None),
+                            result=result)
+                        # Compare exact evidence spans, not only aggregate F1. Original/shared
+                        # modes have the same intended audit scope; grouped mode is distinct.
+                        current={k:(v["status"],v["score"],frozenset(
+                            (c["char_start"],c["char_end"]) for c in v.get("passage_evidence",{}).get("evidence_candidates",[])))
+                            for k,v in rows.items()}
+                        if not incomplete and mode=="shadow_audit":
+                            stress_refs[rep,batch]=current
+                        prior=stress_refs.get((rep,batch))
+                        if not incomplete and prior is not None and mode in ("shadow_shared","shadow_shared_grouped"):
+                            row["original_audit_comparison"]={
+                                "verdict_agreement":sum(current[k][0]==prior[k][0] for k in current)/len(current),
+                                "max_abs_score_delta":max(abs(current[k][1]-prior[k][1]) for k in current),
+                                "exact_evidence_set_agreement":sum(current[k][2]==prior[k][2] for k in current)/len(current)}
                     incomplete=suite=="stress" and (result.get("evidence_failed_pairs",0) or result.get("evidence_incomplete_pairs",0))
                     row["status"]="incomplete" if incomplete else "completed"
                 except Exception as exc:
@@ -316,20 +342,24 @@ def batches_arg(value):
 
 
 def summary_csv(path,rows):
-    fields=["suite","requested_model","backend","batch","repeat","status","elapsed_seconds",
+    base_fields=["dataset","requirement_count","suite","requested_model","backend","batch","repeat","status","elapsed_seconds","quality_mode"]
+    fields=base_fields+[
             "actual_max_batch","calls","questions_per_second","classification_f1","evidence_f1",
-            "evidence_recall","evidence_precision","parity","max_score_delta","sampled_min_free_mib"]
+            "evidence_recall","evidence_precision","full_span_recall","parity","max_score_delta",
+            "original_audit_evidence_agreement","sampled_min_free_mib"]
     with path.open("w",encoding="utf-8-sig",newline="") as f:
         w=csv.DictWriter(f,fieldnames=fields)
         w.writeheader()
         for r in rows:
             c=r.get("cost",{});m=r.get("metrics",{});e=m.get("evidence",{});p=r.get("quality_parity") or {}
             g=r.get("gpu",{}).get("gpus",{})
-            w.writerow({**{k:r.get(k) for k in fields[:7]},"actual_max_batch":c.get("max_actual_batch"),
+            w.writerow({**{k:r.get(k) for k in base_fields},"actual_max_batch":c.get("max_actual_batch"),
                 "calls":c.get("attempted_calls"),"questions_per_second":c.get("validated_questions_per_second"),
                 "classification_f1":m.get("classification",{}).get("f1"),"evidence_f1":e.get("character_f1"),
                 "evidence_recall":e.get("character_recall"),"evidence_precision":e.get("character_precision"),
+                "full_span_recall":e.get("span_recall_full"),
                 "parity":p.get("decision_agreement"),"max_score_delta":p.get("max_abs_score_delta"),
+                "original_audit_evidence_agreement":r.get("original_audit_comparison",{}).get("exact_evidence_set_agreement"),
                 "sampled_min_free_mib":min((v["min_sampled_free_mib"] for v in g.values()),default=None)})
 
 
@@ -338,14 +368,18 @@ def main():
     p.add_argument("--model",type=parse_model,action="append",default=[])
     p.add_argument("--discover",action="store_true",help="select installed tags starting with kev or clef")
     p.add_argument("--url",default="http://127.0.0.1:11434")
-    p.add_argument("--input",type=Path,default=FIXTURE/"dme-stress-40.json")
-    p.add_argument("--gold",type=Path,default=FIXTURE/"dme-stress-40-gold.json")
+    p.add_argument("--input",type=Path)
+    p.add_argument("--gold",type=Path)
+    p.add_argument("--datasets",help="comma-separated subset of 40,100,200; default 40")
     p.add_argument("--batches",type=batches_arg,default=[1,5,10,20,40,64,80,100])
     p.add_argument("--quality-batches",type=batches_arg,default=[20,40,64,80,100])
     p.add_argument("--repeat",type=int,default=3)
     p.add_argument("--quality-repeat",type=int,default=1)
-    p.add_argument("--probe-only",action="store_true")
-    p.add_argument("--quality-mode",choices=("shadow_audit","shadow_shared_grouped","off"),default="shadow_audit")
+    suites=p.add_mutually_exclusive_group()
+    suites.add_argument("--probe-only",action="store_true")
+    suites.add_argument("--quality-only",action="store_true")
+    p.add_argument("--quality-mode",choices=("shadow_audit","shadow_shared","shadow_shared_grouped","off"),default="shadow_audit")
+    p.add_argument("--compare-shared",action="store_true",help="run original and shared-state audit separately")
     p.add_argument("--out",type=Path,required=True,help="new directory, never overwrite")
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
@@ -355,31 +389,70 @@ def main():
         p.error("run on the inference host with its local Ollama endpoint; no remote GPU attribution")
     if a.batches[0]!=1 or not 1<=a.repeat<=5 or not 1<=a.quality_repeat<=5 or (not a.model and not a.discover):
         p.error("first probe batch=1, repeats 1..5, specify --model or --discover")
-    data,gold=load(a.input),load(a.gold)
-    req=validate_fixture(data,gold)
-    state,bank=fixed_probe(req)
+    if (a.input is None)!=(a.gold is None) or (a.datasets and a.input is not None):
+        p.error("specify both custom input/gold or --datasets, not both")
+    if a.compare_shared and a.quality_mode!="shadow_audit":
+        p.error("--compare-shared requires the original audit mode")
+    datasets=[]
+    def add_dataset(label,data,gold,input_raw,gold_raw):
+        req=validate_fixture(data,gold)
+        state,bank=fixed_probe(req)
+        doc=req.documents[0]
+        windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=="chunked" else []
+        meta={"dataset":label,"requirement_count":len(data["requirements"]),
+              "positive_requirements":sum(bool(v) for v in gold["labels"].values()),
+              "document_chars":len(doc.text),"window_passage_counts":[len(source_passages(w.text)) for w in windows],
+              "request_shards":[len(x.requirements) for x in request_shards(data)],
+              "probe_question_count":len(bank),"probe_sha256":fingerprint([state,bank]),
+              "input_sha256":hashlib.sha256(input_raw).hexdigest(),"gold_sha256":hashlib.sha256(gold_raw).hexdigest()}
+        datasets.append((meta,data,gold,input_raw,gold_raw))
+    if a.input is not None:
+        add_dataset("custom",load(a.input),load(a.gold),a.input.read_bytes(),a.gold.read_bytes())
+    else:
+        try:
+            sizes=[int(x) for x in (a.datasets or "40").split(",")]
+        except ValueError:
+            p.error("datasets must be 40,100,200")
+        if len(sizes)!=len(set(sizes)) or any(x not in (40,100,200) for x in sizes):
+            p.error("datasets must be unique sizes 40,100,200")
+        for size in sizes:
+            if size==40:
+                ip=FIXTURE/"dme-stress-40.json";gp=FIXTURE/"dme-stress-40-gold.json"
+                add_dataset("Stress40",load(ip),load(gp),ip.read_bytes(),gp.read_bytes())
+            else:
+                data,gold=scale_fixture(size)
+                add_dataset(f"Stress{size}",data,gold,json.dumps(data,ensure_ascii=False,indent=2).encode(),
+                            json.dumps(gold,ensure_ascii=False,indent=2).encode())
     models=list(dict.fromkeys(a.model+(discover(a.url) if a.discover else [])))
     if not models:
         p.error("no matching installed model tags")
     if len(models)>20:
         p.error("select at most 20 models explicitly")
     quality=[] if a.probe_only else a.quality_batches
+    probes=[] if a.quality_only else a.batches
+    modes=["shadow_audit","shadow_shared"] if a.compare_shared else [a.quality_mode]
     plan={"models":[{"provider":v,"model":m,"configured_batch_cap":100 if v=="kev" else 64} for v,m in models],
-          "probe_batches":a.batches,"quality_batches":quality,"probe_repeat":a.repeat,
-          "quality_repeat":a.quality_repeat,"quality_mode":a.quality_mode,
-          "probe_question_count":len(bank),"probe_sha256":fingerprint([state,bank]),
-          "input_sha256":hashlib.sha256(a.input.read_bytes()).hexdigest(),
-          "gold_sha256":hashlib.sha256(a.gold.read_bytes()).hexdigest(),
+          "probe_batches":probes,"quality_batches":quality,"probe_repeat":a.repeat,
+          "quality_repeat":a.quality_repeat,"quality_mode":a.quality_mode,"quality_modes":modes,
+          "datasets":[meta for meta,_,_,_,_ in datasets],
           "limitations":["synthetic fixed fixture only; no generalization",
                          "probe uses fixed 100 mixed typed questions, same state and total work for all batch sizes",
                          "stress batch is a cap; actual calls may contain fewer questions",
                          "GPU observations are sampled system-wide, not exact process peaks",
                          "warmup excluded; cache residency and other workloads not controlled",
-                         "unsupported configured sizes skipped; no automatic batch increase, pull or retry"]}
+                         "unsupported configured sizes skipped; no automatic batch increase, pull or retry",
+                         "Stress100/200 are authored-template synthetic fixtures, not held-out natural articles",
+                         "Stress200 splits into two 100-requirement requests; no cross-shard shared dispatch"]}
+    if len(datasets)==1:
+        plan.update({k:v for k,v in datasets[0][0].items() if k in ("probe_question_count","probe_sha256","input_sha256","gold_sha256")})
     print(json.dumps(plan,ensure_ascii=False,indent=2),flush=True)
     if a.plan_only:
         return
     a.out.mkdir(parents=True,exist_ok=False)
+    for meta,_,_,input_raw,gold_raw in datasets:
+        prefix=meta["dataset"]
+        (a.out/f"{prefix}-input.json").write_bytes(input_raw)
+        (a.out/f"{prefix}-gold.json").write_bytes(gold_raw)
     report={**plan,"cases":[]}
     write_report(a.out/"matrix.json",report)
     def save(row):
@@ -394,8 +467,15 @@ def main():
     for provider,model in models:
         b=SystemOneBackend(a.url,provider=provider,model=model)
         try:
-            run_model(data,gold,b,batches=a.batches,quality_batches=quality,repeat=a.repeat,
-                      quality_repeat=a.quality_repeat,quality_mode=a.quality_mode,save=save)
+            for meta,data,gold,_,_ in datasets:
+                def save_dataset(row):
+                    save({**row,"dataset":meta["dataset"],"requirement_count":meta["requirement_count"]})
+                try:
+                    run_model(data,gold,b,batches=probes,quality_batches=quality,repeat=a.repeat,
+                              quality_repeat=a.quality_repeat,quality_modes=modes,save=save_dataset)
+                except Exception as exc:
+                    save_dataset({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
+                                  "error_type":type(exc).__name__,"http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
         except Exception as exc:
             save({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
                   "error_type":type(exc).__name__,"http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
