@@ -80,6 +80,16 @@ class SystemOneBackend:
         self.url=url.rstrip('/')+'/v1/systemone'
         self.client=httpx.Client(timeout=120,headers={'Authorization':'Bearer '+key} if key else {},transport=transport,follow_redirects=False,trust_env=False)
     def close(self): self.client.close()
+    def predict_typed(self,state,questions):
+        """Experimental mixed noul/choice path; legacy predict stays unchanged."""
+        from .evidence_probe import validate_answers
+        if not 1<=len(questions)<=self.max_questions:
+            raise ValueError('question count exceeds configured limit')
+        response=self.client.post(self.url,json={'model':self.model,'state':state,'questions':questions})
+        response.raise_for_status()
+        payload=response.json()
+        if payload.get('truncated'): raise ValueError('backend truncated state')
+        return validate_answers(questions,payload['answers'])
     def predict(self,state,questions):
         if not 1<=len(questions)<=self.max_questions: raise ValueError('question count exceeds configured limit')
         response=self.client.post(self.url,json={'model':self.model,'state':state,'questions':questions})
