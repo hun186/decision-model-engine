@@ -46,7 +46,7 @@ class MatchRequest(BaseModel):
     question_batch: int = Field(default=10,ge=1,le=100)
     threshold: float = Field(default=.8,gt=.5,le=1)
     document_mode: Literal['whole','chunked'] = 'whole'
-    evidence_mode: Literal['off','shadow','shadow_audit'] = 'off'
+    evidence_mode: Literal['off','shadow','shadow_audit','shadow_grouped'] = 'off'
     audit_max_windows: int = Field(default=2,ge=1,le=4,strict=True)
     audit_question_budget: int = Field(default=54,ge=1,le=108,strict=True)
     audit_negative_percent: int = Field(default=10,ge=0,le=100,strict=True)
@@ -244,14 +244,15 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                     evidence_calls+=shadow['requests_attempted']
                     evidence_questions+=shadow['questions_attempted']
                     evidence_failed+=int(shadow['status']=='failed')
-            elif req.evidence_mode=='shadow_audit':
+            elif req.evidence_mode in ('shadow_audit','shadow_grouped'):
                 selected=status!='not_relevant' or sample_negative(doc.id,r.id,a.id,req.audit_negative_percent)
                 if not selected:
                     decision['passage_evidence']={'status':'skipped_negative_sample','coverage':'none','evidence_candidates':[]}
                 else:
                     audit=audit_windows(backend,ranked,question['instructions'],threshold=req.threshold,
                                         question_batch=req.question_batch,max_windows=req.audit_max_windows,
-                                        question_budget=req.audit_question_budget)
+                                        question_budget=req.audit_question_budget,
+                                        grouped=req.evidence_mode=='shadow_grouped')
                     decision['passage_evidence']=audit
                     evidence_calls+=audit['requests_attempted']
                     evidence_questions+=audit['questions_attempted']
@@ -277,7 +278,7 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                         evidence_questions_attempted=sum(r[5] for r in completed),
                         evidence_failed_pairs=sum(r[6] for r in completed))
         response['requests']+=response['evidence_requests_attempted']
-    if req.evidence_mode=='shadow_audit':
+    if req.evidence_mode in ('shadow_audit','shadow_grouped'):
         response.update(evidence_negative_pairs_audited=sum(r[7] for r in completed),
                         evidence_negative_pairs_with_candidates=sum(r[8] for r in completed),
                         evidence_incomplete_pairs=sum(r[9] for r in completed))
