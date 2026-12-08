@@ -15,7 +15,10 @@ def write_sheet(wb,name,headers,rows):
     ws=wb.create_sheet(name)
     ws.append(list(headers))
     for row in rows:
-        ws.append(list(row))
+        values=list(row)
+        if any(isinstance(v,str) and len(v)>32767 for v in values):
+            raise ValueError('Excel cell text exceeds 32767 characters; use JSON instead')
+        ws.append(values)
         # Treat every input-derived string as literal text, even leading "=".
         for cell in ws[ws.max_row]:
             if isinstance(cell.value,str): cell.data_type='s'
