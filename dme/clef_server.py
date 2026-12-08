@@ -1,6 +1,7 @@
 """Text-only local Clef wrapper. Run only with a reviewed local model snapshot."""
 import hmac
 import os
+import re
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -33,6 +34,9 @@ def checked_length(encode,tokenizer,processor,request,limit=16384):
 async def lifespan(app):
     import torch
     path=Path(os.environ['CLEF_MODEL_PATH']).resolve(strict=True)
+    revision=os.environ['CLEF_MODEL_REVISION']
+    if not re.fullmatch(r'[a-f0-9]{40}',revision) or path.name!=revision:
+        raise RuntimeError('reviewed revision-named local snapshot required')
     key=os.environ['CLEF_API_KEY']
     if not key or not (path/'joint_schema_model.py').is_file():
         raise RuntimeError('API key and reviewed local checkpoint required')
@@ -41,6 +45,7 @@ async def lifespan(app):
     sys.path.insert(0,str(path))
     from joint_schema_model import load_release_model,encode_record,systemone
     model,processor=load_release_model(path,device='cuda',dtype=torch.bfloat16,local_files_only=True)
+    app.state.revision=revision
     app.state.model=model
     app.state.processor=processor
     app.state.encode=encode_record
@@ -52,7 +57,7 @@ async def lifespan(app):
 app=FastAPI(title='Local Clef SystemOne PoC',lifespan=lifespan)
 
 @app.get('/health')
-def health(): return {'status':'ready','model':'clef-flash','precision':'bf16'}
+def health(): return {'status':'ready','model':'clef-flash','precision':'bf16','revision':app.state.revision}
 
 @app.post('/v1/systemone')
 def decide(req: Request, authorization: str=Header(default='')):
