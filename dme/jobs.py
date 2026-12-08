@@ -5,6 +5,7 @@ from threading import Event,Lock
 from time import monotonic
 from uuid import uuid4
 from .core import match
+from .model_usage import merge_usage
 from .service_budget import ServicePolicy
 
 TERMINAL={'completed','failed','cancelled'}
@@ -100,6 +101,8 @@ class Jobs:
                     combined['results'].extend(part['results'])
                     for key in ('requests','pairs','evaluated_window_pairs','evidence_requests_attempted','evidence_questions_attempted','evidence_failed_pairs','evidence_negative_pairs_audited','evidence_negative_pairs_with_candidates','evidence_incomplete_pairs','recovery_requests_attempted','recovery_questions_attempted','recovery_attempted_pairs','recovery_candidate_pairs','recovery_failed_pairs'):
                         if key in part: combined[key]+=part[key]
+                    if 'model_usage' in part:
+                        merge_usage(combined['model_usage'],part['model_usage'])
                     if 'document_service_seconds' in part:
                         combined['document_service_seconds'].extend(part['document_service_seconds'])
                 with self.lock: j.processed_documents+=len(group)
