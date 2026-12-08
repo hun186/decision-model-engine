@@ -71,9 +71,17 @@ def run_acceptance(backend,provider,revision,out,gpu_index,phase,repeat,cache_la
             save()
         manifest['gpu_after']=snapshot(gpu_index)
         manifest['status']='completed' if all(x['status']=='completed' for x in manifest['scenarios']) else 'incomplete'
+    except KeyboardInterrupt:
+        manifest['status']='incomplete'
+        manifest['error_type']='KeyboardInterrupt'
+        for entry in manifest['scenarios']:
+            if entry['status']=='running':entry['status']='interrupted'
+        raise
     except Exception as exc:
         manifest['status']='blocked' if not manifest['scenarios'] else 'incomplete'
         manifest['error_type']=type(exc).__name__
+        for entry in manifest['scenarios']:
+            if entry['status']=='running':entry['status']='incomplete'
     finally:
         manifest['finished_at']=utc();save()
     return manifest
