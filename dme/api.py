@@ -32,3 +32,17 @@ def matches(req: MatchRequest, authorization: str=Header(default='')):
 
 from .web import router as demo_router
 app.include_router(demo_router)
+
+from pydantic import BaseModel, Field
+from .requirement_text import parse_requirement_text
+
+class CompileRequest(BaseModel):
+    text: str = Field(min_length=1,max_length=100000)
+
+@app.post('/v1/requirements/compile')
+def compile_requirement_text(req: CompileRequest, authorization: str=Header(default='')):
+    if not hmac.compare_digest(authorization.encode(),('Bearer '+app.state.key).encode()):
+        raise HTTPException(401,'Unauthorized')
+    try: return parse_requirement_text(req.text)
+    except ValueError:
+        raise HTTPException(422,'Invalid or ambiguous requirement sections; review input') from None
