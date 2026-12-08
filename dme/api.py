@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from threading import Lock
 from fastapi import FastAPI, HTTPException, Header
 from .core import configured_backend, MatchRequest, match
+from .jobs import Jobs
 
 @asynccontextmanager
 async def lifespan(app):
@@ -11,8 +12,11 @@ async def lifespan(app):
     if not app.state.key: raise RuntimeError('DME_API_KEY is required')
     app.state.backend=configured_backend()
     app.state.lock=Lock()
+    app.state.jobs=Jobs(app.state.backend,app.state.lock)
     try: yield
-    finally: app.state.backend.close()
+    finally:
+        app.state.jobs.close()
+        app.state.backend.close()
 
 app=FastAPI(title='Decision Model Engine PoC',version='0.1.0',lifespan=lifespan)
 @app.get('/health')
@@ -46,3 +50,33 @@ def compile_requirement_text(req: CompileRequest, authorization: str=Header(defa
     try: return parse_requirement_text(req.text)
     except ValueError:
         raise HTTPException(422,'Invalid or ambiguous requirement sections; review input') from None
+
+def require_job_key(authorization):
+    if not hmac.compare_digest(authorization.encode(),('Bearer '+app.state.key).encode()):
+        raise HTTPException(401,'Unauthorized')
+
+@app.post('/v1/jobs',status_code=202)
+def submit_job(req: MatchRequest, authorization: str=Header(default='')):
+    require_job_key(authorization)
+    try:return app.state.jobs.submit(req)
+    except OverflowError:raise HTTPException(429,'Job queue full') from None
+    except ValueError:raise HTTPException(422,'Question batch exceeds backend limit') from None
+
+@app.get('/v1/jobs/{job_id}')
+def job_status(job_id: str, authorization: str=Header(default='')):
+    require_job_key(authorization)
+    try:return app.state.jobs.status(job_id)
+    except KeyError:raise HTTPException(404,'Job not found') from None
+
+@app.get('/v1/jobs/{job_id}/result')
+def job_result(job_id: str, authorization: str=Header(default='')):
+    require_job_key(authorization)
+    try:return app.state.jobs.result(job_id)
+    except KeyError:raise HTTPException(404,'Job not found') from None
+    except RuntimeError:raise HTTPException(409,'Complete result unavailable') from None
+
+@app.post('/v1/jobs/{job_id}/cancel',status_code=202)
+def cancel_job(job_id: str, authorization: str=Header(default='')):
+    require_job_key(authorization)
+    try:return app.state.jobs.cancel_job(job_id)
+    except KeyError:raise HTTPException(404,'Job not found') from None
