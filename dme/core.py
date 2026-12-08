@@ -7,6 +7,7 @@ from typing import Protocol, Literal
 from urllib.parse import urlsplit
 import httpx
 from .chunks import Chunk, split_text
+from .shadow_evidence import MAX_SHADOW_PAIRS, refine
 from .document_scheduler import schedule_documents, MAX_DOCUMENT_CONCURRENCY
 from pydantic import BaseModel, Field, model_validator
 
@@ -45,6 +46,7 @@ class MatchRequest(BaseModel):
     question_batch: int = Field(default=10,ge=1,le=100)
     threshold: float = Field(default=.8,gt=.5,le=1)
     document_mode: Literal['whole','chunked'] = 'whole'
+    evidence_mode: Literal['off','shadow'] = 'off'
     chunk_chars: int = Field(default=4000,ge=1000,le=8000)
     chunk_overlap: int = Field(default=400,ge=0,le=999)
     @model_validator(mode='after')
@@ -60,6 +62,8 @@ class MatchRequest(BaseModel):
         windows=sum(len(split_text(d.text,self.chunk_chars,self.chunk_overlap)) if self.document_mode=='chunked' else 1 for d in self.documents)
         if windows*sum(len(r.aspects) for r in self.requirements)>10000:
             raise ValueError('maximum 10000 actual window/aspect pairs per synchronous request')
+        if self.evidence_mode=='shadow' and len(self.documents)*sum(len(r.aspects) for r in self.requirements)>MAX_SHADOW_PAIRS:
+            raise ValueError('shadow evidence pair budget exceeded')
         return self
 
 class Backend(Protocol):
@@ -195,10 +199,12 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
         raise ValueError('invalid document concurrency')
     if document_concurrency>1 and getattr(backend,'supports_parallel_documents',False) is not True:
         raise ValueError('backend parallel document calls not enabled')
+    if req.evidence_mode=='shadow' and not callable(getattr(backend,'predict_typed',None)):
+        raise ValueError('shadow evidence requires typed backend')
     start=time.perf_counter()
     def process_document(doc):
         doc_start=time.perf_counter()
-        calls=0; evaluated=0
+        calls=0; evaluated=0; evidence_calls=0; evidence_questions=0; evidence_failed=0
         windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=='chunked' else [Chunk(0,len(doc.text),doc.text)]
         scored={qid:[] for qid,_,_,_ in rows}
         for window in windows:
@@ -212,7 +218,7 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                     if isinstance(p,bool) or not isinstance(p,(float,int)) or not math.isfinite(p) or not 0<=p<=1: raise ValueError('invalid score')
                     scored[qid].append((float(p),window))
         decisions=[]
-        for qid,r,a,_ in rows:
+        for qid,r,a,question in rows:
             ranked=sorted(scored[qid],key=lambda item:(-item[0],item[1].start))
             p=ranked[0][0]
             status='relevant' if p>=req.threshold else 'not_relevant' if p<=1-req.threshold and len(windows)==1 else 'uncertain'
@@ -226,11 +232,20 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                 decision['score_aggregation']='max_window'
                 decision['evidence_candidates']=[{'char_start':w.start,'char_end':w.end,'text':w.text,'score':s}
                                                   for s,w in ranked[:3] if s>=req.threshold]
+            if req.evidence_mode=='shadow':
+                if status=='not_relevant':
+                    decision['passage_evidence']={'status':'skipped_baseline_negative','coverage':'none','evidence_candidates':[]}
+                else:
+                    shadow=refine(backend,ranked[0][1],question['instructions'],threshold=req.threshold,question_batch=req.question_batch)
+                    decision['passage_evidence']=shadow
+                    evidence_calls+=shadow['requests_attempted']
+                    evidence_questions+=shadow['questions_attempted']
+                    evidence_failed+=int(shadow['status']=='failed')
             decisions.append(decision)
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
         result={'document_id':doc.id,'matched_requirements':hits,'decisions':decisions}
         if req.document_mode=='chunked': result['window_count']=len(windows)
-        return result,calls,evaluated,time.perf_counter()-doc_start
+        return result,calls,evaluated,time.perf_counter()-doc_start,evidence_calls,evidence_questions,evidence_failed
     completed=schedule_documents(req.documents,process_document,concurrency=document_concurrency)
     results=[r[0] for r in completed]
     calls=sum(r[1] for r in completed)
@@ -238,6 +253,11 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
     response={'backend':backend.name,'question_batch':req.question_batch,'question_language':req.question_language,
             'document_mode':req.document_mode,'requests':calls,'pairs':len(rows)*len(req.documents),
             'evaluated_window_pairs':evaluated,'elapsed_seconds':time.perf_counter()-start,'results':results}
+    if req.evidence_mode=='shadow':
+        response.update(evidence_mode='shadow', evidence_requests_attempted=sum(r[4] for r in completed),
+                        evidence_questions_attempted=sum(r[5] for r in completed),
+                        evidence_failed_pairs=sum(r[6] for r in completed))
+        response['requests']+=response['evidence_requests_attempted']
     if document_concurrency>1 or collect_document_timing:
         response['document_concurrency']=document_concurrency
         response['document_service_seconds']=[r[3] for r in completed]
