@@ -1,5 +1,12 @@
 # Compare collected acceptance bundles
-After both models have actually run against the same bundled synthetic fixtures on the same H100, use:
+First collect the directory-based acceptance bundles with `dme.acceptance` (see [acceptance-bundle.md](acceptance-bundle.md)). The older `dme.benchmark --out` array alone is not a bundle. Run each model sequentially on the same H100, with matching cache conditions and repeat count:
+```bash
+# Start the pinned Kev service, then:
+python -m dme.acceptance --backend kev --revision "$KEV_MODEL_REVISION" --gpu-index 0 --phase full --repeat 2 --cache-label unspecified --out-dir acceptance-kev-full
+# Stop Kev and start pinned Clef, then:
+python -m dme.acceptance --backend clef --revision "$CLEF_MODEL_REVISION" --gpu-index 0 --phase full --repeat 2 --cache-label unspecified --out-dir acceptance-clef-full
+```
+After both bundles exist, compare:
 ```bash
 python -m dme.compare_models --kev acceptance-kev-full --clef acceptance-clef-full --out comparison.json
 ```
