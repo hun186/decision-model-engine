@@ -121,18 +121,37 @@ def configured_backend(provider=None):
         try:
             profiles,_=load_profiles(Path(config_path))
             profile=profiles.models[profiles.default_models[provider]]
+            per_endpoint=min(profile.workers_per_endpoint,profile.max_concurrent_per_endpoint)
+            url=checked_url(os.getenv(prefix+'_URL',profile.base_url),active=True)
+            urls=[url] if prefix+'_URL' in os.environ else [url,*profile.additional_base_urls]
+            model=os.getenv(prefix+'_MODEL') or profile.model_name
+            if len(urls)>1 and model!=profile.model_name:
+                raise ValueError('model override requires explicit single endpoint')
             policy=ServicePolicy(profiles.execution.document_concurrency,
                                  profiles.execution.question_batch,
                                  profiles.execution.execution_budget_capacity,
-                                 min(profile.workers_per_endpoint,profile.max_concurrent_per_endpoint))
+                                 min(16,len(urls)*per_endpoint))
             if policy.question_batch>profile.max_questions:
                 raise ValueError('configured default batch exceeds backend limit')
-            url=checked_url(os.getenv(prefix+'_URL',profile.base_url),active=True)
-            model=os.getenv(prefix+'_MODEL') or profile.model_name
-            backend=SystemOneBackend(url,os.getenv(prefix+'_API_KEY',''),provider=provider,model=model)
-            backend.max_questions=profile.max_questions
-            backend.service_policy=policy
-            return backend
+            clients=[]
+            try:
+                for endpoint in urls:
+                    client=SystemOneBackend(checked_url(endpoint,active=True),os.getenv(prefix+'_API_KEY',''),
+                                            provider=provider,model=model)
+                    clients.append(client)
+                    client.max_questions=profile.max_questions
+                if len(clients)==1:
+                    backend=clients[0]
+                else:
+                    from .endpoint_pool import EndpointPool
+                    backend=EndpointPool(clients,per_endpoint=per_endpoint,
+                                         total=policy.execution_budget_capacity)
+                backend.service_policy=policy
+                return backend
+            except BaseException:
+                for client in clients:
+                    client.close()
+                raise
         except Exception:
             raise ValueError('invalid DME model profile configuration') from None
     return SystemOneBackend(os.getenv(prefix+'_URL','http://127.0.0.1:'+('8008' if provider=='kev' else '8009')),

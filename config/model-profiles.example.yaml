@@ -4,6 +4,7 @@ version: 1
 # glm_inventory: end_point_config.json
 models:
   kev-bf16:
+    # additional_base_urls: [https://verified-model.example.invalid:11434]
     provider: kev
     protocol: systemone
     base_url: http://127.0.0.1:11434
