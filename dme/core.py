@@ -7,7 +7,7 @@ from typing import Protocol, Literal
 from urllib.parse import urlsplit
 import httpx
 from .chunks import Chunk, split_text
-from .shadow_evidence import MAX_SHADOW_PAIRS, refine
+from .shadow_evidence import MAX_SHADOW_PAIRS, refine, audit_windows, sample_negative
 from .document_scheduler import schedule_documents, MAX_DOCUMENT_CONCURRENCY
 from pydantic import BaseModel, Field, model_validator
 
@@ -46,7 +46,10 @@ class MatchRequest(BaseModel):
     question_batch: int = Field(default=10,ge=1,le=100)
     threshold: float = Field(default=.8,gt=.5,le=1)
     document_mode: Literal['whole','chunked'] = 'whole'
-    evidence_mode: Literal['off','shadow'] = 'off'
+    evidence_mode: Literal['off','shadow','shadow_audit'] = 'off'
+    audit_max_windows: int = Field(default=2,ge=1,le=4,strict=True)
+    audit_question_budget: int = Field(default=54,ge=1,le=108,strict=True)
+    audit_negative_percent: int = Field(default=10,ge=0,le=100,strict=True)
     chunk_chars: int = Field(default=4000,ge=1000,le=8000)
     chunk_overlap: int = Field(default=400,ge=0,le=999)
     @model_validator(mode='after')
@@ -62,7 +65,7 @@ class MatchRequest(BaseModel):
         windows=sum(len(split_text(d.text,self.chunk_chars,self.chunk_overlap)) if self.document_mode=='chunked' else 1 for d in self.documents)
         if windows*sum(len(r.aspects) for r in self.requirements)>10000:
             raise ValueError('maximum 10000 actual window/aspect pairs per synchronous request')
-        if self.evidence_mode=='shadow' and len(self.documents)*sum(len(r.aspects) for r in self.requirements)>MAX_SHADOW_PAIRS:
+        if self.evidence_mode!='off' and len(self.documents)*sum(len(r.aspects) for r in self.requirements)>MAX_SHADOW_PAIRS:
             raise ValueError('shadow evidence pair budget exceeded')
         return self
 
@@ -199,12 +202,12 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
         raise ValueError('invalid document concurrency')
     if document_concurrency>1 and getattr(backend,'supports_parallel_documents',False) is not True:
         raise ValueError('backend parallel document calls not enabled')
-    if req.evidence_mode=='shadow' and not callable(getattr(backend,'predict_typed',None)):
+    if req.evidence_mode!='off' and not callable(getattr(backend,'predict_typed',None)):
         raise ValueError('shadow evidence requires typed backend')
     start=time.perf_counter()
     def process_document(doc):
         doc_start=time.perf_counter()
-        calls=0; evaluated=0; evidence_calls=0; evidence_questions=0; evidence_failed=0
+        calls=0; evaluated=0; evidence_calls=0; evidence_questions=0; evidence_failed=0; negative_audited=0; negative_candidates=0; incomplete_pairs=0
         windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=='chunked' else [Chunk(0,len(doc.text),doc.text)]
         scored={qid:[] for qid,_,_,_ in rows}
         for window in windows:
@@ -241,11 +244,27 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                     evidence_calls+=shadow['requests_attempted']
                     evidence_questions+=shadow['questions_attempted']
                     evidence_failed+=int(shadow['status']=='failed')
+            elif req.evidence_mode=='shadow_audit':
+                selected=status!='not_relevant' or sample_negative(doc.id,r.id,a.id,req.audit_negative_percent)
+                if not selected:
+                    decision['passage_evidence']={'status':'skipped_negative_sample','coverage':'none','evidence_candidates':[]}
+                else:
+                    audit=audit_windows(backend,ranked,question['instructions'],threshold=req.threshold,
+                                        question_batch=req.question_batch,max_windows=req.audit_max_windows,
+                                        question_budget=req.audit_question_budget)
+                    decision['passage_evidence']=audit
+                    evidence_calls+=audit['requests_attempted']
+                    evidence_questions+=audit['questions_attempted']
+                    evidence_failed+=int(audit['windows_failed']>0)
+                    incomplete_pairs+=int(audit['coverage']!='all_baseline_windows_checked')
+                    if status=='not_relevant':
+                        negative_audited+=int(audit['windows_completed']>0)
+                        negative_candidates+=int(bool(audit['evidence_candidates']))
             decisions.append(decision)
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
         result={'document_id':doc.id,'matched_requirements':hits,'decisions':decisions}
         if req.document_mode=='chunked': result['window_count']=len(windows)
-        return result,calls,evaluated,time.perf_counter()-doc_start,evidence_calls,evidence_questions,evidence_failed
+        return result,calls,evaluated,time.perf_counter()-doc_start,evidence_calls,evidence_questions,evidence_failed,negative_audited,negative_candidates,incomplete_pairs
     completed=schedule_documents(req.documents,process_document,concurrency=document_concurrency)
     results=[r[0] for r in completed]
     calls=sum(r[1] for r in completed)
@@ -253,11 +272,15 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
     response={'backend':backend.name,'question_batch':req.question_batch,'question_language':req.question_language,
             'document_mode':req.document_mode,'requests':calls,'pairs':len(rows)*len(req.documents),
             'evaluated_window_pairs':evaluated,'elapsed_seconds':time.perf_counter()-start,'results':results}
-    if req.evidence_mode=='shadow':
-        response.update(evidence_mode='shadow', evidence_requests_attempted=sum(r[4] for r in completed),
+    if req.evidence_mode!='off':
+        response.update(evidence_mode=req.evidence_mode, evidence_requests_attempted=sum(r[4] for r in completed),
                         evidence_questions_attempted=sum(r[5] for r in completed),
                         evidence_failed_pairs=sum(r[6] for r in completed))
         response['requests']+=response['evidence_requests_attempted']
+    if req.evidence_mode=='shadow_audit':
+        response.update(evidence_negative_pairs_audited=sum(r[7] for r in completed),
+                        evidence_negative_pairs_with_candidates=sum(r[8] for r in completed),
+                        evidence_incomplete_pairs=sum(r[9] for r in completed))
     if document_concurrency>1 or collect_document_timing:
         response['document_concurrency']=document_concurrency
         response['document_service_seconds']=[r[3] for r in completed]
