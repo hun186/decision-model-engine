@@ -2,6 +2,7 @@ from __future__ import annotations
 import math
 import os
 import time
+from datetime import date
 from typing import Protocol, Literal
 from urllib.parse import urlsplit
 import httpx
@@ -13,12 +14,24 @@ class Aspect(BaseModel):
     focus: str = Field(min_length=1,max_length=3000)
     units: list[str] = Field(default_factory=list,max_length=20)
 
+RAW_FOCUS='Overall collection relevance (uncompiled)'
+
 class Requirement(BaseModel):
     id: str = Field(min_length=1,max_length=100)
     title: str = Field(min_length=1,max_length=300)
     background: str = Field(default='',max_length=6000)
     scope: str = Field(default='',max_length=3000)
     aspects: list[Aspect] = Field(min_length=1,max_length=100)
+    raw_text: str | None = Field(default=None,min_length=1,max_length=10000)
+    reference_date: date | None = None
+    @model_validator(mode='after')
+    def validate_raw(self):
+        if self.raw_text is not None:
+            if not self.raw_text.strip() or self.background or self.scope or self.aspects!=[Aspect(id='overall',focus=RAW_FOCUS)]:
+                raise ValueError('raw requirement must contain unmodified source and one unrouted overall aspect')
+        elif self.reference_date is not None:
+            raise ValueError('reference_date currently applies only to raw requirements')
+        return self
 
 class Document(BaseModel):
     id: str = Field(min_length=1,max_length=100)
@@ -104,6 +117,19 @@ def compile_questions(requirements, language='zh'):
                              f'Requirement: {r.title}\nBackground (context only): {r.background}\n'
                              f'Scope: {r.scope}\nCollection aspect: {a.focus}\n'
                              'Shared keywords, background alone, or information outside the scope do not count. Evaluate denials and unverified claims according to the aspect definition.')
+            if r.raw_text is not None:
+                anchor=r.reference_date.isoformat() if r.reference_date else None
+                if language=='en':
+                    instruction=('Decide whether the supplied document contains substantive information responsive to the collection intent below. '
+                                 'Background mentions alone are not a match; do not require every topic to appear together. '
+                                 'Do not perform the requested synthesis or infer department assignments. '
+                                 'Relative time must be interpreted against the requirement reference date if known; otherwise do not assume a date.\n'
+                                 f'Reference date: {anchor or "unspecified"}\nOriginal requirement (unchanged):\n{r.raw_text}')
+                else:
+                    instruction=('判斷供應的文本是否包含符合下列原始蒐集意圖的實質資訊。'
+                                 '僅背景相似不算命中；不要求同篇文本包含所有面向。'
+                                 '不執行綜合研析任務、不推定分工。相對日期依要項參考日期理解；未知時不得自行假定。\n'
+                                 f'要項參考日期：{anchor or "未提供"}\n原始要項（未改寫）：\n{r.raw_text}')
             rows.append((qid,r,a,{'type':'noul','instructions':instruction}))
     return rows
 
@@ -132,6 +158,10 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False):
             status='relevant' if p>=req.threshold else 'not_relevant' if p<=1-req.threshold and len(windows)==1 else 'uncertain'
             decision={'requirement_id':r.id,'aspect_id':a.id,'score':p,'status':status,
                       'units':a.units if status=='relevant' else []}
+            if r.raw_text is not None:
+                decision['requirement_mode']='raw_direct'
+                decision['routing_status']='not_compiled'
+                decision['reference_date']=r.reference_date.isoformat() if r.reference_date else None
             if req.document_mode=='chunked':
                 decision['score_aggregation']='max_window'
                 decision['evidence_candidates']=[{'char_start':w.start,'char_end':w.end,'text':w.text,'score':s}
