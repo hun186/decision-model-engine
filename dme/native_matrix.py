@@ -11,7 +11,7 @@ import subprocess
 import threading
 import time
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 import httpx
@@ -403,24 +403,49 @@ def summary_csv(path,rows):
                 "sampled_min_free_mib":min((v["min_sampled_free_mib"] for v in g.values()),default=None)})
 
 
+class PersistenceError(RuntimeError):
+    """A case checkpoint failed; stop dispatch rather than treat it as inference failure."""
+
+
 def run_parallel_lanes(run_lane,provider,model,datasets,quality,workers,stop_event):
-    """Cancel pending lanes before waiting for active cases to finish."""
+    """Bound outstanding lanes; refill after a completed lane returns from persistence."""
     executor=ThreadPoolExecutor(max_workers=workers)
-    futures=[]
+    pending=iter((dataset,batch) for dataset in datasets for batch in quality)
+    active=set()
+    exhausted=False
+    claimed=acknowledged=peak=0
     try:
-        for dataset in datasets:
-            for batch in quality:
-                futures.append(executor.submit(run_lane,provider,model,[dataset],[batch]))
-        for future in futures:
-            future.result()
+        while True:
+            # Observe every already-completed lane before issuing more work.
+            for future in tuple(active):
+                if future.done():
+                    future.result()
+                    active.remove(future)
+                    acknowledged+=1
+            while not exhausted and not stop_event.is_set() and len(active)<workers:
+                # Recheck failures that arrived during completion processing.
+                if any(f.done() for f in active):
+                    break
+                item=next(pending,None)
+                if item is None:
+                    exhausted=True
+                    break
+                dataset,batch=item
+                active.add(executor.submit(run_lane,provider,model,[dataset],[batch]))
+                claimed+=1
+                peak=max(peak,len(active))
+            if not active:
+                break
+            wait(active,return_when=FIRST_COMPLETED)
+        return {"claimed_lanes":claimed,"acknowledged_lanes":acknowledged,
+                "peak_outstanding_lanes":peak}
     except BaseException:
         stop_event.set()
-        for future in futures:
+        for future in active:
             future.cancel()
         raise
     finally:
         executor.shutdown(wait=True,cancel_futures=stop_event.is_set())
-
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -561,10 +586,20 @@ def main():
     report={**plan,"cases":[],"run_timing":{"elapsed_seconds":0.0,"validated_questions":0}}
     run_started=time.perf_counter()
     save_lock=threading.Lock()
+    stop_event=threading.Event()
+    persistence_failed=threading.Event()
+    report["dispatch_observations"]=[]
     write_report(a.out/"matrix.json",report)
     def save(row):
         with save_lock:
-            save_locked(row)
+            if persistence_failed.is_set():
+                raise PersistenceError("prior checkpoint failure")
+            try:
+                save_locked(row)
+            except Exception as exc:
+                persistence_failed.set()
+                stop_event.set()
+                raise PersistenceError("case checkpoint failed") from exc
     def save_locked(row):
         detail={k:v for k,v in row.items() if k not in ("result","answers","call_metrics","metrics")}
         detail["metrics"]={k:v for k,v in row.get("metrics",{}).items() if k!="decisions"}
@@ -580,7 +615,6 @@ def main():
         finished=sum(r.get("suite")!="model_preflight" for r in report["cases"])
         print(f"[{finished}/{planned}]",row.get("requested_model"),row.get("dataset"),row.get("quality_mode"),
               row.get("suite"),row.get("batch"),row["status"],f"{row.get('elapsed_seconds',0):.1f}s",flush=True)
-    stop_event=threading.Event()
     def run_lane(provider,model,dataset_list,lane_quality):
         b=None
         try:
@@ -596,10 +630,14 @@ def main():
                     run_model(data,gold,b,batches=probes,quality_batches=lane_quality,repeat=a.repeat,
                               quality_repeat=a.quality_repeat,quality_modes=modes,monitor=monitor,save=save_dataset,
                               stop_event=stop_event)
+                except PersistenceError:
+                    raise
                 except Exception as exc:
                     save_dataset({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
                                   "lane_quality_batches":lane_quality,"error_type":type(exc).__name__,
                                   "http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
+        except PersistenceError:
+            raise
         except Exception as exc:
             save({"requested_model":model,"backend":provider+"-systemone","suite":"model_preflight","status":"blocked",
                   "lane_quality_batches":lane_quality,"error_type":type(exc).__name__,
@@ -614,7 +652,13 @@ def main():
             else:
                 # Separate clients and mutable comparison state per lane. No simultaneous
                 # different models. Each lane pairs original/shared at an unchanged batch.
-                run_parallel_lanes(run_lane,provider,model,datasets,quality,a.case_workers,stop_event)
+                stats=run_parallel_lanes(run_lane,provider,model,datasets,quality,a.case_workers,stop_event)
+                report["dispatch_observations"].append({"provider":provider,"model":model,**stats})
+                if stop_event.is_set():
+                    raise PersistenceError("dispatch stopped before completion")
+    except PersistenceError:
+        report["run_status"]="persistence_failed"
+        raise
     except KeyboardInterrupt:
         report["run_status"]="interrupted"
         raise
@@ -622,7 +666,8 @@ def main():
         report["run_timing"]["elapsed_seconds"]=time.perf_counter()-run_started
         report["run_timing"]["validated_questions_per_wall_second"]=(
             report["run_timing"]["validated_questions"]/max(report["run_timing"]["elapsed_seconds"],1e-9))
-        write_report(a.out/"matrix.json",report)
+        if not persistence_failed.is_set():
+            write_report(a.out/"matrix.json",report)
     if any(r["status"] not in ("completed","unsupported_batch") for r in report["cases"]):
         raise SystemExit(2)
 
