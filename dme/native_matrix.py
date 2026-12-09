@@ -26,6 +26,7 @@ from .evidence_probe import source_passages
 from .benchmark_connection import benchmark_endpoint, gpu_command, LOOPBACK_HOSTS
 from .benchmark_config import DEFAULT_CONFIG, load_config, apply_config
 from . import native_resume, native_eta
+from .native_worker_status import WorkerStatus, phase
 
 FIXTURE=Path(__file__).resolve().parents[1]/"data"/"DME_PoC_and_Stress40"
 
@@ -154,13 +155,17 @@ class ObservedBackend:
     def _call(self,method,state,questions):
         started=time.perf_counter()
         row={"kind":method,"questions":len(questions),"status":"failed"}
+        phase("native_request",request_questions=len(questions))
         try:
             out=getattr(self.backend,method)(state,questions)
             row["status"]="completed"
+            phase("native_returned",request_questions=None)
             return out
         finally:
             row["elapsed_seconds"]=time.perf_counter()-started
             self.calls.append(row)
+            if row["status"]!="completed":
+                phase("native_failed",request_questions=None)
 
     def predict(self,state,questions):
         return self._call("predict",state,questions)
@@ -249,6 +254,7 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
     state,bank=fixed_probe(req)
     if stopping():
         return
+    phase("model_preflight")
     meta=inspect(backend)
     if stopping():
         return
@@ -256,11 +262,13 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
     if resume_identity is not None and native_resume.identity(meta,backend.model)!=resume_identity:
         raise ValueError("resumed model identity changed")
     # Explicit warmup, no gold. It is not part of measured cases.
+    phase("warmup")
     warm_start=time.perf_counter()
     backend.predict_typed(state,{next(iter(bank)):next(iter(bank.values()))})
     warm_elapsed=time.perf_counter()-warm_start
     if stopping():
         return
+    phase("metadata_after_warmup")
     loaded=inspect(backend)
     if loaded["digest"]!=identity:
         raise ValueError("model identity changed during warmup")
@@ -278,11 +286,13 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
             for batch in order:
                 if stopping():
                     return
+                phase("case_preflight",quality_mode=mode,repeat=rep,request_questions=None)
                 row={"suite":suite,"requested_model":backend.model,"backend":backend.name,
                      "batch":batch,"repeat":rep,"model_metadata":loaded,"warmup_seconds":warm_elapsed,
                      "quality_mode":mode,
                      "status":"unsupported_batch" if batch>backend.max_questions else "running"}
                 if row["status"]=="unsupported_batch":
+                    phase("checkpoint")
                     save(row)
                     continue
                 ob=ObservedBackend(backend)
@@ -296,6 +306,7 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
                     with mon:
                         started=time.perf_counter()
                         try:
+                            phase("case_inference")
                             if suite=="probe":
                                 answer=probe_run(ob,state,bank,batch)
                             else:
@@ -303,6 +314,7 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
                                     "evidence_mode":mode,"collect_model_usage":True},ob)
                         finally:
                             elapsed=time.perf_counter()-started
+                    phase("case_validation")
                     after=inspect(backend)
                     if after["digest"]!=identity:
                         raise ValueError("model identity changed after case")
@@ -344,6 +356,7 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
                 row.update(elapsed_seconds=elapsed if elapsed else time.perf_counter()-started,
                            gpu=mon.report(),call_metrics=ob.calls)
                 row["cost"]=call_stats(ob.calls,row["elapsed_seconds"])
+                phase("checkpoint")
                 save(row)
 
 
@@ -630,8 +643,11 @@ def main():
     eta_finished=set(reused)
     eta_active={}
     eta_last_print=[None]
+    worker_status=WorkerStatus(a.case_workers) if eta_enabled else None
     if eta_enabled:
         report["lane_timings"]=[]
+        report["worker_status"]=worker_status.snapshot()
+        report["worker_status_scope"]="logical_client_slots_not_gpu_assignment"
         report["eta_history_observations"]=history_count
         report["eta_limitations"]=["advisory only; historical model digest and GPU equivalence not independently verified for ETA",
             "same-model/dataset other-batch fallback may be inaccurate; unknown and overdue lanes suppress total ETA",
@@ -658,6 +674,8 @@ def main():
         report["run_timing"]={"elapsed_seconds":elapsed,"validated_questions":validated,
                               "validated_questions_per_wall_second":validated/max(elapsed,1e-9),
                               "reused_cases":sum(bool(r.get("resume_reused")) for r in report["cases"])}
+        if worker_status is not None:
+            report["worker_status"]=worker_status.snapshot()
         write_report(a.out/"matrix.json",report)
         summary_csv(a.out/"summary.csv",report["cases"])
         finished=sum(r.get("suite")!="model_preflight" for r in report["cases"])
@@ -701,6 +719,7 @@ def main():
         with save_lock:
             estimate=native_eta.forecast(eta_keys,a.case_workers,eta_samples,eta_finished,eta_active,now)
             report["eta"]=estimate
+            report["worker_status"]=worker_status.snapshot()
             previous=eta_last_print[0]
             if force or previous is None or now-previous>=15:
                 eta_last_print[0]=now
@@ -709,9 +728,23 @@ def main():
                 print(f"[ETA] lanes {estimate['finished_lanes']}/{len(eta_keys)}; active={estimate['active_lanes']}; "
                       f"exact={estimate['exact_history_lanes']} fallback={estimate['same_model_dataset_fallback_lanes']}; "
                       f"unknown={estimate['unknown_lanes']} overdue={estimate['overdue_lanes']}; remaining={display}",flush=True)
+                for worker in report["worker_status"]:
+                    lane=worker["lane"]
+                    if lane is None:
+                        print(f"[Worker {worker['worker']}] idle; last={worker['last_outcome']}",flush=True)
+                    else:
+                        print(f"[Worker {worker['worker']}] {lane[1]} {lane[2]} batch={lane[3]} "
+                              f"phase={worker['phase']} mode={worker['quality_mode']} repeat={worker['repeat']} "
+                              f"calls={worker['returned_calls']}/{worker['attempted_calls']} "
+                              f"lane={worker['lane_elapsed_seconds']:.0f}s phase={worker['phase_elapsed_seconds']:.0f}s "
+                              f"questions={worker['request_questions']}",flush=True)
 
     def timed_lane(provider,model,dataset_list,lane_quality):
         key=(provider+"-systemone",model,dataset_list[0][0]["dataset"],lane_quality[0])
+        with worker_status.lane(key) as outcome:
+            execute_timed_lane(provider,model,dataset_list,lane_quality,key,outcome)
+
+    def execute_timed_lane(provider,model,dataset_list,lane_quality,key,outcome):
         started=time.perf_counter()
         with save_lock:
             eta_active[key]=started
@@ -725,11 +758,22 @@ def main():
         with save_lock:
             eta_active.pop(key,None)
             if stop_event.is_set():
+                outcome("interrupted")
                 return
             eta_finished.add(key)
             rows=[row for row in report["cases"] if row.get("suite")=="stress" and
                   native_resume.lane_key(row)==key and not row.get("resume_reused")]
             required={(mode,rep) for mode in modes for rep in range(1,a.quality_repeat+1)}
+            statuses={row["status"] for row in rows}
+            if len(rows)!=len(required) or {native_resume.case_key(row) for row in rows}!=required:
+                lane_outcome="incomplete"
+            elif statuses=={"completed"}:
+                lane_outcome="completed"
+            elif statuses=={"unsupported_batch"}:
+                lane_outcome="unsupported"
+            else:
+                lane_outcome="failed_or_incomplete"
+            phase("lane_checkpoint")
             if (len(rows)==len(required) and {native_resume.case_key(row) for row in rows}==required
                     and all(row["status"]=="completed" for row in rows) and native_eta.positive_seconds(elapsed)):
                 try:
@@ -747,6 +791,7 @@ def main():
                     persistence_failed.set()
                     stop_event.set()
                     raise PersistenceError("lane observation checkpoint failed") from exc
+            outcome(lane_outcome)
 
     try:
         for rows in reused.values():
@@ -782,6 +827,8 @@ def main():
         report["run_timing"]["elapsed_seconds"]=time.perf_counter()-run_started
         report["run_timing"]["validated_questions_per_wall_second"]=(
             report["run_timing"]["validated_questions"]/max(report["run_timing"]["elapsed_seconds"],1e-9))
+        if worker_status is not None:
+            report["worker_status"]=worker_status.snapshot()
         if not persistence_failed.is_set():
             write_report(a.out/"matrix.json",report)
     if any(r["status"] not in ("completed","unsupported_batch") for r in report["cases"]):
