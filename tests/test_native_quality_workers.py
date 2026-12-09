@@ -73,6 +73,8 @@ def test_parallel_interrupt_cancels_pending_before_shutdown(monkeypatch):
     shutdown=[]
     class Future:
         cancelled=False
+        def done(self):
+            return False
         def result(self):
             raise KeyboardInterrupt
         def cancel(self):
@@ -89,9 +91,12 @@ def test_parallel_interrupt_cancels_pending_before_shutdown(monkeypatch):
             assert stop.is_set() and all(f.cancelled for f in futures)
             shutdown.append((wait,cancel_futures))
     monkeypatch.setattr(nm,"ThreadPoolExecutor",Executor)
+    def interrupt(*args,**kwargs):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(nm,"wait",interrupt)
     with pytest.raises(KeyboardInterrupt):
         nm.run_parallel_lanes(None,"kev","test",[1,2],[10,20],2,stop)
-    assert len(futures)==4
+    assert len(futures)==2
     assert shutdown==[(True,True)]
 
 
@@ -129,3 +134,68 @@ def test_interrupt_persists_partial_matrix_and_does_not_start_next_model(monkeyp
     assert report["run_timing"]["validated_questions"]==10
     assert started==closed==["kev:9b-bf16"]
     assert (out/report["cases"][0]["detail_file"]).is_file()
+
+
+
+def test_slot_refill_does_not_wait_for_first_lane():
+    stop=threading.Event()
+    first_started=threading.Event()
+    third_started=threading.Event()
+    lock=threading.Lock()
+    order=[]
+    def lane(provider,model,datasets,quality):
+        batch=quality[0]
+        with lock:
+            order.append(batch)
+        if batch==10:
+            first_started.set()
+            assert third_started.wait(5)
+        elif batch==20:
+            assert first_started.wait(5)
+        elif batch==30:
+            third_started.set()
+    stats=nm.run_parallel_lanes(lane,"kev","test",[1],[10,20,30],2,stop)
+    assert sorted(order)==[10,20,30]
+    assert stats=={"claimed_lanes":3,"acknowledged_lanes":3,"peak_outstanding_lanes":2}
+
+
+def test_slot_refill_stops_on_lane_failure():
+    stop=threading.Event()
+    started=[]
+    def lane(provider,model,datasets,quality):
+        started.append(quality[0])
+        raise nm.PersistenceError("checkpoint failed")
+    with pytest.raises(nm.PersistenceError):
+        nm.run_parallel_lanes(lane,"kev","test",[1],[10,20,30],1,stop)
+    assert started==[10] and stop.is_set()
+
+
+def test_checkpoint_failure_is_not_reclassified_or_refilled(monkeypatch,tmp_path):
+    started=[]
+    class Backend:
+        def __init__(self,url,*,provider,model,**kwargs):
+            self.model=model
+            self.name=provider+"-systemone"
+        def close(self):
+            pass
+    def run(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,quality_modes,monitor,save,stop_event):
+        started.append(backend.model)
+        save({"suite":"stress","requested_model":backend.model,"backend":backend.name,
+              "quality_mode":quality_modes[0],"batch":quality_batches[0],"repeat":1,
+              "status":"completed","elapsed_seconds":1.0})
+    actual_write=nm.write_report
+    def write(path,report):
+        if path.name.startswith("case-"):
+            raise OSError("simulated full disk")
+        actual_write(path,report)
+    monkeypatch.setattr(nm,"SystemOneBackend",Backend)
+    monkeypatch.setattr(nm,"run_model",run)
+    monkeypatch.setattr(nm,"write_report",write)
+    out=tmp_path/"out"
+    monkeypatch.setattr(sys,"argv",["native_matrix","--no-config","--model","kev=test",
+        "--model","clef=test2","--quality-only","--datasets","40",
+        "--quality-batches","10,20,30","--case-workers","2","--out",str(out)])
+    with pytest.raises(nm.PersistenceError):
+        nm.main()
+    assert 1<=len(started)<=2 and set(started)=={"test"}
+    assert json.loads((out/"matrix.json").read_text(encoding="utf-8"))["cases"]==[]
