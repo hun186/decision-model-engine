@@ -25,6 +25,7 @@ from .stress_scale import fixture as scale_fixture, request_shards, run_sharded
 from .evidence_probe import source_passages
 from .benchmark_connection import benchmark_endpoint, gpu_command, LOOPBACK_HOSTS
 from .benchmark_config import DEFAULT_CONFIG, load_config, apply_config
+from . import native_resume
 
 FIXTURE=Path(__file__).resolve().parents[1]/"data"/"DME_PoC_and_Stress40"
 
@@ -239,7 +240,7 @@ def validate_fixture(data,gold):
 
 def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
               quality_mode="shadow_audit",quality_modes=None,monitor=DisabledGpuMonitor,inspect=inspect_endpoint,
-              save=lambda row:None,stop_event=None):
+              save=lambda row:None,stop_event=None,resume_identity=None):
     def stopping():
         return stop_event is not None and stop_event.is_set()
     if stopping():
@@ -252,6 +253,8 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
     if stopping():
         return
     identity=meta["digest"]
+    if resume_identity is not None and native_resume.identity(meta,backend.model)!=resume_identity:
+        raise ValueError("resumed model identity changed")
     # Explicit warmup, no gold. It is not part of measured cases.
     warm_start=time.perf_counter()
     backend.predict_typed(state,{next(iter(bank)):next(iter(bank.values()))})
@@ -476,6 +479,7 @@ def main():
     p.add_argument("--quality-mode",choices=("shadow_audit","shadow_shared","shadow_shared_grouped","off"),default="shadow_audit")
     p.add_argument("--compare-shared",action=argparse.BooleanOptionalAction,default=None,help="run original and shared-state audit separately")
     p.add_argument("--out",type=Path,required=True,help="new directory, never overwrite")
+    p.add_argument("--resume-from",type=Path,help="stopped compatible dual quality run; copy complete lanes to new output")
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
     config_path=None if a.no_config else a.config or (DEFAULT_CONFIG if DEFAULT_CONFIG.is_file() else None)
@@ -509,6 +513,8 @@ def main():
         p.error("specify both custom input/gold or --datasets, not both")
     if a.case_workers>1 and (not a.quality_only or a.gpu_monitor!="none"):
         p.error("parallel quality lanes require --quality-only and --gpu-monitor none; GPU attribution is unavailable behind a load balancer")
+    if a.resume_from is not None and (a.case_workers!=2 or not a.quality_only or a.plan_only):
+        p.error("--resume-from requires a real two-worker quality-only run")
     if a.compare_shared and a.quality_mode!="shadow_audit":
         p.error("--compare-shared requires the original audit mode")
     datasets=[]
@@ -575,15 +581,33 @@ def main():
         plan.update({k:v for k,v in datasets[0][0].items() if k in ("probe_question_count","probe_sha256","input_sha256","gold_sha256")})
     planned=len(models)*len(datasets)*(len(probes)*a.repeat+len(quality)*a.quality_repeat*len(modes))
     plan["planned_cases"]=planned
+    plan["resume_signature"]=native_resume.signature(plan,a.url,FIXTURE/"evaluate_stress.py")
     print(json.dumps(plan,ensure_ascii=False,indent=2),flush=True)
     if a.plan_only:
         return
+    reused,identities,source_hash={},{},None
+    if a.resume_from is not None:
+        try:
+            reused,identities,source_hash=native_resume.load_completed_lanes(a.resume_from,plan,plan["resume_signature"])
+            for (backend_name,model),expected in identities.items():
+                client=SystemOneBackend(a.url,provider=backend_name.removesuffix("-systemone"),model=model,
+                                        benchmark_trusted_lan_http=a.trusted_lan_http)
+                try:
+                    if native_resume.identity(inspect_endpoint(client),model)!=expected:
+                        raise ValueError("resumed model identity changed")
+                finally:
+                    client.close()
+        except (OSError,ValueError,KeyError,TypeError,httpx.HTTPError):
+            p.error("resume source is incompatible, damaged, or current model identity is unavailable; use a fresh run")
     a.out.mkdir(parents=True,exist_ok=False)
     for meta,_,_,input_raw,gold_raw in datasets:
         prefix=meta["dataset"]
         (a.out/f"{prefix}-input.json").write_bytes(input_raw)
         (a.out/f"{prefix}-gold.json").write_bytes(gold_raw)
-    report={**plan,"cases":[],"run_timing":{"elapsed_seconds":0.0,"validated_questions":0}}
+    report={**plan,"cases":[],"run_status":"running","run_timing":{"elapsed_seconds":0.0,"validated_questions":0}}
+    if source_hash is not None:
+        report["resume_source_matrix_sha256"]=source_hash
+        report["resume_reused_lanes"]=len(reused)
     run_started=time.perf_counter()
     save_lock=threading.Lock()
     stop_event=threading.Event()
@@ -601,15 +625,16 @@ def main():
                 stop_event.set()
                 raise PersistenceError("case checkpoint failed") from exc
     def save_locked(row):
-        detail={k:v for k,v in row.items() if k not in ("result","answers","call_metrics","metrics")}
-        detail["metrics"]={k:v for k,v in row.get("metrics",{}).items() if k!="decisions"}
+        detail=native_resume.summary_fields(row)
         filename=f"case-{len(report['cases'])+1:04d}.json"
         write_report(a.out/filename,row)
-        report["cases"].append({**detail,"detail_file":filename})
+        report["cases"].append({**detail,"detail_file":filename,
+                                "detail_sha256":native_resume.sha256((a.out/filename).read_bytes())})
         elapsed=time.perf_counter()-run_started
-        validated=sum(r.get("cost",{}).get("validated_questions",0) for r in report["cases"])
+        validated=sum(r.get("cost",{}).get("validated_questions",0) for r in report["cases"] if not r.get("resume_reused"))
         report["run_timing"]={"elapsed_seconds":elapsed,"validated_questions":validated,
-                              "validated_questions_per_wall_second":validated/max(elapsed,1e-9)}
+                              "validated_questions_per_wall_second":validated/max(elapsed,1e-9),
+                              "reused_cases":sum(bool(r.get("resume_reused")) for r in report["cases"])}
         write_report(a.out/"matrix.json",report)
         summary_csv(a.out/"summary.csv",report["cases"])
         finished=sum(r.get("suite")!="model_preflight" for r in report["cases"])
@@ -627,9 +652,10 @@ def main():
                 def save_dataset(row):
                     save({**row,"dataset":meta["dataset"],"requirement_count":meta["requirement_count"]})
                 try:
+                    extra={"resume_identity":identities[provider+"-systemone",model]} if (provider+"-systemone",model) in identities else {}
                     run_model(data,gold,b,batches=probes,quality_batches=lane_quality,repeat=a.repeat,
                               quality_repeat=a.quality_repeat,quality_modes=modes,monitor=monitor,save=save_dataset,
-                              stop_event=stop_event)
+                              stop_event=stop_event,**extra)
                 except PersistenceError:
                     raise
                 except Exception as exc:
@@ -646,16 +672,23 @@ def main():
             if b is not None:
                 b.close()
     try:
+        for rows in reused.values():
+            for row in rows:
+                save({**row,"resume_reused":True,"resume_origin_matrix_sha256":row.get("resume_origin_matrix_sha256",source_hash)})
         for provider,model in models:
             if a.case_workers==1:
                 run_lane(provider,model,datasets,quality)
             else:
                 # Separate clients and mutable comparison state per lane. No simultaneous
                 # different models. Each lane pairs original/shared at an unchanged batch.
-                stats=run_parallel_lanes(run_lane,provider,model,datasets,quality,a.case_workers,stop_event)
+                def remaining_lane(provider,model,dataset_list,lane_quality):
+                    if (provider+"-systemone",model,dataset_list[0][0]["dataset"],lane_quality[0]) not in reused:
+                        run_lane(provider,model,dataset_list,lane_quality)
+                stats=run_parallel_lanes(remaining_lane,provider,model,datasets,quality,a.case_workers,stop_event)
                 report["dispatch_observations"].append({"provider":provider,"model":model,**stats})
                 if stop_event.is_set():
                     raise PersistenceError("dispatch stopped before completion")
+        report["run_status"]="failed" if any(r["status"] not in ("completed","unsupported_batch") for r in report["cases"]) else "completed"
     except PersistenceError:
         report["run_status"]="persistence_failed"
         raise
