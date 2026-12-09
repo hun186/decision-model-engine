@@ -85,3 +85,26 @@ def test_initializer_never_overwrites(monkeypatch,tmp_path):
     with pytest.raises(SystemExit):
         bc.main()
     assert bc.DEFAULT_CONFIG.read_bytes()==original
+
+
+def test_persisted_workers_do_not_parallelize_probes(monkeypatch,tmp_path,capsys):
+    c=config()
+    c["case_workers"]=2
+    p=plan(monkeypatch,tmp_path,capsys,cfg=c)
+    assert p["case_workers"]==1
+
+
+def test_persisted_quality_workers_and_explicit_override(monkeypatch,tmp_path,capsys):
+    monkeypatch.chdir(tmp_path)
+    path=bc.DEFAULT_CONFIG
+    path.parent.mkdir(parents=True,exist_ok=True)
+    c=config()
+    c["case_workers"]=2
+    path.write_text(json.dumps(c),encoding="utf-8")
+    args=["native_matrix","--quality-only","--plan-only","--out","unused"]
+    monkeypatch.setattr(sys,"argv",args)
+    native_matrix.main()
+    assert json.loads(capsys.readouterr().out)["case_workers"]==2
+    monkeypatch.setattr(sys,"argv",args+["--case-workers","1"])
+    native_matrix.main()
+    assert json.loads(capsys.readouterr().out)["case_workers"]==1
