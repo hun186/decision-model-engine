@@ -429,6 +429,8 @@ def main():
         p.error(str(exc))
     if a.batches[0]!=1 or not 1<=a.repeat<=5 or not 1<=a.quality_repeat<=5 or (not a.model and not a.discover):
         p.error("first probe batch=1, repeats 1..5, specify --model or --discover")
+    if u.scheme=="http" and u.hostname not in LOOPBACK_HOSTS and a.input is not None:
+        p.error("trusted LAN HTTP accepts built-in synthetic datasets only; use verified HTTPS or an existing tunnel for custom fixtures")
     if (a.input is None)!=(a.gold is None) or (a.datasets and a.input is not None):
         p.error("specify both custom input/gold or --datasets, not both")
     if a.compare_shared and a.quality_mode!="shadow_audit":
