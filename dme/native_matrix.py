@@ -25,7 +25,7 @@ from .stress_scale import fixture as scale_fixture, request_shards, run_sharded
 from .evidence_probe import source_passages
 from .benchmark_connection import benchmark_endpoint, gpu_command, LOOPBACK_HOSTS
 from .benchmark_config import DEFAULT_CONFIG, load_config, apply_config
-from . import native_resume
+from . import native_resume, native_eta
 
 FIXTURE=Path(__file__).resolve().parents[1]/"data"/"DME_PoC_and_Stress40"
 
@@ -410,7 +410,7 @@ class PersistenceError(RuntimeError):
     """A case checkpoint failed; stop dispatch rather than treat it as inference failure."""
 
 
-def run_parallel_lanes(run_lane,provider,model,datasets,quality,workers,stop_event,*,skip_lane=None):
+def run_parallel_lanes(run_lane,provider,model,datasets,quality,workers,stop_event,*,skip_lane=None,on_tick=None):
     """Bound outstanding lanes; refill after a completed lane returns from persistence."""
     executor=ThreadPoolExecutor(max_workers=workers)
     pending=iter((dataset,batch) for dataset in datasets for batch in quality
@@ -438,9 +438,11 @@ def run_parallel_lanes(run_lane,provider,model,datasets,quality,workers,stop_eve
                 active.add(executor.submit(run_lane,provider,model,[dataset],[batch]))
                 claimed+=1
                 peak=max(peak,len(active))
+            if on_tick is not None:
+                on_tick()
             if not active:
                 break
-            wait(active,return_when=FIRST_COMPLETED)
+            wait(active,return_when=FIRST_COMPLETED,timeout=5.0 if on_tick is not None else None)
         return {"claimed_lanes":claimed,"acknowledged_lanes":acknowledged,
                 "peak_outstanding_lanes":peak}
     except BaseException:
@@ -481,6 +483,7 @@ def main():
     p.add_argument("--compare-shared",action=argparse.BooleanOptionalAction,default=None,help="run original and shared-state audit separately")
     p.add_argument("--out",type=Path,required=True,help="new directory, never overwrite")
     p.add_argument("--resume-from",type=Path,help="stopped compatible dual quality run; copy complete lanes to new output")
+    p.add_argument("--eta-history",type=Path,action="append",default=[],help="compatible stopped dual quality output directory; repeatable, read-only")
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
     config_path=None if a.no_config else a.config or (DEFAULT_CONFIG if DEFAULT_CONFIG.is_file() else None)
@@ -514,6 +517,8 @@ def main():
         p.error("specify both custom input/gold or --datasets, not both")
     if a.case_workers>1 and (not a.quality_only or a.gpu_monitor!="none"):
         p.error("parallel quality lanes require --quality-only and --gpu-monitor none; GPU attribution is unavailable behind a load balancer")
+    if a.eta_history and (a.case_workers!=2 or not a.quality_only):
+        p.error("--eta-history requires two-worker quality-only mode")
     if a.resume_from is not None and (a.case_workers!=2 or not a.quality_only or a.plan_only):
         p.error("--resume-from requires a real two-worker quality-only run")
     if a.compare_shared and a.quality_mode!="shadow_audit":
@@ -583,6 +588,12 @@ def main():
     planned=len(models)*len(datasets)*(len(probes)*a.repeat+len(quality)*a.quality_repeat*len(modes))
     plan["planned_cases"]=planned
     plan["resume_signature"]=native_resume.signature(plan,a.url,FIXTURE/"evaluate_stress.py")
+    eta_samples,history_count={},0
+    if a.eta_history:
+        try:
+            eta_samples,history_count=native_eta.load_history(a.eta_history,plan)
+        except (OSError,ValueError,KeyError,TypeError):
+            p.error("ETA history is incompatible or damaged; omit it or select a compatible stopped matrix")
     print(json.dumps(plan,ensure_ascii=False,indent=2),flush=True)
     if a.plan_only:
         return
@@ -614,6 +625,17 @@ def main():
     stop_event=threading.Event()
     persistence_failed=threading.Event()
     report["dispatch_observations"]=[]
+    eta_enabled=a.case_workers==2 and a.quality_only
+    eta_keys=native_eta.lane_keys(plan) if eta_enabled else []
+    eta_finished=set(reused)
+    eta_active={}
+    eta_last_print=[None]
+    if eta_enabled:
+        report["lane_timings"]=[]
+        report["eta_history_observations"]=history_count
+        report["eta_limitations"]=["advisory only; historical model digest and GPU equivalence not independently verified for ETA",
+            "same-model/dataset other-batch fallback may be inaccurate; unknown and overdue lanes suppress total ETA",
+            "lane wall time includes client creation, warmup, inference and checkpoint work; dispatch and model-transition overhead not separately estimated"]
     write_report(a.out/"matrix.json",report)
     def save(row):
         with save_lock:
@@ -672,10 +694,65 @@ def main():
         finally:
             if b is not None:
                 b.close()
+    def eta_tick(force=False):
+        if not eta_enabled:
+            return
+        now=time.perf_counter()
+        with save_lock:
+            estimate=native_eta.forecast(eta_keys,a.case_workers,eta_samples,eta_finished,eta_active,now)
+            report["eta"]=estimate
+            previous=eta_last_print[0]
+            if force or previous is None or now-previous>=15:
+                eta_last_print[0]=now
+                value=estimate["estimated_remaining_seconds"]
+                display=f"{value:.0f}s" if value is not None else "unknown"
+                print(f"[ETA] lanes {estimate['finished_lanes']}/{len(eta_keys)}; active={estimate['active_lanes']}; "
+                      f"exact={estimate['exact_history_lanes']} fallback={estimate['same_model_dataset_fallback_lanes']}; "
+                      f"unknown={estimate['unknown_lanes']} overdue={estimate['overdue_lanes']}; remaining={display}",flush=True)
+
+    def timed_lane(provider,model,dataset_list,lane_quality):
+        key=(provider+"-systemone",model,dataset_list[0][0]["dataset"],lane_quality[0])
+        started=time.perf_counter()
+        with save_lock:
+            eta_active[key]=started
+        try:
+            run_lane(provider,model,dataset_list,lane_quality)
+        except BaseException:
+            with save_lock:
+                eta_active.pop(key,None)
+            raise
+        elapsed=time.perf_counter()-started
+        with save_lock:
+            eta_active.pop(key,None)
+            if stop_event.is_set():
+                return
+            eta_finished.add(key)
+            rows=[row for row in report["cases"] if row.get("suite")=="stress" and
+                  native_resume.lane_key(row)==key and not row.get("resume_reused")]
+            required={(mode,rep) for mode in modes for rep in range(1,a.quality_repeat+1)}
+            if (len(rows)==len(required) and {native_resume.case_key(row) for row in rows}==required
+                    and all(row["status"]=="completed" for row in rows) and native_eta.positive_seconds(elapsed)):
+                try:
+                    observed={native_resume.identity(row[boundary],model) for row in rows
+                              for boundary in ("model_metadata","metadata_before","metadata_after")}
+                except (ValueError,KeyError,TypeError):
+                    observed=set()
+                if len(observed)==1:
+                    report["lane_timings"].append({"lane":list(key),"wall_seconds":elapsed})
+                    eta_samples.setdefault(key,[]).append(elapsed)
+            if not persistence_failed.is_set():
+                try:
+                    write_report(a.out/"matrix.json",report)
+                except Exception as exc:
+                    persistence_failed.set()
+                    stop_event.set()
+                    raise PersistenceError("lane observation checkpoint failed") from exc
+
     try:
         for rows in reused.values():
             for row in rows:
                 save({**row,"resume_reused":True,"resume_origin_matrix_sha256":row.get("resume_origin_matrix_sha256",source_hash)})
+        eta_tick(force=True)
         for provider,model in models:
             if a.case_workers==1:
                 run_lane(provider,model,datasets,quality)
@@ -684,16 +761,22 @@ def main():
                 # different models. Each lane pairs original/shared at an unchanged batch.
                 extra_dispatch={"skip_lane":lambda dataset,batch:
                     (provider+"-systemone",model,dataset[0]["dataset"],batch) in reused} if reused else {}
-                stats=run_parallel_lanes(run_lane,provider,model,datasets,quality,a.case_workers,stop_event,**extra_dispatch)
+                stats=run_parallel_lanes(timed_lane,provider,model,datasets,quality,a.case_workers,stop_event,
+                                         on_tick=eta_tick,**extra_dispatch)
                 report["dispatch_observations"].append({"provider":provider,"model":model,**stats})
                 if stop_event.is_set():
                     raise PersistenceError("dispatch stopped before completion")
+        eta_tick(force=True)
         report["run_status"]="failed" if any(r["status"] not in ("completed","unsupported_batch") for r in report["cases"]) else "completed"
     except PersistenceError:
         report["run_status"]="persistence_failed"
+        if eta_enabled:
+            report["eta"]={**report.get("eta",{}),"status":"persistence_failed","estimated_remaining_seconds":None}
         raise
     except KeyboardInterrupt:
         report["run_status"]="interrupted"
+        if eta_enabled:
+            report["eta"]={**report.get("eta",{}),"status":"interrupted","estimated_remaining_seconds":None}
         raise
     finally:
         report["run_timing"]["elapsed_seconds"]=time.perf_counter()-run_started

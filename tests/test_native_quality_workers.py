@@ -114,7 +114,7 @@ def test_interrupt_persists_partial_matrix_and_does_not_start_next_model(monkeyp
         save({"suite":"stress","requested_model":backend.model,"backend":backend.name,
               "quality_mode":quality_modes[0],"batch":quality_batches[0],"repeat":1,
               "status":"completed","elapsed_seconds":1.0,"cost":{"validated_questions":10}})
-    def interrupt(lane,provider,model,datasets,quality,workers,stop_event):
+    def interrupt(lane,provider,model,datasets,quality,workers,stop_event,**kwargs):
         lane(provider,model,datasets[:1],quality[:1])
         stop_event.set()
         lane(provider,model,datasets[:1],quality[1:])

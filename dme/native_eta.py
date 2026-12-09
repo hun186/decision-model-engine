@@ -1,0 +1,94 @@
+"""Advisory wall-clock ETA for sequential model groups and bounded quality lanes."""
+from __future__ import annotations
+import json
+import math
+import statistics
+from pathlib import Path
+from . import native_resume
+
+
+def positive_seconds(value):
+    return type(value) in (int,float) and math.isfinite(value) and value>0
+
+
+def lane_keys(plan):
+    return [(m["provider"]+"-systemone",m["model"],d["dataset"],b)
+            for m in plan["models"] for d in plan["datasets"] for b in plan["quality_batches"]]
+
+
+def load_history(sources,plan):
+    samples={}
+    seen=set()
+    accepted=0
+    for source in sources:
+        source=Path(source)
+        raw=(source/"matrix.json").read_bytes()
+        source_hash=native_resume.sha256(raw)
+        if source_hash in seen:
+            continue
+        seen.add(source_hash)
+        lanes,_,verified_hash=native_resume.load_completed_lanes(source,plan,plan["resume_signature"])
+        if verified_hash!=source_hash:
+            raise ValueError("history changed during read")
+        report=json.loads(raw)
+        observed=set()
+        for entry in report.get("lane_timings",[]):
+            key=tuple(entry["lane"])
+            seconds=entry["wall_seconds"]
+            if key in observed or key not in lanes or not positive_seconds(seconds):
+                raise ValueError("invalid historical lane observation")
+            observed.add(key)
+            if any(row.get("resume_reused") for row in lanes[key]):
+                raise ValueError("historical timing references reused work")
+            samples.setdefault(key,[]).append(seconds)
+            accepted+=1
+    return samples,accepted
+
+
+def forecast(keys,workers,samples,finished,active,now):
+    remaining=[k for k in keys if k not in finished]
+    group_order=list(dict.fromkeys(k[:2] for k in remaining))
+    predicted={}
+    missing=[]
+    overdue=[]
+    exact=fallback=0
+    for key in remaining:
+        values=[v for v in samples.get(key,[]) if positive_seconds(v)]
+        if values:
+            exact+=1
+        else:
+            values=[v for k,vs in samples.items() if k[:3]==key[:3] for v in vs if positive_seconds(v)]
+            if values:
+                fallback+=1
+        if not values:
+            missing.append(key)
+            continue
+        elapsed=max(0,now-active[key]) if key in active else 0
+        median=statistics.median(values)
+        if elapsed>=median:
+            overdue.append(key)
+            continue
+        predicted[key]=median-elapsed
+    result={"status":"estimated","remaining_lanes":len(remaining),"finished_lanes":len(keys)-len(remaining),
+            "active_lanes":len(active),"exact_history_lanes":exact,"same_model_dataset_fallback_lanes":fallback,
+            "unknown_lanes":len(missing),"overdue_lanes":len(overdue),"estimated_remaining_seconds":None}
+    if not remaining:
+        result.update(status="finished",estimated_remaining_seconds=0.0)
+        return result
+    if missing or overdue:
+        result["status"]="insufficient_or_overdue_history"
+        return result
+    total=0.0
+    for group in group_order:
+        group_keys=[k for k in remaining if k[:2]==group]
+        running=[predicted[k] for k in group_keys if k in active]
+        if len(running)>workers:
+            raise ValueError("active lanes exceed configured worker count")
+        slots=running+[0.0]*(workers-len(running))
+        for key in group_keys:
+            if key not in active:
+                i=min(range(workers),key=slots.__getitem__)
+                slots[i]+=predicted[key]
+        total+=max(slots)
+    result["estimated_remaining_seconds"]=total
+    return result
