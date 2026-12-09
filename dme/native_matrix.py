@@ -410,10 +410,11 @@ class PersistenceError(RuntimeError):
     """A case checkpoint failed; stop dispatch rather than treat it as inference failure."""
 
 
-def run_parallel_lanes(run_lane,provider,model,datasets,quality,workers,stop_event):
+def run_parallel_lanes(run_lane,provider,model,datasets,quality,workers,stop_event,*,skip_lane=None):
     """Bound outstanding lanes; refill after a completed lane returns from persistence."""
     executor=ThreadPoolExecutor(max_workers=workers)
-    pending=iter((dataset,batch) for dataset in datasets for batch in quality)
+    pending=iter((dataset,batch) for dataset in datasets for batch in quality
+                 if skip_lane is None or not skip_lane(dataset,batch))
     active=set()
     exhausted=False
     claimed=acknowledged=peak=0
@@ -681,10 +682,9 @@ def main():
             else:
                 # Separate clients and mutable comparison state per lane. No simultaneous
                 # different models. Each lane pairs original/shared at an unchanged batch.
-                def remaining_lane(provider,model,dataset_list,lane_quality):
-                    if (provider+"-systemone",model,dataset_list[0][0]["dataset"],lane_quality[0]) not in reused:
-                        run_lane(provider,model,dataset_list,lane_quality)
-                stats=run_parallel_lanes(remaining_lane,provider,model,datasets,quality,a.case_workers,stop_event)
+                extra_dispatch={"skip_lane":lambda dataset,batch:
+                    (provider+"-systemone",model,dataset[0]["dataset"],batch) in reused} if reused else {}
+                stats=run_parallel_lanes(run_lane,provider,model,datasets,quality,a.case_workers,stop_event,**extra_dispatch)
                 report["dispatch_observations"].append({"provider":provider,"model":model,**stats})
                 if stop_event.is_set():
                     raise PersistenceError("dispatch stopped before completion")
