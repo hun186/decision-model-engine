@@ -20,3 +20,15 @@ The matrix loads the private file by default if present relative to the current 
 GPU monitor defaults to none, and can be set to ssh with an operator-managed gpu_ssh_target. Ollama model metadata remains observable without SSH. Missing GPU headroom stays unknown. The file only controls the synthetic benchmark; the existing DME service configuration and its remote HTTPS rule are unchanged. No real-data traffic over the benchmark LAN exception. No automatic adaptive Batch policy is enabled.
 
 Keep discovery off and list explicit enabled model tags when reproducibility matters; enable discovery to include newly downloaded models. Installed names do not establish native System One compatibility, which is checked by a real warmup. Candidate models that are not installed should remain disabled. Clef adapter remains capped at 64 questions and Kev at 100.
+
+
+## Two-replica quality benchmark
+
+For an existing authorized Ollama load balancer, initialize once using its actual endpoint and `--case-workers 2`. Alternatively edit endpoint and case_workers in the existing private JSON. Example (replace the IP):
+
+```bat
+python -m dme.benchmark_config --endpoint 192.168.1.20:18080 --trusted-lan-http --discover --case-workers 2
+python -m dme.native_matrix --datasets 40 --quality-only --quality-batches 10,20 --compare-shared --out benchmark/dual-stress40
+```
+
+Persistent case_workers defaults to 1; it is used only for quality-only runs. Probe runs remain sequential unless an invalid explicit parallel option is supplied (rejected). CLI --case-workers 1 overrides the configuration. Parallel quality runs require gpu_monitor none. See h100-staged-parallel-quality.md for replica checks and interpretation. The output directory must not exist. This version does not implement resume or automatic finalist selection.
