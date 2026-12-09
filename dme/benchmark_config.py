@@ -46,6 +46,7 @@ class BenchmarkConfig(StrictModel):
     repeat: StrictInt=Field(default=3,ge=1,le=5)
     quality_repeat: StrictInt=Field(default=1,ge=1,le=5)
     compare_shared: bool=False
+    case_workers: Literal[1,2]=1
 
     @model_validator(mode="after")
     def check(self):
@@ -117,6 +118,8 @@ def apply_config(args,config):
     for name in ("gpu_interval","batches","quality_batches","repeat","quality_repeat","compare_shared"):
         if getattr(args,name) is None:
             setattr(args,name,getattr(config,name))
+    if args.case_workers is None:
+        args.case_workers=config.case_workers if args.quality_only else 1
     if args.datasets is None and args.input is None:
         args.datasets=",".join(map(str,config.datasets))
     return args
@@ -128,11 +131,12 @@ def main():
     p.add_argument("--trusted-lan-http",action="store_true")
     p.add_argument("--model",type=parse_model,action="append",default=[])
     p.add_argument("--discover",action="store_true")
+    p.add_argument("--case-workers",type=int,choices=(1,2),default=1)
     p.add_argument("--out",type=Path,default=DEFAULT_CONFIG)
     a=p.parse_args()
     try:
         cfg=BenchmarkConfig(endpoint=a.endpoint,trusted_lan_http=a.trusted_lan_http,
-            models=[BenchmarkModel(provider=v,model=m) for v,m in a.model],discover=a.discover)
+            models=[BenchmarkModel(provider=v,model=m) for v,m in a.model],discover=a.discover,case_workers=a.case_workers)
     except ValueError:
         p.error("invalid benchmark configuration; specify a valid endpoint and models or --discover")
     a.out.parent.mkdir(parents=True,exist_ok=True)
