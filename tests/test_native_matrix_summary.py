@@ -14,7 +14,9 @@ def matrix():
             "model_metadata":meta.copy(),"metadata_before":meta.copy(),"metadata_after":meta.copy(),
             "elapsed_seconds":100/qps,"cost":{"validated_questions_per_second":qps,"max_actual_batch":1},
             "quality_parity":{"decision_agreement":1,"max_abs_score_delta":0},
-            "gpu":{"status":"observed","sample_errors":0,"gpus":{"GPU-a":{"min_sampled_free_mib":2000+rep},
+            "gpu":{"status":"observed","sample_errors":0,
+                "scope":"inference_host_operator_asserted_all_visible_gpus_not_process_specific",
+                "monitor_mode":"ssh","host_association":"operator_asserted_not_verified","gpus":{"GPU-a":{"min_sampled_free_mib":2000+rep},
                 "GPU-b":{"min_sampled_free_mib":4000}}}})
     return {"models":[{"provider":"kev","model":"kev:test","configured_batch_cap":100}],
         "datasets":[{"dataset":"Stress40","requirement_count":40,"input_sha256":"b"*64,"gold_sha256":"c"*64}],
@@ -70,3 +72,12 @@ def test_unsupported_not_ranked_as_failure_and_blocked_preflight_visible():
     r=summarize(m)
     assert r["groups"][1]["status"]=="unsupported_batch"
     assert r["preflight_blockers"][0]["status"]=="blocked"
+
+
+def test_legacy_or_disabled_gpu_is_unknown_not_zero():
+    m=matrix()
+    m["cases"][0]["gpu"].pop("host_association")
+    m["cases"][1]["gpu"]["status"]="disabled"
+    g=summarize(m)["groups"][0]
+    assert g["status"]=="completed"
+    assert g["metrics"]["sampled_min_free_mib"]["observations"]==1
