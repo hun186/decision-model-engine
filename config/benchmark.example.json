@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "endpoint": "http://127.0.0.1:11434",
+  "trusted_lan_http": false,
+  "models": [
+    {
+      "provider": "kev",
+      "model": "kev:9b-bf16",
+      "enabled": true
+    },
+    {
+      "provider": "kev",
+      "model": "kev:9b-q8_0",
+      "enabled": true
+    },
+    {
+      "provider": "clef",
+      "model": "clef-flash:9b-q8_0",
+      "enabled": true
+    }
+  ],
+  "discover": false,
+  "gpu_monitor": "none",
+  "gpu_ssh_target": null,
+  "gpu_interval": 2,
+  "datasets": [
+    40
+  ],
+  "batches": [
+    1,
+    5,
+    10,
+    20,
+    40,
+    64,
+    80,
+    100
+  ],
+  "quality_batches": [
+    20,
+    40,
+    64,
+    80,
+    100
+  ],
+  "repeat": 3,
+  "quality_repeat": 1,
+  "compare_shared": false,
+  "case_workers": 1
+}

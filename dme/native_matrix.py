@@ -11,6 +11,7 @@ import subprocess
 import threading
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -23,6 +24,7 @@ from .ollama_capabilities import inspect_endpoint
 from .stress_scale import fixture as scale_fixture, request_shards, run_sharded
 from .evidence_probe import source_passages
 from .benchmark_connection import benchmark_endpoint, gpu_command, LOOPBACK_HOSTS
+from .benchmark_config import DEFAULT_CONFIG, load_config, apply_config
 
 FIXTURE=Path(__file__).resolve().parents[1]/"data"/"DME_PoC_and_Stress40"
 
@@ -237,15 +239,25 @@ def validate_fixture(data,gold):
 
 def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
               quality_mode="shadow_audit",quality_modes=None,monitor=DisabledGpuMonitor,inspect=inspect_endpoint,
-              save=lambda row:None):
+              save=lambda row:None,stop_event=None):
+    def stopping():
+        return stop_event is not None and stop_event.is_set()
+    if stopping():
+        return
     req=validate_fixture(data,gold)
     state,bank=fixed_probe(req)
+    if stopping():
+        return
     meta=inspect(backend)
+    if stopping():
+        return
     identity=meta["digest"]
     # Explicit warmup, no gold. It is not part of measured cases.
     warm_start=time.perf_counter()
     backend.predict_typed(state,{next(iter(bank)):next(iter(bank.values()))})
     warm_elapsed=time.perf_counter()-warm_start
+    if stopping():
+        return
     loaded=inspect(backend)
     if loaded["digest"]!=identity:
         raise ValueError("model identity changed during warmup")
@@ -261,6 +273,8 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
             # Keep first run batch 1 for parity; reverse subsequent order to expose drift.
             order=list(values) if rep%2 else list(reversed(values))
             for batch in order:
+                if stopping():
+                    return
                 row={"suite":suite,"requested_model":backend.model,"backend":backend.name,
                      "batch":batch,"repeat":rep,"model_metadata":loaded,"warmup_seconds":warm_elapsed,
                      "quality_mode":mode,
@@ -389,33 +403,68 @@ def summary_csv(path,rows):
                 "sampled_min_free_mib":min((v["min_sampled_free_mib"] for v in g.values()),default=None)})
 
 
+def run_parallel_lanes(run_lane,provider,model,datasets,quality,workers,stop_event):
+    """Cancel pending lanes before waiting for active cases to finish."""
+    executor=ThreadPoolExecutor(max_workers=workers)
+    futures=[]
+    try:
+        for dataset in datasets:
+            for batch in quality:
+                futures.append(executor.submit(run_lane,provider,model,[dataset],[batch]))
+        for future in futures:
+            future.result()
+    except BaseException:
+        stop_event.set()
+        for future in futures:
+            future.cancel()
+        raise
+    finally:
+        executor.shutdown(wait=True,cancel_futures=stop_event.is_set())
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--model",type=parse_model,action="append",default=[])
-    p.add_argument("--discover",action="store_true",help="select installed tags starting with kev or clef")
-    p.add_argument("--url","--endpoint",dest="url",default="http://127.0.0.1:11434",
+    settings=p.add_mutually_exclusive_group()
+    settings.add_argument("--config",type=Path,help="local benchmark JSON; default config/private/benchmark.json if present")
+    settings.add_argument("--no-config",action="store_true",help="ignore local benchmark configuration")
+    p.add_argument("--model",type=parse_model,action="append",default=None)
+    p.add_argument("--discover",action="store_true",default=None,help="select installed tags starting with kev or clef")
+    p.add_argument("--url","--endpoint",dest="url",default=None,
                    help="Ollama URL or IPv4[:port], default port 11434")
-    p.add_argument("--trusted-lan-http",action="store_true",
+    p.add_argument("--trusted-lan-http",action=argparse.BooleanOptionalAction,default=None,
                    help="explicitly permit unencrypted private IPv4 synthetic benchmark traffic")
-    p.add_argument("--gpu-monitor",choices=("none","local","ssh"),default="none",
+    p.add_argument("--gpu-monitor",choices=("none","local","ssh"),default=None,
                    help="none by default; local only on inference host; ssh uses a configured key/alias")
     p.add_argument("--gpu-ssh-target",help="SSH config alias or user@host for the inference host")
-    p.add_argument("--gpu-interval",type=float,default=2.0,help="sample delay in seconds (1..60)")
+    p.add_argument("--gpu-interval",type=float,default=None,help="sample delay in seconds (1..60)")
     p.add_argument("--input",type=Path)
     p.add_argument("--gold",type=Path)
     p.add_argument("--datasets",help="comma-separated subset of 40,100,200; default 40")
-    p.add_argument("--batches",type=batches_arg,default=[1,5,10,20,40,64,80,100])
-    p.add_argument("--quality-batches",type=batches_arg,default=[20,40,64,80,100])
-    p.add_argument("--repeat",type=int,default=3)
-    p.add_argument("--quality-repeat",type=int,default=1)
+    p.add_argument("--batches",type=batches_arg)
+    p.add_argument("--quality-batches",type=batches_arg)
+    p.add_argument("--repeat",type=int)
+    p.add_argument("--quality-repeat",type=int)
+    p.add_argument("--case-workers",type=int,choices=(1,2),help="quality-only: parallel independent dataset/batch lanes for the same model; opt-in")
     suites=p.add_mutually_exclusive_group()
     suites.add_argument("--probe-only",action="store_true")
     suites.add_argument("--quality-only",action="store_true")
     p.add_argument("--quality-mode",choices=("shadow_audit","shadow_shared","shadow_shared_grouped","off"),default="shadow_audit")
-    p.add_argument("--compare-shared",action="store_true",help="run original and shared-state audit separately")
+    p.add_argument("--compare-shared",action=argparse.BooleanOptionalAction,default=None,help="run original and shared-state audit separately")
     p.add_argument("--out",type=Path,required=True,help="new directory, never overwrite")
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
+    config_path=None if a.no_config else a.config or (DEFAULT_CONFIG if DEFAULT_CONFIG.is_file() else None)
+    try:
+        config=load_config(config_path) if config_path is not None else None
+        a=apply_config(a,config)
+    except (OSError,ValueError):
+        p.error("invalid or unreadable benchmark configuration; check config/private/benchmark.json or --config")
+    defaults={"url":"http://127.0.0.1:11434","trusted_lan_http":False,"model":[],"discover":False,
+              "gpu_monitor":"none","gpu_interval":2.0,"batches":[1,5,10,20,40,64,80,100],
+              "quality_batches":[20,40,64,80,100],"repeat":3,"quality_repeat":1,"compare_shared":False,"case_workers":1}
+    for name,value in defaults.items():
+        if getattr(a,name) is None:
+            setattr(a,name,value)
     from urllib.parse import urlsplit
     try:
         a.url=benchmark_endpoint(a.url,trusted_lan_http=a.trusted_lan_http)
@@ -433,6 +482,8 @@ def main():
         p.error("trusted LAN HTTP accepts built-in synthetic datasets only; use verified HTTPS or an existing tunnel for custom fixtures")
     if (a.input is None)!=(a.gold is None) or (a.datasets and a.input is not None):
         p.error("specify both custom input/gold or --datasets, not both")
+    if a.case_workers>1 and (not a.quality_only or a.gpu_monitor!="none"):
+        p.error("parallel quality lanes require --quality-only and --gpu-monitor none; GPU attribution is unavailable behind a load balancer")
     if a.compare_shared and a.quality_mode!="shadow_audit":
         p.error("--compare-shared requires the original audit mode")
     datasets=[]
@@ -477,6 +528,9 @@ def main():
           "probe_batches":probes,"quality_batches":quality,"probe_repeat":a.repeat,
           "quality_repeat":a.quality_repeat,"quality_mode":a.quality_mode,"quality_modes":modes,
           "datasets":[meta for meta,_,_,_,_ in datasets],
+          "configuration_source":"local_file" if config_path is not None else "cli_defaults",
+          "case_workers":a.case_workers,
+          "quality_reference_scope":"same_dataset_and_batch_lane" if a.case_workers>1 else "same_model_dataset",
           "endpoint_transport":"trusted_lan_http" if u.scheme=="http" and u.hostname not in LOOPBACK_HOSTS else
                                "verified_https" if u.scheme=="https" else "loopback_http",
           "gpu_monitor":{"mode":a.gpu_monitor,"interval_seconds":a.gpu_interval if a.gpu_monitor!="none" else None,
@@ -489,9 +543,13 @@ def main():
                          "warmup excluded; cache residency and other workloads not controlled",
                          "unsupported configured sizes skipped; no automatic batch increase, pull or retry",
                          "Stress100/200 are authored-template synthetic fixtures, not held-out natural articles",
-                         "Stress200 splits into two 100-requirement requests; no cross-shard shared dispatch"]}
+                         "Stress200 splits into two 100-requirement requests; no cross-shard shared dispatch",
+                         "parallel quality lanes run one model at a time, preserve original/shared pairing within each lane; per-case throughput is under contention, not isolated GPU speed",
+                         "load balancer replica placement and identical installation are operator responsibilities; metadata is not replica attestation"]}
     if len(datasets)==1:
         plan.update({k:v for k,v in datasets[0][0].items() if k in ("probe_question_count","probe_sha256","input_sha256","gold_sha256")})
+    planned=len(models)*len(datasets)*(len(probes)*a.repeat+len(quality)*a.quality_repeat*len(modes))
+    plan["planned_cases"]=planned
     print(json.dumps(plan,ensure_ascii=False,indent=2),flush=True)
     if a.plan_only:
         return
@@ -500,34 +558,71 @@ def main():
         prefix=meta["dataset"]
         (a.out/f"{prefix}-input.json").write_bytes(input_raw)
         (a.out/f"{prefix}-gold.json").write_bytes(gold_raw)
-    report={**plan,"cases":[]}
+    report={**plan,"cases":[],"run_timing":{"elapsed_seconds":0.0,"validated_questions":0}}
+    run_started=time.perf_counter()
+    save_lock=threading.Lock()
     write_report(a.out/"matrix.json",report)
     def save(row):
+        with save_lock:
+            save_locked(row)
+    def save_locked(row):
         detail={k:v for k,v in row.items() if k not in ("result","answers","call_metrics","metrics")}
         detail["metrics"]={k:v for k,v in row.get("metrics",{}).items() if k!="decisions"}
         filename=f"case-{len(report['cases'])+1:04d}.json"
         write_report(a.out/filename,row)
         report["cases"].append({**detail,"detail_file":filename})
+        elapsed=time.perf_counter()-run_started
+        validated=sum(r.get("cost",{}).get("validated_questions",0) for r in report["cases"])
+        report["run_timing"]={"elapsed_seconds":elapsed,"validated_questions":validated,
+                              "validated_questions_per_wall_second":validated/max(elapsed,1e-9)}
         write_report(a.out/"matrix.json",report)
         summary_csv(a.out/"summary.csv",report["cases"])
-        print(row.get("requested_model"),row.get("suite"),row.get("batch"),row["status"],flush=True)
-    for provider,model in models:
-        b=SystemOneBackend(a.url,provider=provider,model=model,benchmark_trusted_lan_http=a.trusted_lan_http)
+        finished=sum(r.get("suite")!="model_preflight" for r in report["cases"])
+        print(f"[{finished}/{planned}]",row.get("requested_model"),row.get("dataset"),row.get("quality_mode"),
+              row.get("suite"),row.get("batch"),row["status"],f"{row.get('elapsed_seconds',0):.1f}s",flush=True)
+    stop_event=threading.Event()
+    def run_lane(provider,model,dataset_list,lane_quality):
+        b=None
         try:
-            for meta,data,gold,_,_ in datasets:
+            if stop_event.is_set():
+                return
+            b=SystemOneBackend(a.url,provider=provider,model=model,benchmark_trusted_lan_http=a.trusted_lan_http)
+            for meta,data,gold,_,_ in dataset_list:
+                if stop_event.is_set():
+                    return
                 def save_dataset(row):
                     save({**row,"dataset":meta["dataset"],"requirement_count":meta["requirement_count"]})
                 try:
-                    run_model(data,gold,b,batches=probes,quality_batches=quality,repeat=a.repeat,
-                              quality_repeat=a.quality_repeat,quality_modes=modes,monitor=monitor,save=save_dataset)
+                    run_model(data,gold,b,batches=probes,quality_batches=lane_quality,repeat=a.repeat,
+                              quality_repeat=a.quality_repeat,quality_modes=modes,monitor=monitor,save=save_dataset,
+                              stop_event=stop_event)
                 except Exception as exc:
                     save_dataset({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
-                                  "error_type":type(exc).__name__,"http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
+                                  "lane_quality_batches":lane_quality,"error_type":type(exc).__name__,
+                                  "http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
         except Exception as exc:
-            save({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
-                  "error_type":type(exc).__name__,"http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
+            save({"requested_model":model,"backend":provider+"-systemone","suite":"model_preflight","status":"blocked",
+                  "lane_quality_batches":lane_quality,"error_type":type(exc).__name__,
+                  "http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
         finally:
-            b.close()
+            if b is not None:
+                b.close()
+    try:
+        for provider,model in models:
+            if a.case_workers==1:
+                run_lane(provider,model,datasets,quality)
+            else:
+                # Separate clients and mutable comparison state per lane. No simultaneous
+                # different models. Each lane pairs original/shared at an unchanged batch.
+                run_parallel_lanes(run_lane,provider,model,datasets,quality,a.case_workers,stop_event)
+    except KeyboardInterrupt:
+        report["run_status"]="interrupted"
+        raise
+    finally:
+        report["run_timing"]["elapsed_seconds"]=time.perf_counter()-run_started
+        report["run_timing"]["validated_questions_per_wall_second"]=(
+            report["run_timing"]["validated_questions"]/max(report["run_timing"]["elapsed_seconds"],1e-9))
+        write_report(a.out/"matrix.json",report)
     if any(r["status"] not in ("completed","unsupported_batch") for r in report["cases"]):
         raise SystemExit(2)
 
