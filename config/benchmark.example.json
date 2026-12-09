@@ -45,5 +45,6 @@
   ],
   "repeat": 3,
   "quality_repeat": 1,
-  "compare_shared": false
+  "compare_shared": false,
+  "case_workers": 1
 }
