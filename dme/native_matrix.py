@@ -11,6 +11,7 @@ import subprocess
 import threading
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -412,6 +413,7 @@ def main():
     p.add_argument("--quality-batches",type=batches_arg)
     p.add_argument("--repeat",type=int)
     p.add_argument("--quality-repeat",type=int)
+    p.add_argument("--case-workers",type=int,choices=(1,2),help="quality-only: parallel independent dataset/batch lanes for the same model; opt-in")
     suites=p.add_mutually_exclusive_group()
     suites.add_argument("--probe-only",action="store_true")
     suites.add_argument("--quality-only",action="store_true")
@@ -428,7 +430,7 @@ def main():
         p.error("invalid or unreadable benchmark configuration; check config/private/benchmark.json or --config")
     defaults={"url":"http://127.0.0.1:11434","trusted_lan_http":False,"model":[],"discover":False,
               "gpu_monitor":"none","gpu_interval":2.0,"batches":[1,5,10,20,40,64,80,100],
-              "quality_batches":[20,40,64,80,100],"repeat":3,"quality_repeat":1,"compare_shared":False}
+              "quality_batches":[20,40,64,80,100],"repeat":3,"quality_repeat":1,"compare_shared":False,"case_workers":1}
     for name,value in defaults.items():
         if getattr(a,name) is None:
             setattr(a,name,value)
@@ -449,6 +451,8 @@ def main():
         p.error("trusted LAN HTTP accepts built-in synthetic datasets only; use verified HTTPS or an existing tunnel for custom fixtures")
     if (a.input is None)!=(a.gold is None) or (a.datasets and a.input is not None):
         p.error("specify both custom input/gold or --datasets, not both")
+    if a.case_workers>1 and (not a.quality_only or a.gpu_monitor!="none"):
+        p.error("parallel quality lanes require --quality-only and --gpu-monitor none; GPU attribution is unavailable behind a load balancer")
     if a.compare_shared and a.quality_mode!="shadow_audit":
         p.error("--compare-shared requires the original audit mode")
     datasets=[]
@@ -494,6 +498,8 @@ def main():
           "quality_repeat":a.quality_repeat,"quality_mode":a.quality_mode,"quality_modes":modes,
           "datasets":[meta for meta,_,_,_,_ in datasets],
           "configuration_source":"local_file" if config_path is not None else "cli_defaults",
+          "case_workers":a.case_workers,
+          "quality_reference_scope":"same_dataset_and_batch_lane" if a.case_workers>1 else "same_model_dataset",
           "endpoint_transport":"trusted_lan_http" if u.scheme=="http" and u.hostname not in LOOPBACK_HOSTS else
                                "verified_https" if u.scheme=="https" else "loopback_http",
           "gpu_monitor":{"mode":a.gpu_monitor,"interval_seconds":a.gpu_interval if a.gpu_monitor!="none" else None,
@@ -506,9 +512,13 @@ def main():
                          "warmup excluded; cache residency and other workloads not controlled",
                          "unsupported configured sizes skipped; no automatic batch increase, pull or retry",
                          "Stress100/200 are authored-template synthetic fixtures, not held-out natural articles",
-                         "Stress200 splits into two 100-requirement requests; no cross-shard shared dispatch"]}
+                         "Stress200 splits into two 100-requirement requests; no cross-shard shared dispatch",
+                         "parallel quality lanes run one model at a time, preserve original/shared pairing within each lane; per-case throughput is under contention, not isolated GPU speed",
+                         "load balancer replica placement and identical installation are operator responsibilities; metadata is not replica attestation"]}
     if len(datasets)==1:
         plan.update({k:v for k,v in datasets[0][0].items() if k in ("probe_question_count","probe_sha256","input_sha256","gold_sha256")})
+    planned=len(models)*len(datasets)*(len(probes)*a.repeat+len(quality)*a.quality_repeat*len(modes))
+    plan["planned_cases"]=planned
     print(json.dumps(plan,ensure_ascii=False,indent=2),flush=True)
     if a.plan_only:
         return
@@ -517,34 +527,64 @@ def main():
         prefix=meta["dataset"]
         (a.out/f"{prefix}-input.json").write_bytes(input_raw)
         (a.out/f"{prefix}-gold.json").write_bytes(gold_raw)
-    report={**plan,"cases":[]}
+    report={**plan,"cases":[],"run_timing":{"elapsed_seconds":0.0,"validated_questions":0}}
+    run_started=time.perf_counter()
+    save_lock=threading.Lock()
     write_report(a.out/"matrix.json",report)
     def save(row):
+        with save_lock:
+            save_locked(row)
+    def save_locked(row):
         detail={k:v for k,v in row.items() if k not in ("result","answers","call_metrics","metrics")}
         detail["metrics"]={k:v for k,v in row.get("metrics",{}).items() if k!="decisions"}
         filename=f"case-{len(report['cases'])+1:04d}.json"
         write_report(a.out/filename,row)
         report["cases"].append({**detail,"detail_file":filename})
+        elapsed=time.perf_counter()-run_started
+        validated=sum(r.get("cost",{}).get("validated_questions",0) for r in report["cases"])
+        report["run_timing"]={"elapsed_seconds":elapsed,"validated_questions":validated,
+                              "validated_questions_per_wall_second":validated/max(elapsed,1e-9)}
         write_report(a.out/"matrix.json",report)
         summary_csv(a.out/"summary.csv",report["cases"])
-        print(row.get("requested_model"),row.get("suite"),row.get("batch"),row["status"],flush=True)
-    for provider,model in models:
-        b=SystemOneBackend(a.url,provider=provider,model=model,benchmark_trusted_lan_http=a.trusted_lan_http)
+        finished=sum(r.get("suite")!="model_preflight" for r in report["cases"])
+        print(f"[{finished}/{planned}]",row.get("requested_model"),row.get("dataset"),row.get("quality_mode"),
+              row.get("suite"),row.get("batch"),row["status"],f"{row.get('elapsed_seconds',0):.1f}s",flush=True)
+    def run_lane(provider,model,dataset_list,lane_quality):
+        b=None
         try:
-            for meta,data,gold,_,_ in datasets:
+            b=SystemOneBackend(a.url,provider=provider,model=model,benchmark_trusted_lan_http=a.trusted_lan_http)
+            for meta,data,gold,_,_ in dataset_list:
                 def save_dataset(row):
                     save({**row,"dataset":meta["dataset"],"requirement_count":meta["requirement_count"]})
                 try:
-                    run_model(data,gold,b,batches=probes,quality_batches=quality,repeat=a.repeat,
+                    run_model(data,gold,b,batches=probes,quality_batches=lane_quality,repeat=a.repeat,
                               quality_repeat=a.quality_repeat,quality_modes=modes,monitor=monitor,save=save_dataset)
                 except Exception as exc:
                     save_dataset({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
-                                  "error_type":type(exc).__name__,"http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
+                                  "lane_quality_batches":lane_quality,"error_type":type(exc).__name__,
+                                  "http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
         except Exception as exc:
-            save({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
-                  "error_type":type(exc).__name__,"http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
+            save({"requested_model":model,"backend":provider+"-systemone","suite":"model_preflight","status":"blocked",
+                  "lane_quality_batches":lane_quality,"error_type":type(exc).__name__,
+                  "http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
         finally:
-            b.close()
+            if b is not None:
+                b.close()
+    for provider,model in models:
+        if a.case_workers==1:
+            run_lane(provider,model,datasets,quality)
+        else:
+            # Separate clients and mutable comparison state per lane. No simultaneous
+            # different models. Each lane pairs original/shared at an unchanged batch.
+            with ThreadPoolExecutor(max_workers=a.case_workers) as executor:
+                futures=[executor.submit(run_lane,provider,model,[dataset],[batch])
+                         for dataset in datasets for batch in quality]
+                for future in futures:
+                    future.result()
+    report["run_timing"]["elapsed_seconds"]=time.perf_counter()-run_started
+    report["run_timing"]["validated_questions_per_wall_second"]=(
+        report["run_timing"]["validated_questions"]/max(report["run_timing"]["elapsed_seconds"],1e-9))
+    write_report(a.out/"matrix.json",report)
     if any(r["status"] not in ("completed","unsupported_batch") for r in report["cases"]):
         raise SystemExit(2)
 
