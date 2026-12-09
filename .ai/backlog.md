@@ -40,3 +40,7 @@
 
 ## D operator acceptance / E follow-up
 - #52/#53 merged. Real D comparison complete (synthetic fixture only): see docs/operator-magnitude-d-stress40.md. Precision remains bottleneck. #54 E bounded local isolation and separate topic/support pending gate/real acceptance. #55 offline incremental comparison pending gate and #54 evaluator integration. Next test E on saved Adaptive then Boolean, controlled local radius/batch, then bounded missed-event recovery, Clef/Qwen comparison and cross-model cascade. No production use or automatic promotion.
+
+## Native benchmark superseding priorities
+- #54/#55 merged; keep generation B–E as research-only, defer F and other compensation. User prioritizes native model selection and resource-optimal batching.
+- #56/#57 merged; original Stress40 plus Stress100/200, fixed 100-question probe, original/shared audit comparison and H100 sampled resources. Real H100 matrix remains P0. Confirm installed exact model tags, digest, supported native decision head, real quality, throughput and headroom; do not infer performance from CPU mocks. Offline aggregate candidate pending gate. Next derive conservative resource profiles after measurements, then independent generalization and concurrency tests. No automatic selection or production changes.
