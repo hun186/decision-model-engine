@@ -1,0 +1,23 @@
+# Staged quality experiment with an existing two-replica Ollama load balancer
+
+The operator manages the Ollama replicas and load balancer. Verify both replicas have the same model tags/digests, native System One support, server version, and context configuration; a single load-balanced metadata response is not proof of replica equality. Do not change Docker/Nginx from this tool. This mode makes no GPU assignment or utilization guarantee.
+
+First stop the old single-endpoint matrix if switching experiments; keep its existing output and use a new directory. Ctrl+C may leave an in-flight server request; allow it to drain before the next test. Completed cases are saved; no automatic resume or cross-run pooling. Use the actual existing authorized private endpoint.
+
+```bat
+curl.exe http://192.168.1.20:18080/api/version
+curl.exe http://192.168.1.20:18080/api/tags
+python -m dme.native_matrix --endpoint 192.168.1.20:18080 --trusted-lan-http --model kev=kev:9b-bf16 --datasets 40 --quality-only --quality-batches 10,20 --compare-shared --case-workers 2 --out benchmark/dual-smoke
+```
+
+Check both GPUs using the existing host console and Nginx logs; if only one GPU is active or errors occur, check replica distribution and configuration. Compare the dual-smoke with a separate worker=1 run of exactly the same matrix on the same load balancer; compare run_timing wall time, questions and quality, not sum of overlapping case durations. No exact twofold speedup is assumed. Parallel lanes can alter latency and model outputs; label all parallel results separately.
+
+Stage 1: all installed Kev/Clef models, Stress40 only, Batch20 as common baseline. Use workers=2 with Batch10,20 when original/shared comparison is desired for both; 9 models x 2 batches x 2 strategies = 36 cases. To screen with only one batch, use one worker (one lane). Rank by gold classification/evidence quality, completeness, and throughput; inspect failures, do not automatically select or enable a model.
+
+```bat
+python -m dme.native_matrix --endpoint 192.168.1.20:18080 --trusted-lan-http --discover --datasets 40 --quality-only --quality-batches 10,20 --compare-shared --case-workers 2 --out benchmark/dual-stress40
+```
+
+Stage 2: operator-selected finalists only, Stress100/200, paired original/shared at batch20 and separately test larger verified Kev batches. Explicit model list replaces discovery; exact names must come from the installed inventory. Use separate fresh output directories. No production policy changes.
+
+Each worker runs one independent dataset/batch lane, with both evidence strategies paired inside that lane, and its own HTTP client. Only one model is evaluated at a time, reducing model swapping. Parallel quality reference is scoped to the lane, not cross-batch. GPU telemetry is disabled in this mode because replica assignment is unknown. Per-case throughput is measured under contention; run_timing gives observed whole-run wall throughput including warmups and metadata. Probe stays sequential. Save is serialized and reports include model/dataset/mode/batch/count. The command never pulls models, deploys services, writes formal data, or automatically changes adaptive Batch policy.
