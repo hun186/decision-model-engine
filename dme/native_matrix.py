@@ -239,15 +239,25 @@ def validate_fixture(data,gold):
 
 def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
               quality_mode="shadow_audit",quality_modes=None,monitor=DisabledGpuMonitor,inspect=inspect_endpoint,
-              save=lambda row:None):
+              save=lambda row:None,stop_event=None):
+    def stopping():
+        return stop_event is not None and stop_event.is_set()
+    if stopping():
+        return
     req=validate_fixture(data,gold)
     state,bank=fixed_probe(req)
+    if stopping():
+        return
     meta=inspect(backend)
+    if stopping():
+        return
     identity=meta["digest"]
     # Explicit warmup, no gold. It is not part of measured cases.
     warm_start=time.perf_counter()
     backend.predict_typed(state,{next(iter(bank)):next(iter(bank.values()))})
     warm_elapsed=time.perf_counter()-warm_start
+    if stopping():
+        return
     loaded=inspect(backend)
     if loaded["digest"]!=identity:
         raise ValueError("model identity changed during warmup")
@@ -263,6 +273,8 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
             # Keep first run batch 1 for parity; reverse subsequent order to expose drift.
             order=list(values) if rep%2 else list(reversed(values))
             for batch in order:
+                if stopping():
+                    return
                 row={"suite":suite,"requested_model":backend.model,"backend":backend.name,
                      "batch":batch,"repeat":rep,"model_metadata":loaded,"warmup_seconds":warm_elapsed,
                      "quality_mode":mode,
@@ -389,6 +401,25 @@ def summary_csv(path,rows):
                 "gpu_monitor_status":r.get("gpu",{}).get("status"),
                 "ollama_loaded_vram_bytes":r.get("metadata_after",{}).get("loaded_vram_bytes"),
                 "sampled_min_free_mib":min((v["min_sampled_free_mib"] for v in g.values()),default=None)})
+
+
+def run_parallel_lanes(run_lane,provider,model,datasets,quality,workers,stop_event):
+    """Cancel pending lanes before waiting for active cases to finish."""
+    executor=ThreadPoolExecutor(max_workers=workers)
+    futures=[]
+    try:
+        for dataset in datasets:
+            for batch in quality:
+                futures.append(executor.submit(run_lane,provider,model,[dataset],[batch]))
+        for future in futures:
+            future.result()
+    except BaseException:
+        stop_event.set()
+        for future in futures:
+            future.cancel()
+        raise
+    finally:
+        executor.shutdown(wait=True,cancel_futures=stop_event.is_set())
 
 
 def main():
@@ -549,16 +580,22 @@ def main():
         finished=sum(r.get("suite")!="model_preflight" for r in report["cases"])
         print(f"[{finished}/{planned}]",row.get("requested_model"),row.get("dataset"),row.get("quality_mode"),
               row.get("suite"),row.get("batch"),row["status"],f"{row.get('elapsed_seconds',0):.1f}s",flush=True)
+    stop_event=threading.Event()
     def run_lane(provider,model,dataset_list,lane_quality):
         b=None
         try:
+            if stop_event.is_set():
+                return
             b=SystemOneBackend(a.url,provider=provider,model=model,benchmark_trusted_lan_http=a.trusted_lan_http)
             for meta,data,gold,_,_ in dataset_list:
+                if stop_event.is_set():
+                    return
                 def save_dataset(row):
                     save({**row,"dataset":meta["dataset"],"requirement_count":meta["requirement_count"]})
                 try:
                     run_model(data,gold,b,batches=probes,quality_batches=lane_quality,repeat=a.repeat,
-                              quality_repeat=a.quality_repeat,quality_modes=modes,monitor=monitor,save=save_dataset)
+                              quality_repeat=a.quality_repeat,quality_modes=modes,monitor=monitor,save=save_dataset,
+                              stop_event=stop_event)
                 except Exception as exc:
                     save_dataset({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
                                   "lane_quality_batches":lane_quality,"error_type":type(exc).__name__,
@@ -570,21 +607,22 @@ def main():
         finally:
             if b is not None:
                 b.close()
-    for provider,model in models:
-        if a.case_workers==1:
-            run_lane(provider,model,datasets,quality)
-        else:
-            # Separate clients and mutable comparison state per lane. No simultaneous
-            # different models. Each lane pairs original/shared at an unchanged batch.
-            with ThreadPoolExecutor(max_workers=a.case_workers) as executor:
-                futures=[executor.submit(run_lane,provider,model,[dataset],[batch])
-                         for dataset in datasets for batch in quality]
-                for future in futures:
-                    future.result()
-    report["run_timing"]["elapsed_seconds"]=time.perf_counter()-run_started
-    report["run_timing"]["validated_questions_per_wall_second"]=(
-        report["run_timing"]["validated_questions"]/max(report["run_timing"]["elapsed_seconds"],1e-9))
-    write_report(a.out/"matrix.json",report)
+    try:
+        for provider,model in models:
+            if a.case_workers==1:
+                run_lane(provider,model,datasets,quality)
+            else:
+                # Separate clients and mutable comparison state per lane. No simultaneous
+                # different models. Each lane pairs original/shared at an unchanged batch.
+                run_parallel_lanes(run_lane,provider,model,datasets,quality,a.case_workers,stop_event)
+    except KeyboardInterrupt:
+        report["run_status"]="interrupted"
+        raise
+    finally:
+        report["run_timing"]["elapsed_seconds"]=time.perf_counter()-run_started
+        report["run_timing"]["validated_questions_per_wall_second"]=(
+            report["run_timing"]["validated_questions"]/max(report["run_timing"]["elapsed_seconds"],1e-9))
+        write_report(a.out/"matrix.json",report)
     if any(r["status"] not in ("completed","unsupported_batch") for r in report["cases"]):
         raise SystemExit(2)
 

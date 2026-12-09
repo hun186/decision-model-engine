@@ -110,3 +110,26 @@ def test_failed_calls_not_counted_as_validated_work():
     assert r["attempted_questions"]==60 and r["validated_questions"]==20
     assert r["validated_questions_per_second"]==pytest.approx(20/3)
     assert r["call_p95_seconds"]==1
+
+
+
+def test_cooperative_stop_skips_warmup_and_remaining_quality_cases():
+    import threading
+    data,gold=fixture()
+    stop=threading.Event()
+    stop.set()
+    b=Fake()
+    rows=[]
+    run_model(data,gold,b,batches=[],quality_batches=[20],repeat=1,quality_repeat=1,
+              quality_modes=["shadow_audit","shadow_shared"],monitor=NoGpu,inspect=inspect,
+              save=rows.append,stop_event=stop)
+    assert b.sizes==[] and rows==[]
+    stop.clear()
+    def save(row):
+        rows.append(row)
+        stop.set()
+    run_model(data,gold,b,batches=[],quality_batches=[20],repeat=1,quality_repeat=1,
+              quality_modes=["shadow_audit","shadow_shared"],monitor=NoGpu,inspect=inspect,
+              save=save,stop_event=stop)
+    assert len(rows)==1 and rows[0]["quality_mode"]=="shadow_audit"
+    assert rows[0]["status"]=="completed"

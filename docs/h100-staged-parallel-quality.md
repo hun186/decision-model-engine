@@ -2,7 +2,7 @@
 
 The operator manages the Ollama replicas and load balancer. Verify both replicas have the same model tags/digests, native System One support, server version, and context configuration; a single load-balanced metadata response is not proof of replica equality. Do not change Docker/Nginx from this tool. This mode makes no GPU assignment or utilization guarantee.
 
-First stop the old single-endpoint matrix if switching experiments; keep its existing output and use a new directory. Ctrl+C may leave an in-flight server request; allow it to drain before the next test. Completed cases are saved; no automatic resume or cross-run pooling. Use the actual existing authorized private endpoint.
+First stop the old single-endpoint matrix if switching experiments; keep its existing output and use a new directory. Ctrl+C in dual-worker mode signals the active lanes to stop at the next case boundary and cancels queued lanes before waiting for worker cleanup. An active case can still contain multiple native calls; wait for the command to exit and verify server requests have drained before switching. Completed cases are saved and the interrupted matrix is marked explicitly; no automatic resume or cross-run pooling. Use the actual existing authorized private endpoint.
 
 ```bat
 curl.exe http://192.168.1.20:18080/api/version
