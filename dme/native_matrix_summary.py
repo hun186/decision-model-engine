@@ -35,7 +35,10 @@ def get(row,*keys):
 def gpu_headroom(row):
     gpu=row.get("gpu",{})
     devices=gpu.get("gpus",{})
-    if gpu.get("status")!="observed" or not devices or gpu.get("sample_errors")!=0:
+    if (gpu.get("scope")!="inference_host_operator_asserted_all_visible_gpus_not_process_specific"
+            or gpu.get("monitor_mode") not in ("local","ssh")
+            or gpu.get("host_association")!="operator_asserted_not_verified"
+            or gpu.get("status")!="observed" or not devices or gpu.get("sample_errors")!=0):
         return None
     values=[numeric(v.get("min_sampled_free_mib")) for v in devices.values()]
     return min(values) if all(v is not None for v in values) else None
@@ -43,6 +46,7 @@ def gpu_headroom(row):
 
 METRICS={
     "elapsed_seconds":("elapsed_seconds",),
+    "ollama_loaded_vram_bytes":("metadata_after","loaded_vram_bytes"),
     "questions_per_second":("cost","validated_questions_per_second"),
     "actual_max_batch":("cost","max_actual_batch"),
     "physical_calls":("cost","attempted_calls"),
@@ -138,7 +142,8 @@ def summarize(report):
             "group_status_counts":dict(Counter(g["status"] for g in groups)),
             "limitations":["descriptive statistics of one operator matrix only; no cross-run pooling",
                            "incomplete groups and unverified identities are not validated configurations",
-                           "GPU headroom is the lowest sampled free memory across visible devices, not an allocation guarantee",
+                           "GPU headroom is the lowest sampled free memory across operator-associated inference-host devices, not an allocation guarantee",
+                           "legacy GPU rows without explicit host association and disabled/failed monitoring have unknown headroom; Ollama model VRAM is not free device memory",
                            "probe parity uses batch 1, not gold; stress metrics use synthetic gold",
                            "no automatic model or batch selection; no production policy change"]}
 

@@ -22,6 +22,7 @@ from .evidence_probe import build_probe, validate_answers
 from .ollama_capabilities import inspect_endpoint
 from .stress_scale import fixture as scale_fixture, request_shards, run_sharded
 from .evidence_probe import source_passages
+from .benchmark_connection import benchmark_endpoint, gpu_command, LOOPBACK_HOSTS
 
 FIXTURE=Path(__file__).resolve().parents[1]/"data"/"DME_PoC_and_Stress40"
 
@@ -53,10 +54,10 @@ def fixed_probe(req):
     raise ValueError("fixture needs at least 100 distinct questions in one window")
 
 
-def gpu_sample():
+def gpu_sample(command=None):
     """Host-wide sampled GPU use; not a process-specific allocation."""
-    p=subprocess.run(["nvidia-smi","--query-gpu=uuid,name,memory.total,memory.used,memory.free,utilization.gpu",
-                      "--format=csv,noheader,nounits"],capture_output=True,text=True,timeout=5,check=True)
+    p=subprocess.run(command if command is not None else gpu_command("local"),
+                     capture_output=True,text=True,timeout=8,check=True,stdin=subprocess.DEVNULL)
     result={}
     for row in csv.reader(p.stdout.splitlines(),skipinitialspace=True):
         if len(row)!=6:
@@ -70,7 +71,8 @@ def gpu_sample():
 
 
 class GpuMonitor:
-    def __init__(self,interval=1.0,reader=gpu_sample):
+    def __init__(self,interval=1.0,reader=gpu_sample,*,mode="local"):
+        self.mode=mode
         self.interval=interval
         self.reader=reader
         self.stop=threading.Event()
@@ -112,9 +114,29 @@ class GpuMonitor:
         self.sample()
 
     def report(self):
-        return {"scope":"local_host_all_visible_gpus_not_process_specific","interval_seconds":self.interval,
+        return {"scope":"inference_host_operator_asserted_all_visible_gpus_not_process_specific",
+                "monitor_mode":self.mode,"host_association":"operator_asserted_not_verified",
+                "interval_seconds":self.interval,
                 "samples":self.samples,"sample_errors":self.errors,"gpus":self.rows,
                 "status":"observed" if self.samples else "unavailable"}
+
+
+class DisabledGpuMonitor:
+    def __enter__(self):
+        return self
+
+    def __exit__(self,*args):
+        pass
+
+    def report(self):
+        return {"scope":"none","monitor_mode":"none","status":"disabled","samples":0,"sample_errors":0,"gpus":{}}
+
+
+def monitor_factory(mode,*,target=None,interval=2.0):
+    command=gpu_command(mode,target)
+    if command is None:
+        return DisabledGpuMonitor
+    return lambda:GpuMonitor(interval=interval,reader=lambda:gpu_sample(command),mode=mode)
 
 
 class ObservedBackend:
@@ -214,7 +236,7 @@ def validate_fixture(data,gold):
 
 
 def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
-              quality_mode="shadow_audit",quality_modes=None,monitor=GpuMonitor,inspect=inspect_endpoint,
+              quality_mode="shadow_audit",quality_modes=None,monitor=DisabledGpuMonitor,inspect=inspect_endpoint,
               save=lambda row:None):
     req=validate_fixture(data,gold)
     state,bank=fixed_probe(req)
@@ -346,7 +368,8 @@ def summary_csv(path,rows):
     fields=base_fields+[
             "actual_max_batch","calls","questions_per_second","classification_f1","evidence_f1",
             "evidence_recall","evidence_precision","full_span_recall","parity","max_score_delta",
-            "original_audit_evidence_agreement","sampled_min_free_mib"]
+            "original_audit_evidence_agreement","gpu_monitor_mode","gpu_monitor_status",
+            "ollama_loaded_vram_bytes","sampled_min_free_mib"]
     with path.open("w",encoding="utf-8-sig",newline="") as f:
         w=csv.DictWriter(f,fieldnames=fields)
         w.writeheader()
@@ -360,6 +383,9 @@ def summary_csv(path,rows):
                 "full_span_recall":e.get("span_recall_full"),
                 "parity":p.get("decision_agreement"),"max_score_delta":p.get("max_abs_score_delta"),
                 "original_audit_evidence_agreement":r.get("original_audit_comparison",{}).get("exact_evidence_set_agreement"),
+                "gpu_monitor_mode":r.get("gpu",{}).get("monitor_mode"),
+                "gpu_monitor_status":r.get("gpu",{}).get("status"),
+                "ollama_loaded_vram_bytes":r.get("metadata_after",{}).get("loaded_vram_bytes"),
                 "sampled_min_free_mib":min((v["min_sampled_free_mib"] for v in g.values()),default=None)})
 
 
@@ -367,7 +393,14 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model",type=parse_model,action="append",default=[])
     p.add_argument("--discover",action="store_true",help="select installed tags starting with kev or clef")
-    p.add_argument("--url",default="http://127.0.0.1:11434")
+    p.add_argument("--url","--endpoint",dest="url",default="http://127.0.0.1:11434",
+                   help="Ollama URL or IPv4[:port], default port 11434")
+    p.add_argument("--trusted-lan-http",action="store_true",
+                   help="explicitly permit unencrypted private IPv4 synthetic benchmark traffic")
+    p.add_argument("--gpu-monitor",choices=("none","local","ssh"),default="none",
+                   help="none by default; local only on inference host; ssh uses a configured key/alias")
+    p.add_argument("--gpu-ssh-target",help="SSH config alias or user@host for the inference host")
+    p.add_argument("--gpu-interval",type=float,default=2.0,help="sample delay in seconds (1..60)")
     p.add_argument("--input",type=Path)
     p.add_argument("--gold",type=Path)
     p.add_argument("--datasets",help="comma-separated subset of 40,100,200; default 40")
@@ -384,11 +417,20 @@ def main():
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
     from urllib.parse import urlsplit
-    u=urlsplit(a.url)
-    if u.scheme not in ("http","https") or u.hostname not in ("localhost","127.0.0.1","::1") or u.username or u.password or u.query or u.fragment:
-        p.error("run on the inference host with its local Ollama endpoint; no remote GPU attribution")
+    try:
+        a.url=benchmark_endpoint(a.url,trusted_lan_http=a.trusted_lan_http)
+        u=urlsplit(a.url)
+        if a.gpu_monitor=="local" and u.hostname not in LOOPBACK_HOSTS:
+            raise ValueError("local GPU sampling requires a local endpoint on the inference host")
+        if not 1<=a.gpu_interval<=60:
+            raise ValueError("GPU interval must be 1..60 seconds")
+        monitor=monitor_factory(a.gpu_monitor,target=a.gpu_ssh_target,interval=a.gpu_interval)
+    except ValueError as exc:
+        p.error(str(exc))
     if a.batches[0]!=1 or not 1<=a.repeat<=5 or not 1<=a.quality_repeat<=5 or (not a.model and not a.discover):
         p.error("first probe batch=1, repeats 1..5, specify --model or --discover")
+    if u.scheme=="http" and u.hostname not in LOOPBACK_HOSTS and a.input is not None:
+        p.error("trusted LAN HTTP accepts built-in synthetic datasets only; use verified HTTPS or an existing tunnel for custom fixtures")
     if (a.input is None)!=(a.gold is None) or (a.datasets and a.input is not None):
         p.error("specify both custom input/gold or --datasets, not both")
     if a.compare_shared and a.quality_mode!="shadow_audit":
@@ -435,10 +477,15 @@ def main():
           "probe_batches":probes,"quality_batches":quality,"probe_repeat":a.repeat,
           "quality_repeat":a.quality_repeat,"quality_mode":a.quality_mode,"quality_modes":modes,
           "datasets":[meta for meta,_,_,_,_ in datasets],
+          "endpoint_transport":"trusted_lan_http" if u.scheme=="http" and u.hostname not in LOOPBACK_HOSTS else
+                               "verified_https" if u.scheme=="https" else "loopback_http",
+          "gpu_monitor":{"mode":a.gpu_monitor,"interval_seconds":a.gpu_interval if a.gpu_monitor!="none" else None,
+                         "host_association":"operator_asserted_not_verified" if a.gpu_monitor!="none" else "none"},
           "limitations":["synthetic fixed fixture only; no generalization",
                          "probe uses fixed 100 mixed typed questions, same state and total work for all batch sizes",
                          "stress batch is a cap; actual calls may contain fewer questions",
-                         "GPU observations are sampled system-wide, not exact process peaks",
+                         "GPU monitoring is optional; disabled means unknown, not zero; local/SSH source must be the operator-verified inference host",
+                         "GPU observations are sampled system-wide, not exact process peaks; Ollama loaded_vram_bytes is not free device memory",
                          "warmup excluded; cache residency and other workloads not controlled",
                          "unsupported configured sizes skipped; no automatic batch increase, pull or retry",
                          "Stress100/200 are authored-template synthetic fixtures, not held-out natural articles",
@@ -465,14 +512,14 @@ def main():
         summary_csv(a.out/"summary.csv",report["cases"])
         print(row.get("requested_model"),row.get("suite"),row.get("batch"),row["status"],flush=True)
     for provider,model in models:
-        b=SystemOneBackend(a.url,provider=provider,model=model)
+        b=SystemOneBackend(a.url,provider=provider,model=model,benchmark_trusted_lan_http=a.trusted_lan_http)
         try:
             for meta,data,gold,_,_ in datasets:
                 def save_dataset(row):
                     save({**row,"dataset":meta["dataset"],"requirement_count":meta["requirement_count"]})
                 try:
                     run_model(data,gold,b,batches=probes,quality_batches=quality,repeat=a.repeat,
-                              quality_repeat=a.quality_repeat,quality_modes=modes,save=save_dataset)
+                              quality_repeat=a.quality_repeat,quality_modes=modes,monitor=monitor,save=save_dataset)
                 except Exception as exc:
                     save_dataset({"requested_model":model,"backend":b.name,"suite":"model_preflight","status":"blocked",
                                   "error_type":type(exc).__name__,"http_status":exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else None})
