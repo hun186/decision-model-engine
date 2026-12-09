@@ -23,6 +23,7 @@ from .ollama_capabilities import inspect_endpoint
 from .stress_scale import fixture as scale_fixture, request_shards, run_sharded
 from .evidence_probe import source_passages
 from .benchmark_connection import benchmark_endpoint, gpu_command, LOOPBACK_HOSTS
+from .benchmark_config import DEFAULT_CONFIG, load_config, apply_config
 
 FIXTURE=Path(__file__).resolve().parents[1]/"data"/"DME_PoC_and_Stress40"
 
@@ -391,31 +392,46 @@ def summary_csv(path,rows):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--model",type=parse_model,action="append",default=[])
-    p.add_argument("--discover",action="store_true",help="select installed tags starting with kev or clef")
-    p.add_argument("--url","--endpoint",dest="url",default="http://127.0.0.1:11434",
+    settings=p.add_mutually_exclusive_group()
+    settings.add_argument("--config",type=Path,help="local benchmark JSON; default config/private/benchmark.json if present")
+    settings.add_argument("--no-config",action="store_true",help="ignore local benchmark configuration")
+    p.add_argument("--model",type=parse_model,action="append",default=None)
+    p.add_argument("--discover",action="store_true",default=None,help="select installed tags starting with kev or clef")
+    p.add_argument("--url","--endpoint",dest="url",default=None,
                    help="Ollama URL or IPv4[:port], default port 11434")
-    p.add_argument("--trusted-lan-http",action="store_true",
+    p.add_argument("--trusted-lan-http",action=argparse.BooleanOptionalAction,default=None,
                    help="explicitly permit unencrypted private IPv4 synthetic benchmark traffic")
-    p.add_argument("--gpu-monitor",choices=("none","local","ssh"),default="none",
+    p.add_argument("--gpu-monitor",choices=("none","local","ssh"),default=None,
                    help="none by default; local only on inference host; ssh uses a configured key/alias")
     p.add_argument("--gpu-ssh-target",help="SSH config alias or user@host for the inference host")
-    p.add_argument("--gpu-interval",type=float,default=2.0,help="sample delay in seconds (1..60)")
+    p.add_argument("--gpu-interval",type=float,default=None,help="sample delay in seconds (1..60)")
     p.add_argument("--input",type=Path)
     p.add_argument("--gold",type=Path)
     p.add_argument("--datasets",help="comma-separated subset of 40,100,200; default 40")
-    p.add_argument("--batches",type=batches_arg,default=[1,5,10,20,40,64,80,100])
-    p.add_argument("--quality-batches",type=batches_arg,default=[20,40,64,80,100])
-    p.add_argument("--repeat",type=int,default=3)
-    p.add_argument("--quality-repeat",type=int,default=1)
+    p.add_argument("--batches",type=batches_arg)
+    p.add_argument("--quality-batches",type=batches_arg)
+    p.add_argument("--repeat",type=int)
+    p.add_argument("--quality-repeat",type=int)
     suites=p.add_mutually_exclusive_group()
     suites.add_argument("--probe-only",action="store_true")
     suites.add_argument("--quality-only",action="store_true")
     p.add_argument("--quality-mode",choices=("shadow_audit","shadow_shared","shadow_shared_grouped","off"),default="shadow_audit")
-    p.add_argument("--compare-shared",action="store_true",help="run original and shared-state audit separately")
+    p.add_argument("--compare-shared",action=argparse.BooleanOptionalAction,default=None,help="run original and shared-state audit separately")
     p.add_argument("--out",type=Path,required=True,help="new directory, never overwrite")
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
+    config_path=None if a.no_config else a.config or (DEFAULT_CONFIG if DEFAULT_CONFIG.is_file() else None)
+    try:
+        config=load_config(config_path) if config_path is not None else None
+        a=apply_config(a,config)
+    except (OSError,ValueError):
+        p.error("invalid or unreadable benchmark configuration; check config/private/benchmark.json or --config")
+    defaults={"url":"http://127.0.0.1:11434","trusted_lan_http":False,"model":[],"discover":False,
+              "gpu_monitor":"none","gpu_interval":2.0,"batches":[1,5,10,20,40,64,80,100],
+              "quality_batches":[20,40,64,80,100],"repeat":3,"quality_repeat":1,"compare_shared":False}
+    for name,value in defaults.items():
+        if getattr(a,name) is None:
+            setattr(a,name,value)
     from urllib.parse import urlsplit
     try:
         a.url=benchmark_endpoint(a.url,trusted_lan_http=a.trusted_lan_http)
@@ -477,6 +493,7 @@ def main():
           "probe_batches":probes,"quality_batches":quality,"probe_repeat":a.repeat,
           "quality_repeat":a.quality_repeat,"quality_mode":a.quality_mode,"quality_modes":modes,
           "datasets":[meta for meta,_,_,_,_ in datasets],
+          "configuration_source":"local_file" if config_path is not None else "cli_defaults",
           "endpoint_transport":"trusted_lan_http" if u.scheme=="http" and u.hostname not in LOOPBACK_HOSTS else
                                "verified_https" if u.scheme=="https" else "loopback_http",
           "gpu_monitor":{"mode":a.gpu_monitor,"interval_seconds":a.gpu_interval if a.gpu_monitor!="none" else None,
