@@ -21,7 +21,7 @@ from . import maritime_fixtures as fixtures
 from .benchmark import write_report
 from .native_matrix import monitor_factory
 from .native_output_lock import output_lease
-from . import native_resume, vision_resume
+from . import native_resume, vision_resume, vision_statistics
 from contextlib import ExitStack
 
 MODEL=re.compile(r"d3(?::(?:latest|(?:2b|4b|9b|27b)(?:-q8_0)?))?\Z",re.I)
@@ -191,7 +191,7 @@ def export_csv(path,rows):
 
 
 def run_model(client,model,manifest,records,root,out,repeat,threshold,monitor,*,
-              reused=None,source_hash=None,expected_digest=None):
+              reused=None,source_hash=None,expected_digest=None,comparison_sink=None):
     out.mkdir(exist_ok=False)
     reused=reused or {}
     rows=[];latencies=[];successful_latencies=[];requests=0;valid_requests=0
@@ -273,7 +273,10 @@ def run_model(client,model,manifest,records,root,out,repeat,threshold,monitor,*,
         "quality_scope":"represented image runs including explicitly reused results; missing responses count as errors",
         "timing_scope":"fresh requests only; wall includes reuse and local overhead; not an uninterrupted benchmark" if reused_count else
                        "fresh requests only; first request may include cold load"}
+    result["statistical_diagnostics"]=vision_statistics.describe(rows,manifest["questions"],threshold)
     write_report(out/"result.json",result)
+    if comparison_sink is not None and status=="completed" and identity_ok:
+        comparison_sink[model]=vision_statistics.scene_scores(rows)
     return result
 
 
@@ -353,6 +356,7 @@ def _main(argv,resources):
             "GPU samples are local whole-device observations; not process-specific",
             "scores are model outputs, not calibrated real-world probabilities"]}
     write_report(out/"summary.json",report)
+    comparison_observations={}
     try:
         with httpx.Client(base_url=url,timeout=a.timeout,trust_env=False,follow_redirects=False) as client:
             installed=tags(client)
@@ -365,7 +369,8 @@ def _main(argv,resources):
             for model in models:
                 result=run_model(client,model,manifest,records,root,out/model.replace(":","_"),a.repeat,a.threshold,
                     monitor_factory("none" if a.no_gpu_monitor else "local"),
-                    reused=reused.get(model),source_hash=source_hash,expected_digest=identities.get(model))
+                    reused=reused.get(model),source_hash=source_hash,expected_digest=identities.get(model),
+                    comparison_sink=comparison_observations)
                 report["configs"].append(result)
                 write_report(out/"summary.json",report)
                 if result["status"]=="interrupted":
@@ -389,6 +394,9 @@ def _main(argv,resources):
             for key,values in q["per_question"].items():
                 per.append({"model":c["model"],"status":c["status"],"variant":v,"question":key,**values})
     export_csv(out/"summary.csv",summary);export_csv(out/"per_question.csv",per)
+    comparison=vision_statistics.compare(models,comparison_observations)
+    write_report(out/"paired_comparison.json",comparison)
+    report["paired_comparison_file"]="paired_comparison.json"
     write_report(out/"summary.json",report)
     return 0 if report["run_status"]=="completed" else 130 if report["run_status"]=="interrupted" else 2
 
