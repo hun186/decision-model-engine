@@ -46,3 +46,10 @@ Swagger: /docs。預設同機 loopback；未提供 TLS、多租戶、正式資�
 32 篇虛構中文文本，10 條結構化要項、20 個面向，640 組預期判定。gold 是合成情境標籤，非獨立業務標註。無敏感真實資料。尚無自由格式解析、長文證據定位、業務 Web GUI、Excel、英文題目 A/B、GPU 併發、訓練資料工廠、模型實機驗收。初始 0.8 門檻未校準。拒絕已明示截斷，但無 tokenizer 精確預檢；Clef wrapper 已實作完整 token 預檢，真實 GPU 及 snapshot 驗收尚未執行。未執行正式部署。歷史原件與通用 AI 框架尚待移轉。
 
 上游契約：https://github.com/jaredpalmer/kev#api 及 https://huggingface.co/Cloudflare/clef-flash#jev--systemone-api
+
+## D3 靜態海事影像 Benchmark（候選）
+
+    python -m pip install -e '.[vision]'
+    python -m dme.d3_vision_benchmark --model d3:2b-q8_0
+
+預設生成 320 張模板分層的合成插畫，每張一次請求、16 項獨立機率。可匯入先前 pilot dataset.json；僅本機 Ollama，無自動下載/部署。詳見 [操作與限制](docs/d3-maritime-vision-benchmark.md)。

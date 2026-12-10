@@ -1,0 +1,84 @@
+import base64
+import json
+
+import httpx
+import pytest
+
+from dme import d3_vision_benchmark as b
+from dme import maritime_fixtures as f
+
+
+def test_generate_stratified_reproducible_and_multilabel(tmp_path):
+    p=f.generate(tmp_path/"a",per_scenario=1,seed=23)
+    q=f.generate(tmp_path/"b",per_scenario=1,seed=23)
+    m,rows,root,sha=b.load_dataset(p,{"base"})
+    assert p.read_bytes()==q.read_bytes()
+    assert len(rows)==len(f.SCENARIOS)==20
+    assert len({r["sha256"] for r in rows})==20
+    assert all(len(r["gold"])==16 for r in rows)
+    by={r["scenario"]:r["gold"] for r in rows}
+    assert by["rescue_and_distress"]["rescue_craft"]==by["rescue_and_distress"]["person_distress_cue"]==1
+    assert by["navigation_marker"]["floating_debris"]==0
+    assert by["swimmer"]["person_distress_cue"]==0
+    assert by["fog_generic_vessel"]["naval_style"] is None
+    assert by["cargo_and_debris"]["cargo_vessel"]==by["cargo_and_debris"]["floating_debris"]==1
+
+
+def test_request_exactly_one_image_all_questions_no_gold(tmp_path):
+    p=f.generate(tmp_path/"a",per_scenario=1)
+    m,rows,root,_=b.load_dataset(p,{"base"},1)
+    raw=b.read_image(root,rows[0]);calls=[]
+    def handler(req):
+        calls.append(req)
+        payload=json.loads(req.content)
+        assert req.url.path=="/v1/systemone"
+        assert set(payload)=={"model","state","images","questions"}
+        assert len(payload["images"])==1 and base64.b64decode(payload["images"][0])==raw
+        assert set(payload["questions"])==set(f.QUESTIONS)
+        return httpx.Response(200,json={"answers":{q:{"type":"noul","noul":.6} for q in f.QUESTIONS}})
+    with httpx.Client(base_url="http://127.0.0.1:11434",transport=httpx.MockTransport(handler)) as client:
+        scores,obs=b.ask(client,"d3:2b-q8_0",raw,m)
+    assert len(calls)==1 and len(scores)==16 and all(v==.6 for v in scores.values())
+
+
+@pytest.mark.parametrize("value",[True,-.1,1.1,float("nan"),"0.9"])
+def test_invalid_probability_is_missing(value):
+    assert b.parse_answers({"answers":{"q":{"type":"noul","noul":value}}},["q"])=={"q":None}
+
+
+def test_missing_answer_ids_and_missing_recall():
+    with pytest.raises(ValueError):b.parse_answers({"answers":{}},["q"])
+    rows=[{"gold":1,"score":.9,"prediction":1},{"gold":1,"score":None,"prediction":None},
+          {"gold":0,"score":.1,"prediction":0},{"gold":None,"score":.9,"prediction":1}]
+    m=b.metrics(rows)
+    assert m["recall_all_positives"]==.5 and m["accuracy_all"]==2/3 and m["unscored"]==1
+
+
+def test_checksum_rejects_modified_file(tmp_path):
+    p=f.generate(tmp_path/"a",per_scenario=1)
+    m=json.loads(p.read_bytes())
+    (p.parent/m["images"][0]["path"]).write_bytes(b"bad")
+    with pytest.raises(ValueError,match="checksum"):b.load_dataset(p,{"base"})
+
+
+@pytest.mark.parametrize("url",["http://example.com:11434","http://192.168.1.1:11434","http://localhost:11434",
+    "http://127.0.0.1:11434/foo","http://user@127.0.0.1:11434","https://127.0.0.1:11434"])
+def test_loopback_only(url):
+    with pytest.raises(ValueError):b.endpoint(url)
+
+
+def test_complete_model_run_records_raw_and_scores(tmp_path):
+    p=f.generate(tmp_path/"data",per_scenario=1)
+    m,rows,root,_=b.load_dataset(p,{"base"},2)
+    calls=[]
+    def handler(req):
+        if req.url.path=="/api/tags":
+            return httpx.Response(200,json={"models":[{"name":"d3:2b-q8_0","digest":"a"*64}]})
+        calls.append(req)
+        return httpx.Response(200,json={"answers":{q:{"type":"noul","noul":.1} for q in f.QUESTIONS}})
+    with httpx.Client(base_url="http://127.0.0.1:11434",transport=httpx.MockTransport(handler)) as client:
+        result=b.run_model(client,"d3:2b-q8_0",m,rows,root,tmp_path/"run",1,.5,b.monitor_factory("none"))
+    assert len(calls)==2 and result["status"]=="completed"
+    assert result["returned_valid_decisions"]==32
+    assert len((tmp_path/"run"/"requests.jsonl").read_text().splitlines())==2
+    assert (tmp_path/"run"/"decisions.csv").exists()
