@@ -40,3 +40,6 @@ Response integrity: an explicit truncation flag invalidates the entire image res
     python -m dme.d3_vision_benchmark --model d3:2b-q8_0 --resume-from benchmark/d3-original --confirm-resume-stopped --out benchmark/d3-resumed
 
 必須使用相同模型清單、資料集指紋、選定影像順序、variant、repeat、threshold、timeout、監控設定、程式/Python/endpoint。自建資料集預設讀取舊輸出 dataset/；外部或之前續跑的資料集須明示原 --dataset。驗證舊本機 OS 寫入鎖、summary/result 一致、JSONL SHA-256、逐圖答案 ID/有效分數及 raw response 一致、前後及當前模型 digest。僅完整影像請求重用；錯誤或未執行重新推論。來源只讀，新輸出目錄；128 MiB 單模型、256 MiB 全部來源 log 上限。無非正常斷電復原、遠端請求取消或不合作寫入者保護。統計分開 fresh/reused，GPU/latency/throughput 只觀測本次執行；不得當作完整不中斷效能。每模型至少三次當次完整新請求後，使用中位數延遲推估該模型未完成的新請求，不是跨模型總 ETA，也不保存跨程序 ETA 歷史。Windows OS lease 實機待驗。
+
+## 統計診斷與配對比較（候選）
+各模型 result.json 的 statistical_diagnostics 提供各 variant 首次 repeat 的正負例、缺漏、召回/特異度 nominal Wilson 95% 區間、0.1–0.9 門檻掃描、score >=0.9 高信心假陽性及 <=0.1 高信心假陰性。門檻掃描僅描述同一測試資料，不選最佳門檻、不改模型或業務政策。Wilson 假定獨立 Bernoulli 樣本；共用合成模板，僅供描述。paired_comparison.json 比較同一測試計畫內完整且 digest 驗證通過的模型，按 variant 分開、每場景等權、只用第一輪，核對相同場景/圖片/標籤。以 500 次固定種子、依情境分層的場景重抽樣估計 B-A 平均場景準確率差及條件式 95% 區間；不足 20 個場景或任一有標籤分層不足 2 張時不產生區間。非完整/身分未驗證的模型不參與配對。無多重比較校正、不宣稱顯著性或真實海況泛化，不自動選定模型、門檻或實際救援處置。
