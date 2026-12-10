@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .ollama_capabilities import digest
+from .native_output_lock import output_lease
 
 
 def sha256(raw):
@@ -48,13 +49,27 @@ def summary_fields(row):
 
 
 def load_completed_lanes(source, plan, expected_signature):
-    """Return immutable-in-memory rows for full lanes only. Reject corrupt references."""
+    """Normal continuation; only terminal source runs are eligible."""
+    return _load_completed_lanes(source,plan,expected_signature,
+                                 ("interrupted","completed","failed"))
+
+
+def recover_completed_lanes(source,plan,expected_signature):
+    """Read only indexed complete lanes while holding the abandoned writer lease."""
+    with output_lease(source):
+        return _load_completed_lanes(source,plan,expected_signature,
+                                     ("running","persistence_failed"),recover=True)
+
+
+def _load_completed_lanes(source,plan,expected_signature,allowed_statuses,*,recover=False):
     source=Path(source)
     matrix=source/"matrix.json"
     raw=matrix.read_bytes()
     report=json.loads(raw)
-    if report.get("run_status") not in ("interrupted","completed","failed"):
-        raise ValueError("source must be a stopped resume-capable run")
+    if report.get("run_status") not in allowed_statuses:
+        raise ValueError("source run status is incompatible with continuation mode")
+    if recover and report.get("checkpoint_protocol")!="local_writer_lease_v1":
+        raise ValueError("source has no supported recovery protocol")
     if report.get("resume_signature")!=expected_signature:
         raise ValueError("source plan, endpoint or code mismatch")
     for dataset in plan["datasets"]:

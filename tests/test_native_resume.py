@@ -61,7 +61,8 @@ def test_rejects_incompatible_or_corrupted_source(tmp_path,fault):
         nr.load_completed_lanes(tmp_path,plan,sig)
 
 
-def test_main_resume_preserves_source_and_only_dispatches_missing_lanes(monkeypatch,tmp_path):
+@pytest.mark.parametrize("abandoned",[False,True])
+def test_main_resume_preserves_source_and_only_dispatches_missing_lanes(monkeypatch,tmp_path,abandoned):
     import sys
     import threading
     from dme import native_matrix as nm
@@ -97,11 +98,12 @@ def test_main_resume_preserves_source_and_only_dispatches_missing_lanes(monkeypa
     # Simulate a graceful stop after a complete batch10 pair and half of batch20.
     report["cases"]=[row for row in report["cases"] if not
                      (row["batch"]==20 and row["quality_mode"]=="shadow_shared")]
-    report["run_status"]="interrupted"
+    report["run_status"]="running" if abandoned else "interrupted"
     matrix.write_text(json.dumps(report),encoding="utf-8")
     before={p.name:p.read_bytes() for p in source_path.iterdir() if p.is_file()}
     observed.clear()
-    monkeypatch.setattr(sys,"argv",args+["--resume-from",str(source_path),"--out",str(out)])
+    continuation=["--recover-from",str(source_path),"--confirm-recovery-stopped"] if abandoned else ["--resume-from",str(source_path)]
+    monkeypatch.setattr(sys,"argv",args+continuation+["--out",str(out)])
     nm.main()
     resumed=json.loads((out/"matrix.json").read_bytes())
     assert observed==[20]
@@ -109,4 +111,75 @@ def test_main_resume_preserves_source_and_only_dispatches_missing_lanes(monkeypa
     assert resumed["run_timing"]["validated_questions"]==20
     assert resumed["run_timing"]["reused_cases"]==2
     assert resumed["dispatch_observations"][0]["claimed_lanes"]==1
+    assert resumed["continuation_mode"]==("abandoned_index_recovery" if abandoned else "terminal_resume")
     assert before=={p.name:p.read_bytes() for p in source_path.iterdir() if p.is_file()}
+
+
+def abandoned_source(tmp_path):
+    from dme.native_output_lock import output_lease
+    plan,report=source(tmp_path,partial=True)
+    with output_lease(tmp_path,create=True):
+        report["run_status"]="running"
+        report["checkpoint_protocol"]="local_writer_lease_v1"
+        write(tmp_path/"matrix.json",report)
+    return plan,report
+
+
+def test_abandoned_index_ignores_orphan_and_requires_recovery(tmp_path):
+    plan,_=abandoned_source(tmp_path)
+    # A detail file without a committed matrix reference is never eligible.
+    (tmp_path/"case-9999.json").write_text("unindexed partial file")
+    before={p.name:p.read_bytes() for p in tmp_path.iterdir()}
+    with pytest.raises(ValueError):
+        nr.load_completed_lanes(tmp_path,plan,"sig")
+    lanes,_,_=nr.recover_completed_lanes(tmp_path,plan,"sig")
+    assert list(lanes)==[("kev-systemone","test","Stress40",10)]
+    assert before=={p.name:p.read_bytes() for p in tmp_path.iterdir()}
+
+
+@pytest.mark.parametrize("fault",["marker","protocol","detail","terminal"])
+def test_recovery_rejects_invalid_sources(tmp_path,fault):
+    from dme.native_output_lock import LOCK_NAME
+    plan,report=abandoned_source(tmp_path)
+    if fault=="marker":
+        (tmp_path/LOCK_NAME).write_bytes(b"bad")
+    elif fault=="protocol":
+        report.pop("checkpoint_protocol")
+        write(tmp_path/"matrix.json",report)
+    elif fault=="detail":
+        (tmp_path/"case-0001.json").write_text("damaged")
+    else:
+        report["run_status"]="completed"
+        write(tmp_path/"matrix.json",report)
+    with pytest.raises(ValueError):
+        nr.recover_completed_lanes(tmp_path,plan,"sig")
+
+
+def test_os_lease_blocks_live_process_and_recovers_after_kill(tmp_path):
+    import subprocess
+    import sys
+    plan,_=abandoned_source(tmp_path)
+    child=subprocess.Popen([sys.executable,"-c",
+        "from dme.native_output_lock import output_lease; import sys; "
+        "lease=output_lease(sys.argv[1]); lease.__enter__(); print('locked',flush=True); sys.stdin.read()",
+        str(tmp_path)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    try:
+        assert child.stdout.readline().strip()=="locked"
+        with pytest.raises(ValueError,match="lease unavailable"):
+            nr.recover_completed_lanes(tmp_path,plan,"sig")
+    finally:
+        child.kill()
+        child.communicate(timeout=10)
+    lanes,_,_=nr.recover_completed_lanes(tmp_path,plan,"sig")
+    assert len(lanes)==1
+
+
+def test_recovery_cli_requires_explicit_operator_confirmation(monkeypatch,tmp_path):
+    import sys
+    from dme import native_matrix as nm
+    out=tmp_path/"new"
+    monkeypatch.setattr(sys,"argv",["native_matrix","--no-config","--model","kev=test",
+        "--quality-only","--case-workers","2","--recover-from",str(tmp_path/"old"),"--out",str(out)])
+    with pytest.raises(SystemExit) as exc:
+        nm.main()
+    assert exc.value.code==2 and not out.exists()

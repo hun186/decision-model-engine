@@ -27,6 +27,8 @@ from .benchmark_connection import benchmark_endpoint, gpu_command, LOOPBACK_HOST
 from .benchmark_config import DEFAULT_CONFIG, load_config, apply_config
 from . import native_resume, native_eta
 from .native_worker_status import WorkerStatus, phase
+from .native_output_lock import output_lease
+from contextlib import ExitStack
 
 FIXTURE=Path(__file__).resolve().parents[1]/"data"/"DME_PoC_and_Stress40"
 
@@ -467,6 +469,11 @@ def run_parallel_lanes(run_lane,provider,model,datasets,quality,workers,stop_eve
         executor.shutdown(wait=True,cancel_futures=stop_event.is_set())
 
 def main():
+    with ExitStack() as resources:
+        _main(resources)
+
+
+def _main(resources):
     p=argparse.ArgumentParser(description=__doc__)
     settings=p.add_mutually_exclusive_group()
     settings.add_argument("--config",type=Path,help="local benchmark JSON; default config/private/benchmark.json if present")
@@ -495,7 +502,11 @@ def main():
     p.add_argument("--quality-mode",choices=("shadow_audit","shadow_shared","shadow_shared_grouped","off"),default="shadow_audit")
     p.add_argument("--compare-shared",action=argparse.BooleanOptionalAction,default=None,help="run original and shared-state audit separately")
     p.add_argument("--out",type=Path,required=True,help="new directory, never overwrite")
-    p.add_argument("--resume-from",type=Path,help="stopped compatible dual quality run; copy complete lanes to new output")
+    continuation=p.add_mutually_exclusive_group()
+    continuation.add_argument("--resume-from",type=Path,help="stopped compatible dual quality run; copy complete lanes to new output")
+    continuation.add_argument("--recover-from",type=Path,help="abandoned compatible dual quality output; verified indexed complete lanes only")
+    p.add_argument("--confirm-recovery-stopped",action="store_true",
+                   help="operator confirms old local process exited and remote inference requests drained")
     p.add_argument("--eta-history",type=Path,action="append",default=[],help="compatible stopped dual quality output directory (overlapping workloads allowed); repeatable, read-only")
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
@@ -532,8 +543,10 @@ def main():
         p.error("parallel quality lanes require --quality-only and --gpu-monitor none; GPU attribution is unavailable behind a load balancer")
     if a.eta_history and (a.case_workers!=2 or not a.quality_only):
         p.error("--eta-history requires two-worker quality-only mode")
-    if a.resume_from is not None and (a.case_workers!=2 or not a.quality_only or a.plan_only):
-        p.error("--resume-from requires a real two-worker quality-only run")
+    if (a.resume_from is not None or a.recover_from is not None) and (a.case_workers!=2 or not a.quality_only or a.plan_only):
+        p.error("continuation requires a real two-worker quality-only run")
+    if (a.recover_from is not None)!=a.confirm_recovery_stopped:
+        p.error("--recover-from requires --confirm-recovery-stopped, and vice versa")
     if a.compare_shared and a.quality_mode!="shadow_audit":
         p.error("--compare-shared requires the original audit mode")
     datasets=[]
@@ -636,9 +649,14 @@ def main():
     if a.plan_only:
         return
     reused,identities,source_hash={},{},None
-    if a.resume_from is not None:
+    if a.resume_from is not None or a.recover_from is not None:
         try:
-            reused,identities,source_hash=native_resume.load_completed_lanes(a.resume_from,plan,plan["resume_signature"])
+            if a.recover_from is not None:
+                reused,identities,source_hash=native_resume.recover_completed_lanes(
+                    a.recover_from,plan,plan["resume_signature"])
+            else:
+                reused,identities,source_hash=native_resume.load_completed_lanes(
+                    a.resume_from,plan,plan["resume_signature"])
             for (backend_name,model),expected in identities.items():
                 client=SystemOneBackend(a.url,provider=backend_name.removesuffix("-systemone"),model=model,
                                         benchmark_trusted_lan_http=a.trusted_lan_http)
@@ -648,16 +666,19 @@ def main():
                 finally:
                     client.close()
         except (OSError,ValueError,KeyError,TypeError,httpx.HTTPError):
-            p.error("resume source is incompatible, damaged, or current model identity is unavailable; use a fresh run")
+            p.error("continuation source is active, incompatible, damaged, or current model identity is unavailable; use a fresh run")
     a.out.mkdir(parents=True,exist_ok=False)
+    resources.enter_context(output_lease(a.out,create=True))
     for meta,_,_,input_raw,gold_raw in datasets:
         prefix=meta["dataset"]
         (a.out/f"{prefix}-input.json").write_bytes(input_raw)
         (a.out/f"{prefix}-gold.json").write_bytes(gold_raw)
-    report={**plan,"cases":[],"run_status":"running","run_timing":{"elapsed_seconds":0.0,"validated_questions":0}}
+    report={**plan,"cases":[],"run_status":"running","checkpoint_protocol":"local_writer_lease_v1",
+            "run_timing":{"elapsed_seconds":0.0,"validated_questions":0}}
     if source_hash is not None:
         report["resume_source_matrix_sha256"]=source_hash
         report["resume_reused_lanes"]=len(reused)
+        report["continuation_mode"]="abandoned_index_recovery" if a.recover_from is not None else "terminal_resume"
     run_started=time.perf_counter()
     save_lock=threading.Lock()
     stop_event=threading.Event()
