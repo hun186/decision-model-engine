@@ -26,10 +26,17 @@
 
     python -m dme.d3_vision_benchmark --dataset path/to/d3_maritime_benchmark --model d3:2b-q8_0 --variant all
 
-每張圖片以 images: [base64] 傳遞一次，questions 同時含 16 個獨立 noul 判斷，不拆 batch、不自動重試。這些分數不要求加總為 1；不得當作真實救援機率。保留 raw response、逐圖逐題 score、gold、threshold、各題正負樣本數、缺漏、F1、召回、Brier、per-scenario/per-variant、P50/P95、wall throughput、GPU 採樣及前後 tag digest。初次載入也計時；比較時注意快取及外部負載。中斷可保存已返回的 JSONL；不提供本模組自動續跑。使用新輸出目錄；不要提交 benchmark 產物。
+每張圖片以 images: [base64] 傳遞一次，questions 同時含 16 個獨立 noul 判斷，不拆 batch、不自動重試。這些分數不要求加總為 1；不得當作真實救援機率。保留 raw response、逐圖逐題 score、gold、threshold、各題正負樣本數、缺漏、F1、召回、Brier、per-scenario/per-variant、P50/P95、wall throughput、GPU 採樣及前後 tag digest。初次載入也計時；比較時注意快取及外部負載。中斷可保存已返回的 JSONL；相容的終止態成果可透過明示參數續跑。使用新輸出目錄；不要提交 benchmark 產物。
 
 預設 20 種情境 × 16 組固定種子變化，獨立的場景配置而非一張圖的縮放副本：空海、軍艦外觀、漁船、貨船、帆船、救援艇、游泳者、疑似求救、貨櫃、漂流木、浮標、油膜外觀、重煙、雙船、霧中不明船影、白浪、空救生圈、漁船救生圈、貨船加漂流木、救援艇加落水求救。畫面是程序生成的圖像插畫，並非真實照片；同樣式模板存在相依性，不能使用 320 作為自然海上影像獨立樣本數。只測可見線索，不推論國籍、真實身分、地點或實際救援決策。前一版 pilot 的 16 個照片風格來源與 32 退化變體必須分開報告。各類別少數正例與不平衡需明示；整體 accuracy 不能取代逐類別召回及 macro F1。後續需獨立照片風格資料及人工複核、盲測，才有外部效度。模型未真實驗收，不將合成測試或 mock 說成模型實測。
 
 Ollama API 參考：https://ollama.com/library/d3 及 https://docs.ollama.com/capabilities/decision
 
 Response integrity: an explicit truncation flag invalidates the entire image response even when all IDs are present. Nonfinite/overflowing JSON numbers are rejected during decoding, before the response reaches JSONL persistence; such a request is retained as a missing-result observation and the next image is evaluated. No raw invalid numeric JSON is copied into structured logs.
+
+## 影像級安全續跑（候選）
+僅接受同版程式產生的終止態（非 running）成果；確認舊程序與 Ollama 請求已完全停止。範例：
+
+    python -m dme.d3_vision_benchmark --model d3:2b-q8_0 --resume-from benchmark/d3-original --confirm-resume-stopped --out benchmark/d3-resumed
+
+必須使用相同模型清單、資料集指紋、選定影像順序、variant、repeat、threshold、timeout、監控設定、程式/Python/endpoint。自建資料集預設讀取舊輸出 dataset/；外部或之前續跑的資料集須明示原 --dataset。驗證舊本機 OS 寫入鎖、summary/result 一致、JSONL SHA-256、逐圖答案 ID/有效分數及 raw response 一致、前後及當前模型 digest。僅完整影像請求重用；錯誤或未執行重新推論。來源只讀，新輸出目錄；128 MiB 單模型、256 MiB 全部來源 log 上限。無非正常斷電復原、遠端請求取消或不合作寫入者保護。統計分開 fresh/reused，GPU/latency/throughput 只觀測本次執行；不得當作完整不中斷效能。每模型至少三次當次完整新請求後，使用中位數延遲推估該模型未完成的新請求，不是跨模型總 ETA，也不保存跨程序 ETA 歷史。Windows OS lease 實機待驗。

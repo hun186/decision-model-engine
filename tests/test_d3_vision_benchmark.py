@@ -112,3 +112,60 @@ def test_bad_response_is_missing_and_next_image_still_runs(tmp_path,bad_response
     assert len(log)==2 and log[0]["error"]=="ValueError"
     assert all(v is None for v in log[0]["scores"].values())
     assert log[1]["error"] is None
+
+
+def test_resume_verified_complete_images_only_and_preserves_source(tmp_path):
+    from dme import vision_resume as vr
+    from dme.native_output_lock import output_lease
+    p=f.generate(tmp_path/"data",per_scenario=1)
+    m,rows,root,_=b.load_dataset(p,{"base"},3)
+    calls=[]
+    def handler(req):
+        if req.url.path=="/api/tags":
+            return httpx.Response(200,json={"models":[{"name":"d3:2b-q8_0","digest":"a"*64}]})
+        calls.append(req)
+        if len(calls)==2:return httpx.Response(503)
+        return httpx.Response(200,json={"answers":{q:{"type":"noul","noul":.1} for q in f.QUESTIONS}})
+    old=tmp_path/"old";old.mkdir()
+    model="d3:2b-q8_0"
+    with output_lease(old,create=True):
+        with httpx.Client(base_url="http://127.0.0.1:11434",transport=httpx.MockTransport(handler)) as client:
+            result=b.run_model(client,model,m,rows,root,old/"d3_2b-q8_0",1,.5,b.monitor_factory("none"))
+        b.write_report(old/"summary.json",{"run_status":"completed_with_errors","resume_protocol":"d3-terminal-v1",
+            "resume_signature":"sig","models":[model],"configs":[result]})
+        with pytest.raises(ValueError,match="lease unavailable"):
+            vr.load(old,"sig",[model],rows,1,m["questions"],b.parse_answers)
+    before={p.relative_to(old):p.read_bytes() for p in old.rglob("*") if p.is_file()}
+    reused,identities,source_hash=vr.load(old,"sig",[model],rows,1,m["questions"],b.parse_answers)
+    assert len(reused[model])==2 and identities[model]=="a"*64
+    calls.clear()
+    with httpx.Client(base_url="http://127.0.0.1:11434",transport=httpx.MockTransport(handler)) as client:
+        resumed=b.run_model(client,model,m,rows,root,tmp_path/"new",1,.5,b.monitor_factory("none"),
+                            reused=reused[model],source_hash=source_hash,expected_digest=identities[model])
+    assert len(calls)==1 and resumed["status"]=="completed"
+    assert resumed["represented_image_requests"]==3 and resumed["reused_image_requests"]==2
+    assert resumed["attempted_image_requests"]==1 and resumed["fresh_valid_decisions"]==16
+    assert resumed["returned_valid_decisions"]==48
+    assert before=={p.relative_to(old):p.read_bytes() for p in old.rglob("*") if p.is_file()}
+    with pytest.raises(ValueError,match="incompatible"):
+        vr.load(old,"other",[model],rows,1,m["questions"],b.parse_answers)
+    with (old/"d3_2b-q8_0"/"requests.jsonl").open("ab") as fp:fp.write(b"{}\n")
+    with pytest.raises(ValueError,match="checksum"):
+        vr.load(old,"sig",[model],rows,1,m["questions"],b.parse_answers)
+
+
+def test_resume_model_digest_change_rejects_before_requests(tmp_path):
+    model="d3:2b-q8_0"
+    def handler(req):
+        assert req.url.path=="/api/tags"
+        return httpx.Response(200,json={"models":[{"name":model,"digest":"b"*64}]})
+    with httpx.Client(base_url="http://127.0.0.1:11434",transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(ValueError,match="digest changed"):
+            b.run_model(client,model,{},[],tmp_path,tmp_path/"new",1,.5,b.monitor_factory("none"),
+                        expected_digest="a"*64)
+
+
+def test_resume_requires_confirmation(tmp_path):
+    with pytest.raises(SystemExit) as exc:
+        b.main(["--resume-from",str(tmp_path/"old"),"--out",str(tmp_path/"new")])
+    assert exc.value.code==2 and not (tmp_path/"new").exists()
