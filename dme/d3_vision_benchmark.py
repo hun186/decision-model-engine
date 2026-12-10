@@ -90,6 +90,8 @@ def request_payload(model,raw,manifest):
 
 
 def parse_answers(response,keys):
+    if response.get("truncated"):
+        raise ValueError("backend truncated input")
     answers=response.get("answers")
     if not isinstance(answers,dict) or set(answers)!=set(keys):
         raise ValueError("missing or unexpected answer IDs")
@@ -105,6 +107,13 @@ def _invalid_constant(value):
     raise ValueError("nonfinite JSON value")
 
 
+def _finite_float(value):
+    number=float(value)
+    if not math.isfinite(number):
+        raise ValueError("overflowing JSON number")
+    return number
+
+
 def ask(client,model,raw,manifest):
     start=time.perf_counter();response=None;error=None
     try:
@@ -112,7 +121,7 @@ def ask(client,model,raw,manifest):
         res=client.post("/v1/systemone",json=request_payload(model,raw,manifest))
         res.raise_for_status()
         if len(res.content)>32*1024*1024:raise ValueError("response exceeds limit")
-        response=json.loads(res.content,parse_constant=_invalid_constant)
+        response=json.loads(res.content,parse_constant=_invalid_constant,parse_float=_finite_float)
         scores=parse_answers(response,manifest["questions"])
     except (httpx.HTTPError,ValueError,TypeError,AttributeError) as exc:
         error=type(exc).__name__

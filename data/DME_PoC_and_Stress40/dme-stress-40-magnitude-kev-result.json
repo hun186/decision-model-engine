@@ -1,0 +1,1338 @@
+{
+  "backend": "openai-compatible-categorical",
+  "requested_model": "hf:mradermacher/kev-9b-merged-GGUF/kev-9b-merged.Q4_K_S.gguf",
+  "decision_protocol": "chat_json_boolean",
+  "score_semantics": "unavailable_categorical",
+  "question_batch": 20,
+  "document_mode": "chunked",
+  "question_language": "zh",
+  "requested_evidence_mode": "shadow_audit",
+  "evidence_mode": "off",
+  "recovery_enabled": false,
+  "threshold_applied": false,
+  "pairs": 40,
+  "evaluated_window_pairs": 160,
+  "requests": 8,
+  "elapsed_seconds": 148.9360144000002,
+  "model_usage": {
+    "reported_calls": 8,
+    "unknown_calls": 0,
+    "prompt_tokens": 51910,
+    "completion_tokens": 1784,
+    "total_tokens": 53694
+  },
+  "call_metrics": [
+    {
+      "questions": 20,
+      "elapsed_seconds": 19.660565199999837,
+      "usage": {
+        "prompt_tokens": 6617,
+        "completion_tokens": 223,
+        "total_tokens": 6840
+      }
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 19.67995620000147,
+      "usage": {
+        "prompt_tokens": 6758,
+        "completion_tokens": 223,
+        "total_tokens": 6981
+      }
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 19.257662099998925,
+      "usage": {
+        "prompt_tokens": 6618,
+        "completion_tokens": 223,
+        "total_tokens": 6841
+      }
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 19.010472599999048,
+      "usage": {
+        "prompt_tokens": 6759,
+        "completion_tokens": 223,
+        "total_tokens": 6982
+      }
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 19.026730799998404,
+      "usage": {
+        "prompt_tokens": 6668,
+        "completion_tokens": 223,
+        "total_tokens": 6891
+      }
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 19.111928799999077,
+      "usage": {
+        "prompt_tokens": 6809,
+        "completion_tokens": 223,
+        "total_tokens": 7032
+      }
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 17.608432200000607,
+      "usage": {
+        "prompt_tokens": 5770,
+        "completion_tokens": 223,
+        "total_tokens": 5993
+      }
+    },
+    {
+      "questions": 20,
+      "elapsed_seconds": 15.579267499999332,
+      "usage": {
+        "prompt_tokens": 5911,
+        "completion_tokens": 223,
+        "total_tokens": 6134
+      }
+    }
+  ],
+  "results": [
+    {
+      "document_id": "NEWS-STRESS-001",
+      "window_count": 4,
+      "decisions": [
+        {
+          "requirement_id": "CR01",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR02",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR03",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR04",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR05",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR06",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR07",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR08",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR09",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": true
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": true
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR10",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": true
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR11",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": true
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR12",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": true
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR13",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": true
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR14",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": true
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR15",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": true
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR16",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": true
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR17",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": true
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR18",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": true
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR19",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": true
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR20",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": true
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR21",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": true
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR22",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": true
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR23",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR24",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR25",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR26",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR27",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR28",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR29",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR30",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR31",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR32",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR33",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR34",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR35",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR36",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR37",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": true
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR38",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "uncertain",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": false
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR39",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": true
+            }
+          ]
+        },
+        {
+          "requirement_id": "CR40",
+          "aspect_id": "overall",
+          "score": null,
+          "score_semantics": "unavailable_categorical",
+          "status": "relevant",
+          "units": [],
+          "window_decisions": [
+            {
+              "char_start": 0,
+              "char_end": 4164,
+              "match": false
+            },
+            {
+              "char_start": 3964,
+              "char_end": 8155,
+              "match": false
+            },
+            {
+              "char_start": 7955,
+              "char_end": 12238,
+              "match": false
+            },
+            {
+              "char_start": 12038,
+              "char_end": 14900,
+              "match": true
+            }
+          ]
+        }
+      ],
+      "matched_requirements": [
+        "CR01",
+        "CR02",
+        "CR03",
+        "CR06",
+        "CR07",
+        "CR08",
+        "CR09",
+        "CR10",
+        "CR11",
+        "CR12",
+        "CR13",
+        "CR14",
+        "CR15",
+        "CR16",
+        "CR17",
+        "CR18",
+        "CR19",
+        "CR20",
+        "CR21",
+        "CR22",
+        "CR37",
+        "CR39",
+        "CR40"
+      ]
+    }
+  ],
+  "limitations": [
+    "categorical decisions, not native Noul probabilities",
+    "classification only; no passage evidence or recovery",
+    "multi-window all-false is uncertain, matching native negative coverage convention",
+    "usage totals cover reported calls only"
+  ],
+  "input_sha256": "524b11b28737f4937c91f76a960282c00cb6a23954796c047136557e7bef09c0"
+}

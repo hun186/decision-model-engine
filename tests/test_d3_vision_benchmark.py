@@ -82,3 +82,33 @@ def test_complete_model_run_records_raw_and_scores(tmp_path):
     assert result["returned_valid_decisions"]==32
     assert len((tmp_path/"run"/"requests.jsonl").read_text().splitlines())==2
     assert (tmp_path/"run"/"decisions.csv").exists()
+
+
+
+@pytest.mark.parametrize("bad_response",["truncated","overflow"])
+def test_bad_response_is_missing_and_next_image_still_runs(tmp_path,bad_response):
+    p=f.generate(tmp_path/"data",per_scenario=1)
+    m,rows,root,_=b.load_dataset(p,{"base"},2)
+    calls=[]
+    def handler(req):
+        if req.url.path=="/api/tags":
+            return httpx.Response(200,json={"models":[{"name":"d3:2b-q8_0","digest":"a"*64}]})
+        calls.append(req)
+        answers={q:{"type":"noul","noul":.1} for q in f.QUESTIONS}
+        if len(calls)==1:
+            if bad_response=="truncated":
+                return httpx.Response(200,json={"truncated":True,"answers":answers})
+            # JSON exponent overflow is not a parse_constant case.
+            raw=json.dumps({"answers":answers}).replace("0.1","1e999",1)
+            return httpx.Response(200,content=raw,headers={"content-type":"application/json"})
+        return httpx.Response(200,json={"answers":answers})
+    with httpx.Client(base_url="http://127.0.0.1:11434",transport=httpx.MockTransport(handler)) as client:
+        result=b.run_model(client,"d3:2b-q8_0",m,rows,root,tmp_path/"run",1,.5,b.monitor_factory("none"))
+    assert len(calls)==2 and result["status"]=="completed_with_errors"
+    assert result["attempted_image_requests"]==2
+    assert result["complete_image_responses"]==1
+    assert result["returned_valid_decisions"]==16
+    log=[json.loads(line) for line in (tmp_path/"run"/"requests.jsonl").read_text().splitlines()]
+    assert len(log)==2 and log[0]["error"]=="ValueError"
+    assert all(v is None for v in log[0]["scores"].values())
+    assert log[1]["error"] is None
