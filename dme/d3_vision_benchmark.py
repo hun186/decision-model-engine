@@ -58,7 +58,7 @@ def load_dataset(path,variants,limit=None):
     with path.open("rb") as f:raw=f.read(MAX_MANIFEST+1)
     if len(raw)>MAX_MANIFEST:raise ValueError("manifest exceeds limit")
     m=json.loads(raw)
-    if m.get("schema") not in ("d3-maritime-pilot-v1","d3-maritime-procedural-v2"):
+    if m.get("schema") not in ("d3-maritime-pilot-v1","d3-maritime-procedural-v2","d3-maritime-reviewed-photo-v1"):
         raise ValueError("unsupported maritime dataset")
     if set(m["questions"])!=set(fixtures.QUESTIONS) or set(m["labels_zh"])!=set(fixtures.QUESTIONS):
         raise ValueError("predicate set mismatch")

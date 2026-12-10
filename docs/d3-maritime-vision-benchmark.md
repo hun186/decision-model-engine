@@ -43,3 +43,18 @@ Response integrity: an explicit truncation flag invalidates the entire image res
 
 ## 統計診斷與配對比較（候選）
 各模型 result.json 的 statistical_diagnostics 提供各 variant 首次 repeat 的正負例、缺漏、召回/特異度 nominal Wilson 95% 區間、0.1–0.9 門檻掃描、score >=0.9 高信心假陽性及 <=0.1 高信心假陰性。門檻掃描僅描述同一測試資料，不選最佳門檻、不改模型或業務政策。Wilson 假定獨立 Bernoulli 樣本；共用合成模板，僅供描述。paired_comparison.json 比較同一測試計畫內完整且 digest 驗證通過的模型，按 variant 分開、每場景等權、只用第一輪，核對相同場景/圖片/標籤。以 500 次固定種子、依情境分層的場景重抽樣估計 B-A 平均場景準確率差及條件式 95% 區間；不足 20 個場景或任一有標籤分層不足 2 張時不產生區間。非完整/身分未驗證的模型不參與配對。無多重比較校正、不宣稱顯著性或真實海況泛化，不自動選定模型、門檻或實際救援處置。
+
+## 獨立寫實合成照片的雙人標註流程（候選）
+僅匯入操作者自行提供、確認有權使用的虛構合成照片；不下載真實海事影像、不自動生成或標註真實照片。安裝 .[vision] 後：
+
+    python -m dme.maritime_dataset prepare --images D:/maritime-synthetic-photos --out benchmark/d3-photo-review
+
+建立去除圖片內嵌中繼資料的 PNG、匿名圖片 ID、inventory.json、兩份獨立空白 review_a.csv/review_b.csv 和 provenance.json、question_guide.json。每位審查者只看匿名圖片與題目指南，不看另一份標註、原始生成提詞或模型結果。逐題填 0、1、U（不確定），空白拒絕。操作者填寫 provenance.json 的來源場景 ID、生成家族、情境、兩個不同匿名審查者 ID 及三項明示確認，避免把同一基礎場景的衍生圖算作獨立樣本。這些確認不是系統對實際盲審的證明。原檔與生成工作區不得提交公開 repo。
+
+    python -m dme.maritime_dataset build --review benchmark/d3-photo-review --out benchmark/d3-photo-reviewed --min-positive 50 --min-negative 50
+
+只採兩人同意的 0/1，分歧或不確定為 null，不猜測或自動仲裁。驗證匿名 ID/圖片 SHA-256、像素重複、完整標註與來源場景唯一性。review_quality.json 逐題列正負例、未知、分歧、雙方均二元時的一致率及不足 50 正例提示；min-positive/min-negative 是可選強制門檻（預設 0）。像素完全重複拒絕，但近似圖與實際來源獨立性仍需人工核對。兩人一致不等於客觀真值或外部效度。建置最後才寫 dataset.json；不含審查者 ID 或原始檔名。
+
+    python -m dme.d3_vision_benchmark --dataset benchmark/d3-photo-reviewed --model d3:2b-q8_0 --model d3:4b-q8_0
+
+新 schema 與插畫/Pilot 分開測試。此工項只提供匯入及標註工具，尚無新增獨立照片語料、人工標註或真實推論成果。先確認實際標註品質再做大型實驗，不得依分數自動採取救援或其他現實處置。
