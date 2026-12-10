@@ -99,7 +99,7 @@ def parse_answers(response,keys):
     for key in keys:
         row=answers[key]
         score=row.get("noul") if isinstance(row,dict) and row.get("type")=="noul" else None
-        result[key]=float(score) if type(score) in (float,int) and math.isfinite(score) and 0<=score<=1 else None
+        result[key]=float(score) if type(score) in (float,int) and 0<=score<=1 and math.isfinite(score) else None
     return result
 
 

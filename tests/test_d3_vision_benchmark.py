@@ -41,7 +41,7 @@ def test_request_exactly_one_image_all_questions_no_gold(tmp_path):
     assert len(calls)==1 and len(scores)==16 and all(v==.6 for v in scores.values())
 
 
-@pytest.mark.parametrize("value",[True,-.1,1.1,float("nan"),"0.9"])
+@pytest.mark.parametrize("value",[True,-.1,1.1,float("nan"),"0.9",10**400])
 def test_invalid_probability_is_missing(value):
     assert b.parse_answers({"answers":{"q":{"type":"noul","noul":value}}},["q"])=={"q":None}
 
