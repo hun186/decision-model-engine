@@ -20,6 +20,9 @@ import httpx
 from . import maritime_fixtures as fixtures
 from .benchmark import write_report
 from .native_matrix import monitor_factory
+from .native_output_lock import output_lease
+from . import native_resume, vision_resume
+from contextlib import ExitStack
 
 MODEL=re.compile(r"d3(?::(?:latest|(?:2b|4b|9b|27b)(?:-q8_0)?))?\Z",re.I)
 MAX_IMAGE=8*1024*1024
@@ -187,13 +190,18 @@ def export_csv(path,rows):
         writer.writeheader();writer.writerows(rows)
 
 
-def run_model(client,model,manifest,records,root,out,repeat,threshold,monitor):
+def run_model(client,model,manifest,records,root,out,repeat,threshold,monitor,*,
+              reused=None,source_hash=None,expected_digest=None):
     out.mkdir(exist_ok=False)
-    rows=[];latencies=[];requests=0;valid_requests=0;status="running"
+    reused=reused or {}
+    rows=[];latencies=[];successful_latencies=[];requests=0;valid_requests=0
+    represented=0;reused_count=0;status="running"
     expected=tags(client)[canonical(model)]
     initial_digest=expected.get("digest")
     if not isinstance(initial_digest,str) or not re.fullmatch(r"(?:sha256:)?[0-9a-fA-F]{64}",initial_digest):
         raise ValueError("missing model digest")
+    if expected_digest is not None and initial_digest!=expected_digest:
+        raise ValueError("resumed model digest changed")
     start=time.perf_counter()
     planned=len(records)*repeat
     mon=monitor()
@@ -202,23 +210,42 @@ def run_model(client,model,manifest,records,root,out,repeat,threshold,monitor):
             for rep in range(1,repeat+1):
                 for record in records:
                     raw=read_image(root,record)
-                    scores,obs=ask(client,model,raw,manifest)
-                    requests+=1
-                    latencies.append(obs["elapsed_seconds"])
-                    valid_requests+=all(v is not None for v in scores.values())
+                    prior=reused.get((record["image_id"],rep))
+                    is_reused=prior is not None
+                    if is_reused:
+                        scores=prior["scores"]
+                        obs={**prior,"resume_reused":True,
+                             "resume_origin_summary_sha256":prior.get("resume_origin_summary_sha256",source_hash)}
+                    else:
+                        scores,obs=ask(client,model,raw,manifest)
+                        obs["resume_reused"]=False
+                    entry={"image_id":record["image_id"],"repeat":rep,"scores":scores,**obs}
                     # Persist each response immediately; never store the base64 request.
-                    log.write(json.dumps({"image_id":record["image_id"],"repeat":rep,"scores":scores,**obs},
-                                         ensure_ascii=False,allow_nan=False)+"\n")
+                    log.write(json.dumps(entry,ensure_ascii=False,allow_nan=False)+"\n")
                     log.flush()
+                    full=all(v is not None for v in scores.values())
+                    represented+=1
+                    valid_requests+=full
+                    if is_reused:
+                        reused_count+=1
+                    else:
+                        requests+=1
+                        latencies.append(obs["elapsed_seconds"])
+                        if full:successful_latencies.append(obs["elapsed_seconds"])
                     for q,score in scores.items():
                         rows.append({"model":model,"image_id":record["image_id"],"scene_id":record["scene_id"],
                             "scenario":record.get("scenario",record.get("scene_title_zh","unspecified")),
                             "variant":record["variant"],"repeat":rep,"question":q,"gold":record["gold"][q],
-                            "score":score,"prediction":int(score>=threshold) if score is not None else None})
-                    if requests==1 or requests%10==0 or requests==planned:
-                        print(f"[{model}] {requests}/{planned} images; full responses={valid_requests}; "
+                            "score":score,"prediction":int(score>=threshold) if score is not None else None,
+                            "resume_reused":is_reused})
+                    if represented==1 or represented%10==0 or represented==planned:
+                        remaining=sum((r["image_id"],rr) not in reused for rr in range(1,repeat+1) for r in records)-requests
+                        eta=statistics.median(successful_latencies)*remaining if len(successful_latencies)>=3 else None
+                        display=f"{eta:.0f}s" if eta is not None else "unknown"
+                        print(f"[{model}] {represented}/{planned} images; fresh={requests}; reused={reused_count}; "
+                              f"full responses={valid_requests}; model ETA={display}; "
                               f"elapsed={time.perf_counter()-start:.1f}s",flush=True)
-        status="completed" if requests==planned and valid_requests==planned else "completed_with_errors"
+        status="completed" if represented==planned and valid_requests==planned else "completed_with_errors"
     except KeyboardInterrupt:
         status="interrupted"
     except (OSError,ValueError,KeyError,TypeError,httpx.HTTPError):
@@ -234,18 +261,28 @@ def run_model(client,model,manifest,records,root,out,repeat,threshold,monitor):
     by_scenario={s:quality([r for r in rows if r["scenario"]==s]) for s in sorted({r["scenario"] for r in rows})}
     result={"model":model,"status":status,"initial_model_metadata":expected,"final_digest":final_digest,
         "identity_verified":identity_ok,"planned_image_requests":planned,"attempted_image_requests":requests,
+        "represented_image_requests":represented,"reused_image_requests":reused_count,
+        "requests_sha256":vision_resume.file_digest(out/"requests.jsonl") if (out/"requests.jsonl").is_file() else None,
         "complete_image_responses":valid_requests,"planned_decisions":planned*len(manifest["questions"]),
-        "returned_valid_decisions":sum(r["score"] is not None for r in rows),"wall_seconds":wall,
+        "returned_valid_decisions":sum(r["score"] is not None for r in rows),
+        "fresh_valid_decisions":sum(r["score"] is not None and not r["resume_reused"] for r in rows),"wall_seconds":wall,
         "latency_p50_ms":1000*percent(latencies,.5) if latencies else None,
         "latency_p95_ms":1000*percent(latencies,.95) if latencies else None,
-        "valid_decisions_per_wall_second":ratio(sum(r["score"] is not None for r in rows),wall),
+        "valid_decisions_per_wall_second":ratio(sum(r["score"] is not None and not r["resume_reused"] for r in rows),wall),
         "quality":quality(rows),"by_variant":by_variant,"by_scenario":by_scenario,"gpu":mon.report(),
-        "quality_scope":"attempted image runs only; compare only completed identity-verified runs; missing responses count as errors"}
+        "quality_scope":"represented image runs including explicitly reused results; missing responses count as errors",
+        "timing_scope":"fresh requests only; wall includes reuse and local overhead; not an uninterrupted benchmark" if reused_count else
+                       "fresh requests only; first request may include cold load"}
     write_report(out/"result.json",result)
     return result
 
 
 def main(argv=None):
+    with ExitStack() as resources:
+        return _main(argv,resources)
+
+
+def _main(argv,resources):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model",action="append",help="local installed D3 tag, repeat to compare sequentially; default d3:2b-q8_0")
     p.add_argument("--url",default="http://127.0.0.1:11434")
@@ -259,6 +296,8 @@ def main(argv=None):
     p.add_argument("--timeout",type=float,default=300)
     p.add_argument("--no-gpu-monitor",action="store_true")
     p.add_argument("--dataset-only",action="store_true")
+    p.add_argument("--resume-from",type=Path,help="compatible terminal benchmark output; copy full image requests")
+    p.add_argument("--confirm-resume-stopped",action="store_true",help="confirm old process and remote requests have stopped")
     p.add_argument("--out",type=Path,default=None,help="new output directory; default timestamped benchmark/d3-vision-*")
     a=p.parse_args(argv)
     models=list(dict.fromkeys(canonical(m) for m in (a.model or ["d3:2b-q8_0"])))
@@ -266,7 +305,14 @@ def main(argv=None):
             or not 0<a.threshold<1 or not 1<=a.timeout<=1800 or not 1<=a.per_scenario<=100
             or (a.limit is not None and not 1<=a.limit<=6000)):
         p.error("invalid model or benchmark limits")
-    if a.dataset_only and a.dataset is not None:p.error("--dataset-only generates a new dataset")
+    if a.dataset_only and (a.dataset is not None or a.resume_from is not None):
+        p.error("--dataset-only generates a new dataset")
+    if (a.resume_from is not None)!=a.confirm_resume_stopped:
+        p.error("--resume-from requires --confirm-resume-stopped, and vice versa")
+    if a.resume_from is not None and a.dataset is None:
+        a.dataset=a.resume_from/"dataset"
+        if not (a.dataset/"dataset.json").is_file():
+            p.error("resume requires the original --dataset path for an external or previously resumed dataset")
     if a.dataset is None and a.variant not in ("base","all"):
         p.error("generated dataset contains base illustrations only; use --dataset for pilot variants")
     out=a.out or Path("benchmark")/datetime.now().strftime("d3-vision-%Y%m%d-%H%M%S-%f")
@@ -275,6 +321,7 @@ def main(argv=None):
         if a.dataset is not None:
             manifest,records,root,checksum=load_dataset(a.dataset,{a.variant},a.limit)
         out.mkdir(parents=True,exist_ok=False)
+        resources.enter_context(output_lease(out,create=True))
         if a.dataset is None:
             path=fixtures.generate(out/"dataset",per_scenario=a.per_scenario,seed=a.seed)
             manifest,records,root,checksum=load_dataset(path,{a.variant},a.limit)
@@ -283,7 +330,20 @@ def main(argv=None):
     print(f"Dataset: {len(records)} images, {len({r['scene_id'] for r in records})} source scene IDs, "
           f"{len(manifest['questions'])} questions per request; output {out}",flush=True)
     if a.dataset_only:return 0
+    plan={"dataset_sha256":checksum,"image_ids":[r["image_id"] for r in records],"models":models,
+          "variant":a.variant,"repeat":a.repeat,"threshold":a.threshold,"timeout":a.timeout,
+          "gpu_monitor":not a.no_gpu_monitor}
+    signature=native_resume.signature(plan,url,Path(fixtures.__file__))
+    reused={};identities={};source_hash=None
+    if a.resume_from is not None:
+        try:
+            reused,identities,source_hash=vision_resume.load(a.resume_from,signature,models,records,a.repeat,
+                                                            manifest["questions"],parse_answers)
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            p.error("resume source active, corrupt or incompatible; use same code, dataset and execution settings")
     report={"schema":"dme-d3-vision-result-v2","dataset_schema":manifest["schema"],"dataset_sha256":checksum,
+        "resume_protocol":"d3-terminal-v1","resume_signature":signature,
+        "resume_source_summary_sha256":source_hash,"resume_selected_image_requests":sum(map(len,reused.values())),
         "dataset_source":manifest["source"],"image_count":len(records),"scene_count":len({r["scene_id"] for r in records}),
         "questions_per_request":len(manifest["questions"]),"variant":a.variant,"repeat":a.repeat,
         "threshold":a.threshold,"models":models,"configs":[],"run_status":"running",
@@ -298,11 +358,14 @@ def main(argv=None):
             installed=tags(client)
             if any(canonical(m) not in installed for m in models):
                 raise ValueError("requested local model not installed; use ollama pull")
+            if any(installed[model].get("digest")!=value for model,value in identities.items()):
+                raise ValueError("resumed model digest changed")
             version=client.get("/api/version");version.raise_for_status()
             report["server_version"]=version.json()
             for model in models:
                 result=run_model(client,model,manifest,records,root,out/model.replace(":","_"),a.repeat,a.threshold,
-                    monitor_factory("none" if a.no_gpu_monitor else "local"))
+                    monitor_factory("none" if a.no_gpu_monitor else "local"),
+                    reused=reused.get(model),source_hash=source_hash,expected_digest=identities.get(model))
                 report["configs"].append(result)
                 write_report(out/"summary.json",report)
                 if result["status"]=="interrupted":
@@ -318,6 +381,7 @@ def main(argv=None):
     for c in report["configs"]:
         summary.append({"model":c["model"],"status":c["status"],"identity_verified":c["identity_verified"],
             "planned_image_requests":c["planned_image_requests"],"attempted_image_requests":c["attempted_image_requests"],
+            "represented_image_requests":c["represented_image_requests"],"reused_image_requests":c["reused_image_requests"],
             "complete_image_responses":c["complete_image_responses"],"latency_p50_ms":c["latency_p50_ms"],
             "latency_p95_ms":c["latency_p95_ms"],"valid_decisions_per_wall_second":c["valid_decisions_per_wall_second"],
             "macro_f1_missing_positive_as_fn":c["quality"]["macro_f1_missing_positive_as_fn"],**c["quality"]["overall"]})
