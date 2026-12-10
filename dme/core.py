@@ -89,12 +89,19 @@ class Backend(Protocol):
 class SystemOneBackend:
     # httpx.Client supports sharing between threads; provider throughput remains unverified.
     supports_parallel_documents = True
-    def __init__(self, url: str, key: str='', *, provider: Literal['kev','clef']='kev', model: str|None=None, transport=None):
+    def __init__(self, url: str, key: str='', *, provider: Literal['kev','clef']='kev', model: str|None=None, transport=None, benchmark_trusted_lan_http=False):
         if provider not in ('kev','clef'): raise ValueError('unsupported provider')
         u=urlsplit(url)
         if u.scheme not in ('http','https') or not u.hostname or u.username or u.password or u.query or u.fragment:
             raise ValueError('invalid configured backend URL')
-        if u.scheme=='http' and u.hostname not in ('127.0.0.1','localhost','::1'):
+        if benchmark_trusted_lan_http:
+            # Explicit synthetic operator benchmark only. No normal service/profile
+            # configuration exposes this flag; never send an API key over LAN HTTP.
+            from .benchmark_connection import benchmark_endpoint
+            benchmark_endpoint(url,trusted_lan_http=True)
+            if u.scheme=='http' and u.hostname not in ('127.0.0.1','localhost','::1') and key:
+                raise ValueError('credentials prohibited over benchmark LAN HTTP')
+        elif u.scheme=='http' and u.hostname not in ('127.0.0.1','localhost','::1'):
             raise ValueError('remote backend requires HTTPS')
         self.name=provider+'-systemone'
         self.model=model or ('kev-latest' if provider=='kev' else 'clef-flash')
