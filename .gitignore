@@ -6,3 +6,6 @@ benchmark-results*.json
 .env
 
 config/private/
+
+# Generated local benchmark images and results
+benchmark/d3-*/
