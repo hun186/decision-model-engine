@@ -496,7 +496,7 @@ def main():
     p.add_argument("--compare-shared",action=argparse.BooleanOptionalAction,default=None,help="run original and shared-state audit separately")
     p.add_argument("--out",type=Path,required=True,help="new directory, never overwrite")
     p.add_argument("--resume-from",type=Path,help="stopped compatible dual quality run; copy complete lanes to new output")
-    p.add_argument("--eta-history",type=Path,action="append",default=[],help="compatible stopped dual quality output directory; repeatable, read-only")
+    p.add_argument("--eta-history",type=Path,action="append",default=[],help="compatible stopped dual quality output directory (overlapping workloads allowed); repeatable, read-only")
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
     config_path=None if a.no_config else a.config or (DEFAULT_CONFIG if DEFAULT_CONFIG.is_file() else None)
@@ -601,12 +601,37 @@ def main():
     planned=len(models)*len(datasets)*(len(probes)*a.repeat+len(quality)*a.quality_repeat*len(modes))
     plan["planned_cases"]=planned
     plan["resume_signature"]=native_resume.signature(plan,a.url,FIXTURE/"evaluate_stress.py")
-    eta_samples,history_count={},0
+    eta_samples,history_count,eta_identities={},0,{}
+    history_discarded=0
     if a.eta_history:
+        if len(a.eta_history)>16:
+            p.error("select at most 16 ETA history directories")
         try:
-            eta_samples,history_count=native_eta.load_history(a.eta_history,plan)
+            eta_samples,history_count,eta_identities=native_eta.load_history(
+                a.eta_history,plan,a.url,FIXTURE/"evaluate_stress.py")
         except (OSError,ValueError,KeyError,TypeError):
             p.error("ETA history is incompatible or damaged; omit it or select a compatible stopped matrix")
+        # Advisory history must not prevent a new experiment because a model
+        # changed or metadata is unavailable. Discard its samples instead.
+        if not a.plan_only:
+            for model_key,expected in list(eta_identities.items()):
+                backend_name,model=model_key
+                client=None
+                compatible=False
+                try:
+                    client=SystemOneBackend(a.url,provider=backend_name.removesuffix("-systemone"),model=model,
+                                            benchmark_trusted_lan_http=a.trusted_lan_http)
+                    compatible=native_resume.identity(inspect_endpoint(client),model)==expected
+                except (OSError,ValueError,KeyError,TypeError,httpx.HTTPError):
+                    pass
+                finally:
+                    if client is not None:
+                        client.close()
+                if not compatible:
+                    history_discarded+=native_eta.discard_model_history(eta_samples,model_key)
+                    eta_identities.pop(model_key)
+                    print(f"[ETA] discarded history for {model}: current identity changed or unavailable",flush=True)
+            history_count-=history_discarded
     print(json.dumps(plan,ensure_ascii=False,indent=2),flush=True)
     if a.plan_only:
         return
@@ -649,7 +674,9 @@ def main():
         report["worker_status"]=worker_status.snapshot()
         report["worker_status_scope"]="logical_client_slots_not_gpu_assignment"
         report["eta_history_observations"]=history_count
-        report["eta_limitations"]=["advisory only; historical model digest and GPU equivalence not independently verified for ETA",
+        report["eta_history_discarded_observations"]=history_discarded
+        report["eta_limitations"]=["advisory only; server-reported model identity checked, not replica or GPU equivalence",
+            "matching workload and policy across compatible plans; different model order/cache or concurrent load may alter wall time",
             "same-model/dataset other-batch fallback may be inaccurate; unknown and overdue lanes suppress total ETA",
             "lane wall time includes client creation, warmup, inference and checkpoint work; dispatch and model-transition overhead not separately estimated"]
     write_report(a.out/"matrix.json",report)
@@ -782,6 +809,13 @@ def main():
                 except (ValueError,KeyError,TypeError):
                     observed=set()
                 if len(observed)==1:
+                    ident=observed.pop()
+                    model_key=key[:2]
+                    if model_key in eta_identities and eta_identities[model_key]!=ident:
+                        removed=native_eta.discard_model_history(eta_samples,model_key)
+                        report["eta_live_identity_invalidated_observations"]=(
+                            report.get("eta_live_identity_invalidated_observations",0)+removed)
+                    eta_identities[model_key]=ident
                     report["lane_timings"].append({"lane":list(key),"wall_seconds":elapsed})
                     eta_samples.setdefault(key,[]).append(elapsed)
             if not persistence_failed.is_set():

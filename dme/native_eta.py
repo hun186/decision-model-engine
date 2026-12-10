@@ -16,10 +16,31 @@ def lane_keys(plan):
             for m in plan["models"] for d in plan["datasets"] for b in plan["quality_batches"]]
 
 
-def load_history(sources,plan):
+_SINGLETON_FIELDS=("probe_question_count","probe_sha256","input_sha256","gold_sha256")
+_COMPATIBLE_FIELDS=("case_workers","quality_repeat","quality_modes","quality_mode",
+                    "quality_reference_scope","endpoint_transport","gpu_monitor")
+
+
+def source_plan(report,current):
+    """Recover exactly the signed plan, not the mutable result fields."""
+    fields=set(current)-{"resume_signature",*_SINGLETON_FIELDS}
+    if len(report["datasets"])==1:
+        fields.update(_SINGLETON_FIELDS)
+    return {key:report[key] for key in fields}
+
+
+def load_history(sources,plan,endpoint,evaluator):
+    """Read verified compatible lanes from explicitly selected terminal matrices.
+
+    Different model lists, dataset lists and batch lists are allowed. Full
+    resume remains exact-plan only. Never reuse another fixture by label alone.
+    """
     samples={}
+    identities={}
     seen=set()
     accepted=0
+    targets={(m["provider"]+"-systemone",m["model"]):m for m in plan["models"]}
+    datasets={d["dataset"]:d for d in plan["datasets"]}
     for source in sources:
         source=Path(source)
         raw=(source/"matrix.json").read_bytes()
@@ -27,10 +48,17 @@ def load_history(sources,plan):
         if source_hash in seen:
             continue
         seen.add(source_hash)
-        lanes,_,verified_hash=native_resume.load_completed_lanes(source,plan,plan["resume_signature"])
+        report=json.loads(raw)
+        prior=source_plan(report,plan)
+        if (prior["probe_batches"] or prior["case_workers"]!=2 or
+                any(prior[k]!=plan[k] for k in _COMPATIBLE_FIELDS)):
+            raise ValueError("historical execution policy differs")
+        expected=native_resume.signature(prior,endpoint,evaluator)
+        lanes,source_identities,verified_hash=native_resume.load_completed_lanes(source,prior,expected)
         if verified_hash!=source_hash:
             raise ValueError("history changed during read")
-        report=json.loads(raw)
+        prior_models={(m["provider"]+"-systemone",m["model"]):m for m in prior["models"]}
+        prior_datasets={d["dataset"]:d for d in prior["datasets"]}
         observed=set()
         for entry in report.get("lane_timings",[]):
             key=tuple(entry["lane"])
@@ -40,9 +68,26 @@ def load_history(sources,plan):
             observed.add(key)
             if any(row.get("resume_reused") for row in lanes[key]):
                 raise ValueError("historical timing references reused work")
+            model_key=key[:2]
+            if (model_key not in targets or prior_models[model_key]!=targets[model_key]
+                    or key[2] not in datasets or prior_datasets[key[2]]!=datasets[key[2]]):
+                continue
+            ident=source_identities[model_key]
+            if model_key in identities and identities[model_key]!=ident:
+                raise ValueError("conflicting historical model identities")
+            identities[model_key]=ident
             samples.setdefault(key,[]).append(seconds)
             accepted+=1
-    return samples,accepted
+    return samples,accepted,identities
+
+
+def discard_model_history(samples,model_key):
+    """Return removed observation count; no inference or scheduling change."""
+    removed=0
+    for key in list(samples):
+        if key[:2]==model_key:
+            removed+=len(samples.pop(key))
+    return removed
 
 
 def forecast(keys,workers,samples,finished,active,now):
