@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import maritime_fixtures as fixtures
+from . import maritime_fixtures as fixtures, maritime_dataset
 from .benchmark import write_report
 from .native_matrix import monitor_factory
 from .native_output_lock import output_lease
@@ -81,6 +81,8 @@ def load_dataset(path,variants,limit=None):
         seen.add(image_id);pairs.add((scene,variant))
         read_image(path.parent,record)
         if "all" in variants or variant in variants:records.append(record)
+    if m["schema"]==maritime_dataset.SCHEMA:
+        maritime_dataset.validate_reviewed_manifest(m,path.parent)
     if limit is not None:records=records[:limit]
     if not records:raise ValueError("no selected images")
     return m,records,path.parent,digest(raw)

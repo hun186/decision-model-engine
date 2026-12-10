@@ -58,3 +58,5 @@ Response integrity: an explicit truncation flag invalidates the entire image res
     python -m dme.d3_vision_benchmark --dataset benchmark/d3-photo-reviewed --model d3:2b-q8_0 --model d3:4b-q8_0
 
 新 schema 與插畫/Pilot 分開測試。此工項只提供匯入及標註工具，尚無新增獨立照片語料、人工標註或真實推論成果。先確認實際標註品質再做大型實驗，不得依分數自動採取救援或其他現實處置。
+
+匯入新 reviewed-photo schema 時再核對 review_quality.json 雜湊、標籤數量、固定問題契約及唯一 base 場景，防止意外混入不一致的版本。此非密碼學簽章或獨立標註證明。具非全不透明 alpha 的影像拒絕，避免去除 alpha 時暴露原本不可見的像素；請先由操作者確認不透明版本後再標註。

@@ -91,3 +91,23 @@ def test_blank_template_has_no_gold_or_provenance_fields(tmp_path):
     with (review/"review_a.csv").open(encoding="utf-8-sig") as fp:row=next(csv.DictReader(fp))
     assert set(row)==set(d.LABEL_FIELDS) and all(row[q]=="" for q in f.QUESTIONS)
     assert "scenario" not in row and "original_filename" not in row
+
+
+def test_prepare_rejects_transparent_images(tmp_path):
+    src=tmp_path/"src";src.mkdir()
+    Image.new("RGBA",(48,48),(255,0,0,0)).save(src/"transparent.png")
+    with pytest.raises(ValueError,match="transparent"):d.prepare(src,tmp_path/"review")
+
+
+@pytest.mark.parametrize("fault",["sidecar","gold","question"])
+def test_reviewed_import_checks_quality_and_question_contract(tmp_path,fault):
+    review=setup(tmp_path);reviewed(review)
+    out=tmp_path/"dataset";d.build(review,out)
+    if fault=="sidecar":
+        with (out/"review_quality.json").open("ab") as fp:fp.write(b" ")
+    else:
+        p=out/"dataset.json";m=json.loads(p.read_bytes())
+        if fault=="gold":m["images"][0]["gold"]["vessel_visible"]=1
+        else:m["questions"]["vessel_visible"]["instructions"]="different question"
+        p.write_text(json.dumps(m),encoding="utf-8")
+    with pytest.raises(ValueError):b.load_dataset(out,{"base"})

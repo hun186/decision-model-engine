@@ -63,6 +63,11 @@ def normalize(raw):
             raise ValueError("only single-frame PNG/JPEG/WebP")
         if im.width*im.height>MAX_PIXELS or min(im.size)<32:
             raise ValueError("unsupported image dimensions")
+        # Transparency can hide RGB content. Do not silently reveal it or
+        # choose a compositing background that changes the annotation task.
+        if "A" in im.getbands() or "transparency" in im.info:
+            if im.convert("RGBA").getchannel("A").getextrema()[0]<255:
+                raise ValueError("transparent images require an operator-prepared opaque version")
         # A fresh RGB image does not inherit EXIF, ICC, text or other info.
         oriented=ImageOps.exif_transpose(im).convert("RGB")
         image=Image.new("RGB",oriented.size)
@@ -235,6 +240,37 @@ def build(review,out,*,min_positive=0,min_negative=0):
         "review_quality_sha256":sha((out/"review_quality.json").read_bytes()),
         "limitations":quality["limitations"]+["disagreements and unknown labels are unscored","not operational emergency labels"]})
     return quality
+
+
+def validate_reviewed_manifest(manifest,root):
+    """Check reviewed dataset sidecar and gold support, not reviewer authenticity."""
+    root=Path(root)
+    path=root/"review_quality.json"
+    if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError("invalid review quality path")
+    raw=read_limited(path,MAX_META)
+    if sha(raw)!=manifest.get("review_quality_sha256"):
+        raise ValueError("review quality checksum mismatch")
+    quality=json.loads(raw,object_pairs_hook=unique_object)
+    records=manifest["images"]
+    if (quality.get("schema")!="d3-maritime-review-quality-v1"
+            or quality.get("images")!=len(records)
+            or manifest["questions"]!=fixtures.QUESTIONS
+            or manifest["state"]!=fixtures.STATE
+            or manifest["labels_zh"]!=fixtures.LABELS
+            or set(quality["per_question"])!=set(fixtures.QUESTIONS)):
+        raise ValueError("review quality or predicate contract mismatch")
+    if any(r["variant"]!="base" or not all(safe_id(r[k]) for k in ("scene_id","scenario","generation_family"))
+           for r in records):
+        raise ValueError("reviewed manifest requires distinct base scenes")
+    if len({r["scene_id"] for r in records})!=len(records):
+        raise ValueError("duplicate reviewed source scene")
+    for q in fixtures.QUESTIONS:
+        expected={"positive":sum(r["gold"][q]==1 for r in records),
+                  "negative":sum(r["gold"][q]==0 for r in records),
+                  "unknown":sum(r["gold"][q] is None for r in records)}
+        if any(quality["per_question"][q].get(k)!=v for k,v in expected.items()):
+            raise ValueError("review quality label counts mismatch")
 
 
 def main(argv=None):
