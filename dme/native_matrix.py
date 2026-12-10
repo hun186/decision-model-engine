@@ -688,10 +688,13 @@ def _main(resources):
     eta_keys=native_eta.lane_keys(plan) if eta_enabled else []
     eta_finished=set(reused)
     eta_active={}
+    eta_calibration={}
     eta_last_print=[None]
     worker_status=WorkerStatus(a.case_workers) if eta_enabled else None
     if eta_enabled:
         report["lane_timings"]=[]
+        report["eta_prediction_errors"]=[]
+        report["eta_error_summary"]=native_eta.error_summary([])
         report["worker_status"]=worker_status.snapshot()
         report["worker_status_scope"]="logical_client_slots_not_gpu_assignment"
         report["eta_history_observations"]=history_count
@@ -699,6 +702,7 @@ def _main(resources):
         report["eta_limitations"]=["advisory only; server-reported model identity checked, not replica or GPU equivalence",
             "matching workload and policy across compatible plans; different model order/cache or concurrent load may alter wall time",
             "same-model/dataset other-batch fallback may be inaccurate; unknown and overdue lanes suppress total ETA",
+            "fallback correction is session-local, minimum three prior fresh fallback errors, median actual/raw ratio clipped to 0.5..2; not a confidence interval",
             "lane wall time includes client creation, warmup, inference and checkpoint work; dispatch and model-transition overhead not separately estimated"]
     write_report(a.out/"matrix.json",report)
     def save(row):
@@ -765,7 +769,8 @@ def _main(resources):
             return
         now=time.perf_counter()
         with save_lock:
-            estimate=native_eta.forecast(eta_keys,a.case_workers,eta_samples,eta_finished,eta_active,now)
+            estimate=native_eta.forecast(eta_keys,a.case_workers,eta_samples,eta_finished,eta_active,now,
+                                         calibration=eta_calibration)
             report["eta"]=estimate
             report["worker_status"]=worker_status.snapshot()
             previous=eta_last_print[0]
@@ -775,7 +780,8 @@ def _main(resources):
                 display=f"{value:.0f}s" if value is not None else "unknown"
                 print(f"[ETA] lanes {estimate['finished_lanes']}/{len(eta_keys)}; active={estimate['active_lanes']}; "
                       f"exact={estimate['exact_history_lanes']} fallback={estimate['same_model_dataset_fallback_lanes']}; "
-                      f"unknown={estimate['unknown_lanes']} overdue={estimate['overdue_lanes']}; remaining={display}",flush=True)
+                      f"corrected={estimate['corrected_fallback_lanes']} unknown={estimate['unknown_lanes']} "
+                      f"overdue={estimate['overdue_lanes']}; remaining={display}",flush=True)
                 for worker in report["worker_status"]:
                     lane=worker["lane"]
                     if lane is None:
@@ -796,6 +802,8 @@ def _main(resources):
         started=time.perf_counter()
         with save_lock:
             eta_active[key]=started
+            frozen_prediction=native_eta.lane_prediction(key,eta_samples,eta_calibration)
+            prediction_identity=eta_identities.get(key[:2])
         try:
             run_lane(provider,model,dataset_list,lane_quality)
         except BaseException:
@@ -834,9 +842,23 @@ def _main(resources):
                     model_key=key[:2]
                     if model_key in eta_identities and eta_identities[model_key]!=ident:
                         removed=native_eta.discard_model_history(eta_samples,model_key)
+                        for group in list(eta_calibration):
+                            if group[:2]==model_key:
+                                eta_calibration.pop(group)
                         report["eta_live_identity_invalidated_observations"]=(
                             report.get("eta_live_identity_invalidated_observations",0)+removed)
                     eta_identities[model_key]=ident
+                    # The estimate must precede the observation and must belong
+                    # to this observed identity. Do not score reused/failed lanes.
+                    if frozen_prediction["kind"]=="unknown" or prediction_identity==ident:
+                        error=native_eta.prediction_error(frozen_prediction,elapsed)
+                        report["eta_prediction_errors"].append({"lane":list(key),**error})
+                        report["eta_error_summary"]=native_eta.error_summary(report["eta_prediction_errors"])
+                        ratio=error["raw_actual_ratio"]
+                        if error["kind"]=="same_model_dataset_fallback" and native_eta.positive_seconds(ratio):
+                            eta_calibration.setdefault(key[:3],[]).append(ratio)
+                    else:
+                        report["eta_prediction_identity_exclusions"]=report.get("eta_prediction_identity_exclusions",0)+1
                     report["lane_timings"].append({"lane":list(key),"wall_seconds":elapsed})
                     eta_samples.setdefault(key,[]).append(elapsed)
             if not persistence_failed.is_set():
