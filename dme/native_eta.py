@@ -90,33 +90,82 @@ def discard_model_history(samples,model_key):
     return removed
 
 
-def forecast(keys,workers,samples,finished,active,now):
+def lane_prediction(key,samples,calibration=None):
+    """Freeze an advisory duration using only observations available now."""
+    values=[v for v in samples.get(key,[]) if positive_seconds(v)]
+    kind="exact"
+    if not values:
+        kind="same_model_dataset_fallback"
+        values=[v for k,vs in samples.items() if k[:3]==key[:3] for v in vs if positive_seconds(v)]
+    if not values:
+        return {"kind":"unknown","sample_count":0,"raw_seconds":None,
+                "factor":1.0,"estimated_seconds":None,"calibration_count":0}
+    raw=statistics.median(values)
+    # Exact history already learns from observed durations. Only correct the
+    # more uncertain other-batch estimate, and only after fresh held-out errors.
+    ratios=[v for v in (calibration or {}).get(key[:3],[]) if positive_seconds(v)]
+    factor=1.0
+    if kind=="same_model_dataset_fallback" and len(ratios)>=3:
+        factor=max(0.5,min(2.0,statistics.median(ratios)))
+    return {"kind":kind,"sample_count":len(values),"raw_seconds":raw,
+            "factor":factor,"estimated_seconds":raw*factor,
+            "calibration_count":len(ratios) if kind!="exact" else 0}
+
+
+def prediction_error(prediction,actual):
+    if not positive_seconds(actual):
+        raise ValueError("invalid observed lane duration")
+    row={**prediction,"actual_seconds":actual}
+    estimate=prediction["estimated_seconds"]
+    if estimate is None:
+        return {**row,"signed_error_seconds":None,"absolute_percentage_error":None,
+                "raw_actual_ratio":None}
+    error=estimate-actual
+    return {**row,"signed_error_seconds":error,
+            "absolute_percentage_error":abs(error)/actual*100,
+            "raw_actual_ratio":actual/prediction["raw_seconds"]}
+
+
+def error_summary(rows):
+    result={}
+    for kind in ("exact","same_model_dataset_fallback","unknown"):
+        group=[r for r in rows if r["kind"]==kind]
+        errors=[r["signed_error_seconds"] for r in group if r["signed_error_seconds"] is not None]
+        percentages=[r["absolute_percentage_error"] for r in group if r["absolute_percentage_error"] is not None]
+        result[kind]={"observations":len(group),"scored":len(errors),
+                      "mean_signed_error_seconds":statistics.mean(errors) if errors else None,
+                      "mean_absolute_error_seconds":statistics.mean(map(abs,errors)) if errors else None,
+                      "median_absolute_percentage_error":statistics.median(percentages) if percentages else None}
+    return result
+
+
+def forecast(keys,workers,samples,finished,active,now,*,calibration=None):
     remaining=[k for k in keys if k not in finished]
     group_order=list(dict.fromkeys(k[:2] for k in remaining))
     predicted={}
     missing=[]
     overdue=[]
-    exact=fallback=0
+    exact=fallback=corrected=0
     for key in remaining:
-        values=[v for v in samples.get(key,[]) if positive_seconds(v)]
-        if values:
-            exact+=1
-        else:
-            values=[v for k,vs in samples.items() if k[:3]==key[:3] for v in vs if positive_seconds(v)]
-            if values:
-                fallback+=1
-        if not values:
+        prediction=lane_prediction(key,samples,calibration)
+        median=prediction["estimated_seconds"]
+        if median is None:
             missing.append(key)
             continue
+        if prediction["kind"]=="exact":
+            exact+=1
+        else:
+            fallback+=1
+            corrected+=prediction["factor"]!=1.0
         elapsed=max(0,now-active[key]) if key in active else 0
-        median=statistics.median(values)
         if elapsed>=median:
             overdue.append(key)
             continue
         predicted[key]=median-elapsed
     result={"status":"estimated","remaining_lanes":len(remaining),"finished_lanes":len(keys)-len(remaining),
             "active_lanes":len(active),"exact_history_lanes":exact,"same_model_dataset_fallback_lanes":fallback,
-            "unknown_lanes":len(missing),"overdue_lanes":len(overdue),"estimated_remaining_seconds":None}
+            "unknown_lanes":len(missing),"overdue_lanes":len(overdue),
+            "corrected_fallback_lanes":corrected,"estimated_remaining_seconds":None}
     if not remaining:
         result.update(status="finished",estimated_remaining_seconds=0.0)
         return result

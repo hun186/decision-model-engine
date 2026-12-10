@@ -122,3 +122,49 @@ def test_discard_model_history_is_scoped():
     samples={A:[10,20],B:[30],C:[40]}
     assert eta.discard_model_history(samples,A[:2])==3
     assert samples=={C:[40]}
+
+
+
+def test_frozen_prediction_is_not_recalculated_after_actual():
+    samples={A:[100]}
+    frozen=eta.lane_prediction(B,samples)
+    samples[B]=[300]
+    error=eta.prediction_error(frozen,300)
+    assert error["kind"]=="same_model_dataset_fallback"
+    assert error["estimated_seconds"]==100
+    assert error["signed_error_seconds"]==-200
+    assert error["raw_actual_ratio"]==3
+    assert eta.lane_prediction(B,samples)["estimated_seconds"]==300
+
+
+def test_correction_is_bounded_scoped_and_requires_three_prior_errors():
+    samples={A:[100]}
+    assert eta.lane_prediction(B,samples,{A[:3]:[3,3]})["factor"]==1
+    prediction=eta.lane_prediction(B,samples,{A[:3]:[3,4,5]})
+    assert prediction["factor"]==2 and prediction["estimated_seconds"]==200
+    assert eta.lane_prediction(B,samples,{A[:3]:[0.1,0.2,0.3]})["factor"]==0.5
+    assert eta.lane_prediction(A,samples,{A[:3]:[3,4,5]})["factor"]==1
+    assert eta.lane_prediction(D,samples,{A[:3]:[3,4,5]})["kind"]=="unknown"
+
+
+def test_forecast_applies_fallback_correction_but_does_not_invent_overdue_eta():
+    out=eta.forecast([A,B],2,{A:[100]},{A},{},0,calibration={A[:3]:[1.5,1.5,1.5]})
+    assert out["estimated_remaining_seconds"]==150 and out["corrected_fallback_lanes"]==1
+    overdue=eta.forecast([A,B],2,{A:[100]},{A},{B:0},151,calibration={A[:3]:[1.5,1.5,1.5]})
+    assert overdue["estimated_remaining_seconds"] is None
+
+
+def test_error_summary_keeps_unknown_separate():
+    rows=[eta.prediction_error(eta.lane_prediction(A,{A:[100]}),80),
+          eta.prediction_error(eta.lane_prediction(A,{A:[100]}),120),
+          eta.prediction_error(eta.lane_prediction(B,{}),200)]
+    summary=eta.error_summary(rows)
+    assert summary["exact"]["scored"]==2
+    assert summary["exact"]["mean_signed_error_seconds"]==0
+    assert summary["exact"]["mean_absolute_error_seconds"]==20
+    assert summary["unknown"]["observations"]==1 and summary["unknown"]["scored"]==0
+    assert summary["unknown"]["mean_absolute_error_seconds"] is None
+
+
+def test_correction_ignores_invalid_ratios():
+    assert eta.lane_prediction(B,{A:[100]},{A[:3]:[True,-1,float("nan"),2]})["factor"]==1
