@@ -102,3 +102,6 @@ Response integrity: an explicit truncation flag invalidates the entire image res
     python -m dme.maritime_public --annotations /path/to/instances_val.json --draft-groups --out benchmark/d3-sds-groups
 
 產生 groups_draft.csv 與 group_draft_report.json。只依明確 source.video 影片檔名保守分組；無影片欄位不自動分組；不使用位置、時間、相鄰畫格作獨立場景依據。操作者審查合併同場景的不同影片組後，另存 verified_groups.csv，再使用既有 --confirm-official-validation-and-groups 匯入命令。原始同一影片不能被分成不同組。報告候選組數是上限，不保證取得 500 個獨立場景。不要把 draft 當成已核對。下載環境 DNS 失敗；本輪未取得原始影像/標註，未做實景推論。
+
+## Core8 寫實 Pilot（候選）
+新增明示 schema d3-maritime-core8-pilot-v1，固定 8 個 predicate ID：vessel_visible, small_vessel, person_in_water, person_distress_cue, lifesaving_gear, floating_obstacle, rough_or_low_visibility, multi_target_scene。每張 base image 一次呼叫，8 題一起回傳，unknown 不計分；既有 16 題與 reviewed/public schemas 不變。使用 --dataset /path/to/dataset-core8.json（不是資料夾；資料夾仍讀取 dataset.json）。本輪另有實際 40 張 AI 合成照片風格 Pilot ZIP，外部交付而非提交圖片至 repo；8 類各 5 張、32 個純接觸表照片格、8 個資訊圖照片區域，未經獨立雙人審查、解析度低、生成家族相關，僅探索性評估。附 16 題相容 manifest 供現行 main 先行執行。尚未實機推論或擴充 120 張。程式指紋變動，舊續跑使用舊版本。
