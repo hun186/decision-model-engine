@@ -24,7 +24,8 @@ from .ollama_capabilities import inspect_endpoint
 from .stress_scale import fixture as scale_fixture, request_shards, run_sharded
 from .evidence_probe import source_passages
 from .benchmark_connection import benchmark_endpoint, gpu_command, LOOPBACK_HOSTS
-from .benchmark_config import DEFAULT_CONFIG, load_config, apply_config
+from .benchmark_config import DEFAULT_CONFIG, load_config, apply_config, parse_model
+from .native_model_contract import QUESTION_CAPS, validate_d3_endpoint
 from . import native_resume, native_eta
 from .native_worker_status import WorkerStatus, phase
 from .native_output_lock import output_lease
@@ -362,11 +363,10 @@ def run_model(data,gold,backend,*,batches,quality_batches,repeat,quality_repeat,
                 save(row)
 
 
-def parse_model(value):
-    provider,sep,model=value.partition("=")
-    if not sep or provider not in ("kev","clef") or not model.strip():
-        raise argparse.ArgumentTypeError("use kev=installed-tag or clef=installed-tag")
-    return provider,model
+def matrix_backend(url,*,provider,model,benchmark_trusted_lan_http=False):
+    extra={"benchmark_d3":True} if provider=="d3" else {}
+    return SystemOneBackend(url,provider=provider,model=model,
+                            benchmark_trusted_lan_http=benchmark_trusted_lan_http,**extra)
 
 
 def discover(url):
@@ -549,6 +549,14 @@ def _main(resources):
         p.error("--recover-from requires --confirm-recovery-stopped, and vice versa")
     if a.compare_shared and a.quality_mode!="shadow_audit":
         p.error("--compare-shared requires the original audit mode")
+    # D3 is explicitly selected only. Keep default Kev/Clef discovery unchanged.
+    if any(v=="d3" for v,_ in a.model):
+        try:validate_d3_endpoint(a.url)
+        except ValueError as exc:p.error(str(exc))
+        if a.trusted_lan_http or a.input is not None or a.case_workers!=1 or a.gpu_monitor=="ssh":
+            p.error("D3 text benchmark requires built-in synthetic fixtures and one local worker")
+        if not a.probe_only and not any(b<=QUESTION_CAPS["d3"] for b in a.quality_batches):
+            p.error("D3 quality benchmark requires an explicit supported batch, e.g. --quality-batches 5,10,16")
     datasets=[]
     def add_dataset(label,data,gold,input_raw,gold_raw):
         req=validate_fixture(data,gold)
@@ -587,7 +595,7 @@ def _main(resources):
     quality=[] if a.probe_only else a.quality_batches
     probes=[] if a.quality_only else a.batches
     modes=["shadow_audit","shadow_shared"] if a.compare_shared else [a.quality_mode]
-    plan={"models":[{"provider":v,"model":m,"configured_batch_cap":100 if v=="kev" else 64} for v,m in models],
+    plan={"models":[{"provider":v,"model":m,"configured_batch_cap":QUESTION_CAPS[v]} for v,m in models],
           "probe_batches":probes,"quality_batches":quality,"probe_repeat":a.repeat,
           "quality_repeat":a.quality_repeat,"quality_mode":a.quality_mode,"quality_modes":modes,
           "datasets":[meta for meta,_,_,_,_ in datasets],
@@ -599,6 +607,7 @@ def _main(resources):
           "gpu_monitor":{"mode":a.gpu_monitor,"interval_seconds":a.gpu_interval if a.gpu_monitor!="none" else None,
                          "host_association":"operator_asserted_not_verified" if a.gpu_monitor!="none" else "none"},
           "limitations":["synthetic fixed fixture only; no generalization",
+                         "D3 explicit local-only candidate: configured cap 16 is a conservative benchmark limit, not a measured model maximum; no real typed API or quality acceptance",
                          "probe uses fixed 100 mixed typed questions, same state and total work for all batch sizes",
                          "stress batch is a cap; actual calls may contain fewer questions",
                          "GPU monitoring is optional; disabled means unknown, not zero; local/SSH source must be the operator-verified inference host",
@@ -632,7 +641,7 @@ def _main(resources):
                 client=None
                 compatible=False
                 try:
-                    client=SystemOneBackend(a.url,provider=backend_name.removesuffix("-systemone"),model=model,
+                    client=matrix_backend(a.url,provider=backend_name.removesuffix("-systemone"),model=model,
                                             benchmark_trusted_lan_http=a.trusted_lan_http)
                     compatible=native_resume.identity(inspect_endpoint(client),model)==expected
                 except (OSError,ValueError,KeyError,TypeError,httpx.HTTPError):
@@ -658,7 +667,7 @@ def _main(resources):
                 reused,identities,source_hash=native_resume.load_completed_lanes(
                     a.resume_from,plan,plan["resume_signature"])
             for (backend_name,model),expected in identities.items():
-                client=SystemOneBackend(a.url,provider=backend_name.removesuffix("-systemone"),model=model,
+                client=matrix_backend(a.url,provider=backend_name.removesuffix("-systemone"),model=model,
                                         benchmark_trusted_lan_http=a.trusted_lan_http)
                 try:
                     if native_resume.identity(inspect_endpoint(client),model)!=expected:
@@ -738,7 +747,7 @@ def _main(resources):
         try:
             if stop_event.is_set():
                 return
-            b=SystemOneBackend(a.url,provider=provider,model=model,benchmark_trusted_lan_http=a.trusted_lan_http)
+            b=matrix_backend(a.url,provider=provider,model=model,benchmark_trusted_lan_http=a.trusted_lan_http)
             for meta,data,gold,_,_ in dataset_list:
                 if stop_event.is_set():
                     return

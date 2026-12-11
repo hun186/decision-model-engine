@@ -10,6 +10,7 @@ from .chunks import Chunk, split_text
 from .model_usage import UsageCollector, observe_call
 from .batch_dispatch import EnvelopeBackend, dispatch_batches
 from .context_budget import MAX_CONTEXT
+from .native_model_contract import QUESTION_CAPS, validate_d3_tag, validate_d3_endpoint
 from .shadow_evidence import MAX_SHADOW_PAIRS, refine, audit_windows, sample_negative
 from .shared_audit import audit_shared_windows
 from .shared_grouped_audit import audit_shared_grouped
@@ -89,8 +90,15 @@ class Backend(Protocol):
 class SystemOneBackend:
     # httpx.Client supports sharing between threads; provider throughput remains unverified.
     supports_parallel_documents = True
-    def __init__(self, url: str, key: str='', *, provider: Literal['kev','clef']='kev', model: str|None=None, transport=None, benchmark_trusted_lan_http=False):
-        if provider not in ('kev','clef'): raise ValueError('unsupported provider')
+    def __init__(self, url: str, key: str='', *, provider: Literal['kev','clef','d3']='kev', model: str|None=None, transport=None, benchmark_trusted_lan_http=False, benchmark_d3=False):
+        if provider not in QUESTION_CAPS: raise ValueError('unsupported provider')
+        if provider=='d3':
+            if not benchmark_d3 or key or benchmark_trusted_lan_http:
+                raise ValueError('D3 is enabled only for explicit local benchmark testing')
+            validate_d3_tag(model)
+            validate_d3_endpoint(url)
+        elif benchmark_d3:
+            raise ValueError('D3 benchmark flag requires D3 provider')
         u=urlsplit(url)
         if u.scheme not in ('http','https') or not u.hostname or u.username or u.password or u.query or u.fragment:
             raise ValueError('invalid configured backend URL')
@@ -105,7 +113,7 @@ class SystemOneBackend:
             raise ValueError('remote backend requires HTTPS')
         self.name=provider+'-systemone'
         self.model=model or ('kev-latest' if provider=='kev' else 'clef-flash')
-        self.max_questions=100 if provider=='kev' else 64
+        self.max_questions=QUESTION_CAPS[provider]
         self.url=url.rstrip('/')+'/v1/systemone'
         self.client=httpx.Client(timeout=120,headers={'Authorization':'Bearer '+key} if key else {},transport=transport,follow_redirects=False,trust_env=False)
     def close(self): self.client.close()
@@ -133,7 +141,7 @@ class SystemOneBackend:
             scores={}
             for qid,a in answers.items():
                 p=a['noul']
-                if a.get('type')!='noul' or isinstance(p,bool) or not isinstance(p,(int,float)) or not math.isfinite(p) or not 0<=p<=1:
+                if a.get('type')!='noul' or isinstance(p,bool) or not isinstance(p,(int,float)) or not 0<=p<=1 or not math.isfinite(p):
                     raise ValueError('invalid decision probability')
                 scores[qid]=float(p)
             return scores

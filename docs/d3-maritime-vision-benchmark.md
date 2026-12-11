@@ -69,3 +69,12 @@ Response integrity: an explicit truncation flag invalidates the entire image res
 使用終端機印出的 127.0.0.1 網址及 # 臨時權杖，直接看單張圖、16 題有/無/不確定、清除答案、儲存草稿、上一/下一張、跳到下一張未完成。全部作答才計入完成；未儲存切換有確認。A 結束服務後，另一位標註者在自己的瀏覽器以 --role b 啟動。只開啟本次選定 CSV，不提供讀取另一位答案、原始檔名、提詞、provenance 或模型分數的 API。瀏覽器端不是多使用者安全邊界；使用同一 OS 帳號的人仍可直接讀取本機檔案，須由操作者維護獨立盲審。不得公開端口、分享權杖或自行改成區網監聽。
 
 使用本機 OS lease 阻止合作式 UI/資料集 build 同時開啟，CSV 原子替換與版本雜湊拒絕過期分頁覆寫；不保證阻止不合作外部程式或突然斷電，請勿在 UI 運行時以 Excel 編輯檔案。圖片載入與儲存檢查 inventory/圖片雜湊。每次啟動新權杖、loopback only、Host/Origin 檢查、無 CORS、無公開部署，沒有模型呼叫。停止服務後仍須完成 provenance 並執行原本 build，雙方任一未完成不得建置。Windows NTFS 實機及真實人工標註仍未驗收。
+
+## D3 文字決策 Benchmark（候選）
+與圖片測試分開執行，沿用 System One 的 NOUL/Choice 回應驗證及內建合成 Stress40/100/200。初期僅明示 D3 tag、literal loopback HTTP、內建資料集及單 Worker；不加入預設 --discover、不新增正式 DME_BACKEND、服務模型 profile、不自動啟用或下載模型。16 題為保守程式上限，不是模型實測上限；較大的 Batch 記為 unsupported_batch，不宣稱模型不支援。用已安裝的 D3 tag，例如：
+
+    python -m dme.native_matrix --no-config --model d3=d3:2b-q8_0 --probe-only --batches 1,4,8,16 --repeat 1 --out benchmark/d3-text-probe
+
+    python -m dme.native_matrix --no-config --model d3=d3:2b-q8_0 --model d3=d3:4b-q8_0 --datasets 40 --quality-only --quality-batches 5,10,16 --compare-shared --case-workers 1 --out benchmark/d3-text-quality
+
+先確認 probe 再執行品質試驗。可加 --plan-only 檢查計畫（明示模型且無 discover 不會連線）。如 Choice 或 NOUL 合約、Context、截斷或資源不相容，保留失敗/阻擋結果，不以文字生成補救。真實 D3 NOUL/Choice、品質、效能、Context 及最大 Batch 尚待實機驗證。正式服務維持 Kev/Clef。此更新涉及 dme/*.py 指紋，舊版中斷成果須使用原版程式續跑，不放寬既有驗收。

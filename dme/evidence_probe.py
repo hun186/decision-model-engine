@@ -66,7 +66,7 @@ def build_probe(text: str, instructions: str, *, mode: str = "choice",
 
 def probability(value) -> float:
     if (isinstance(value, bool) or not isinstance(value, (int, float))
-            or not math.isfinite(value) or not 0 <= value <= 1):
+            or not 0 <= value <= 1 or not math.isfinite(value)):
         raise ValueError("invalid probability")
     return float(value)
 
