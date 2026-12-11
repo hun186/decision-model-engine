@@ -369,7 +369,9 @@ def _main(argv,resources):
     if a.dataset_only:return 0
     plan={"dataset_sha256":checksum,"image_ids":[r["image_id"] for r in records],"models":models,
           "variant":a.variant,"repeat":a.repeat,"threshold":a.threshold,"timeout":a.timeout,
-          "endpoint_transport":transport,"lan_dataset_confirmed":a.confirm_lan_dataset,
+          # Consent is checked afresh above, not a property of dataset identity.
+          # Generated fixtures become supplied files when resuming a saved run.
+          "endpoint_transport":transport,
           "gpu_monitor":{"mode":mode,"interval":a.gpu_interval,
                          "ssh_target_sha256":digest(a.gpu_ssh_target.encode()) if a.gpu_ssh_target else None}}
     signature=native_resume.signature(plan,url,Path(fixtures.__file__))

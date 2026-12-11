@@ -263,3 +263,36 @@ def test_lan_core8_cli_uses_actual_http_payload_and_no_local_gpu(tmp_path,monkey
     assert report["run_status"]=="completed" and len(calls)==2
     assert report["endpoint_transport"]=="trusted_lan_http" and report["gpu_monitor"]["mode"]=="none"
     assert "192.168.0.134" not in (out/"summary.json").read_text(encoding="utf-8")
+
+
+
+def test_generated_lan_resume_requires_fresh_consent_but_preserves_signature(tmp_path,monkeypatch):
+    old=tmp_path/"old";new=tmp_path/"new";blocked=tmp_path/"blocked"
+    calls=[]
+    client_class=httpx.Client
+    def handler(req):
+        if req.url.path=="/api/tags":
+            return httpx.Response(200,json={"models":[{"name":"d3:2b-q8_0","digest":"a"*64}]})
+        if req.url.path=="/api/version":
+            return httpx.Response(200,json={"version":"test"})
+        assert req.url.path=="/v1/systemone"
+        calls.append(json.loads(req.content))
+        if len(calls)==2:return httpx.Response(503)
+        return httpx.Response(200,json={"answers":{q:{"type":"noul","noul":.1} for q in f.QUESTIONS}})
+    monkeypatch.setattr(b.httpx,"Client",lambda *args,**kwargs:client_class(
+        *args,**kwargs,transport=httpx.MockTransport(handler)))
+    args=["--url","http://192.168.0.134:11434","--trusted-lan-http",
+          "--procedural-smoke","--limit","2"]
+    assert b.main(args+["--out",str(old)])==2
+    before=json.loads((old/"summary.json").read_bytes())
+    assert before["run_status"]=="completed_with_errors" and not before["lan_dataset_confirmed"]
+    resume=args+["--resume-from",str(old),"--confirm-resume-stopped"]
+    with pytest.raises(SystemExit):b.main(resume+["--out",str(blocked)])
+    assert not blocked.exists() and len(calls)==2
+    assert b.main(resume+["--confirm-lan-dataset","--out",str(new)])==0
+    after=json.loads((new/"summary.json").read_bytes())
+    assert after["lan_dataset_confirmed"] and after["resume_signature"]==before["resume_signature"]
+    assert after["configs"][0]["reused_image_requests"]==1
+    assert after["configs"][0]["attempted_image_requests"]==1 and len(calls)==3
+    assert calls[1]==calls[2]
+    assert json.loads((old/"summary.json").read_bytes())==before

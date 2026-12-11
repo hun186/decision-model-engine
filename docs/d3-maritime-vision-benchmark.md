@@ -118,3 +118,5 @@ Windows CMD/Linux 共用單行指令（資料集必須事先存在，H100 必須
     python -m dme.native_matrix --no-config --url http://192.168.0.134:11434 --trusted-lan-http --model d3=d3:2b-q8_0 --probe-only --batches 1,4,8,16 --gpu-monitor none
 
 未實測 Windows/H100/遠端 SSH，CI 使用 HTTP test doubles，不宣稱真實吞吐或 GPU 歸屬。Pilot40 仍未提交圖片至 repo，需使用先前已交付資料包或 Git patch。
+
+續跑遠端生成 smoke 的已保存圖片時，同樣必須再次明示 --confirm-lan-dataset（因為現在讀取既有檔案）及 --confirm-resume-stopped。傳輸確認每次獨立檢查並記入報告，不納入資料/執行指紋；原始資料雜湊、選取圖片、endpoint、監控、模型 digest、程式版本等既有一致性檢查不變。缺少確認仍在輸出建立及連線前拒絕。此修正覆蓋 #81 審查 P2。
