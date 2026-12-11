@@ -105,3 +105,18 @@ Response integrity: an explicit truncation flag invalidates the entire image res
 
 ## Core8 寫實 Pilot（候選）
 新增明示 schema d3-maritime-core8-pilot-v1，固定 8 個 predicate ID：vessel_visible, small_vessel, person_in_water, person_distress_cue, lifesaving_gear, floating_obstacle, rough_or_low_visibility, multi_target_scene。每張 base image 一次呼叫，8 題一起回傳，unknown 不計分；既有 16 題與 reviewed/public schemas 不變。使用 --dataset /path/to/dataset-core8.json（不是資料夾；資料夾仍讀取 dataset.json）。本輪另有實際 40 張 AI 合成照片風格 Pilot ZIP，外部交付而非提交圖片至 repo；8 類各 5 張、32 個純接觸表照片格、8 個資訊圖照片區域，未經獨立雙人審查、解析度低、生成家族相關，僅探索性評估。附 16 題相容 manifest 供現行 main 先行執行。尚未實機推論或擴充 120 張。程式指紋變動，舊續跑使用舊版本。
+
+## D3 區網 Ollama 整合（候選，覆蓋先前 loopback-only 說明）
+三個 D3 測試入口重用既有 RFC1918 IPv4 HTTP policy，明示 --trusted-lan-http；無帳密、環境代理、redirect 或正式服務啟用。僅合成測試；影像外部 manifest 另需 --confirm-lan-dataset，操作者確認是有權傳輸、非敏感虛構圖片及問題內容；此為操作者確認，程式無法證明內容分類。公開真實照片 schema 仍限本機。文字保留內建 fixture、單 worker、16 題保守 cap。遠端影像 GPU 預設 none，禁止 local；可選 --gpu-monitor ssh --gpu-ssh-target user@host（既有 SSH host key 及非互動金鑰登入），僅 whole-device/操作者確認關聯，不代表 Nginx 路由歸屬。18080 僅視為指定 endpoint，無雙卡併行或負載平衡一致性保證。報告不含 IP 或 SSH target，續跑指紋含監控設定與 endpoint；舊版續跑仍需原版。
+
+Windows CMD/Linux 共用單行指令（資料集必須事先存在，H100 必須安裝指定 tag）：
+
+    python -m dme.d3_vision_benchmark --url http://192.168.0.134:11434 --trusted-lan-http --confirm-lan-dataset --dataset data/D3_Maritime_Pilot40/dataset-core8.json --model d3:2b-q8_0 --model d3:4b-q8_0 --model d3:9b-q8_0 --model d3:27b-q8_0 --out benchmark/h100-d3-pilot40
+
+    python -m dme.d3_acceptance --url http://192.168.0.134:11434 --trusted-lan-http --model d3:2b-q8_0
+
+    python -m dme.native_matrix --no-config --url http://192.168.0.134:11434 --trusted-lan-http --model d3=d3:2b-q8_0 --probe-only --batches 1,4,8,16 --gpu-monitor none
+
+未實測 Windows/H100/遠端 SSH，CI 使用 HTTP test doubles，不宣稱真實吞吐或 GPU 歸屬。Pilot40 仍未提交圖片至 repo，需使用先前已交付資料包或 Git patch。
+
+續跑遠端生成 smoke 的已保存圖片時，同樣必須再次明示 --confirm-lan-dataset（因為現在讀取既有檔案）及 --confirm-resume-stopped。傳輸確認每次獨立檢查並記入報告，不納入資料/執行指紋；原始資料雜湊、選取圖片、endpoint、監控、模型 digest、程式版本等既有一致性檢查不變。缺少確認仍在輸出建立及連線前拒絕。此修正覆蓋 #81 審查 P2。

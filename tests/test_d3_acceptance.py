@@ -70,3 +70,18 @@ def test_nonlocal_scope_rejected_before_output(tmp_path):
     with pytest.raises(SystemExit):
         a.main(["--url","http://192.168.0.1:11434","--out",str(out)])
     assert not out.exists()
+
+
+def test_lan_acceptance_cli_passes_explicit_benchmark_flag(tmp_path,monkeypatch):
+    seen=[]
+    class Backend:
+        def __init__(self,url,**kwargs):
+            seen.append((url,kwargs))
+        def close(self):pass
+    monkeypatch.setattr(a,"SystemOneBackend",Backend)
+    monkeypatch.setattr(a,"run_model",lambda b:{"model":"d3:2b-q8_0","status":"passed"})
+    out=tmp_path/"out"
+    assert a.main(["--url","192.168.0.134:11434","--trusted-lan-http","--out",str(out)])==0
+    assert seen[0][0]=="http://192.168.0.134:11434"
+    assert seen[0][1]["benchmark_trusted_lan_http"] is True
+    assert json.loads((out/"acceptance.json").read_bytes())["endpoint_transport"]=="trusted_lan_http"

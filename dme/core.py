@@ -93,10 +93,10 @@ class SystemOneBackend:
     def __init__(self, url: str, key: str='', *, provider: Literal['kev','clef','d3']='kev', model: str|None=None, transport=None, benchmark_trusted_lan_http=False, benchmark_d3=False):
         if provider not in QUESTION_CAPS: raise ValueError('unsupported provider')
         if provider=='d3':
-            if not benchmark_d3 or key or benchmark_trusted_lan_http:
-                raise ValueError('D3 is enabled only for explicit local benchmark testing')
+            if not benchmark_d3 or key:
+                raise ValueError('D3 is enabled only for explicit operator benchmark testing')
             validate_d3_tag(model)
-            validate_d3_endpoint(url)
+            url=validate_d3_endpoint(url,trusted_lan_http=benchmark_trusted_lan_http)
         elif benchmark_d3:
             raise ValueError('D3 benchmark flag requires D3 provider')
         u=urlsplit(url)

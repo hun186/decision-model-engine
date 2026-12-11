@@ -215,3 +215,84 @@ def test_core8_incompatible_manifest_rejected(tmp_path,fault):
     elif fault=="wrong_schema":m["schema"]="d3-maritime-pilot-v1"
     p.write_text(json.dumps(m),encoding="utf-8")
     with pytest.raises(ValueError):b.load_dataset(p,{"all"})
+
+
+@pytest.mark.parametrize("url",["http://8.8.8.8:11434","http://example.com:11434",
+    "http://169.254.169.254:11434","http://user:pw@192.168.0.134:11434","http://192.168.0.134:11434/x"])
+def test_lan_opt_in_does_not_expand_to_untrusted_destinations(url):
+    with pytest.raises(ValueError):b.endpoint(url,trusted_lan_http=True)
+
+
+@pytest.mark.parametrize("extra",[[],["--confirm-lan-dataset","--gpu-monitor","local"],
+    ["--confirm-lan-dataset","--no-gpu-monitor","--gpu-monitor","ssh"],
+    ["--confirm-lan-dataset","--gpu-monitor","ssh"]])
+def test_lan_requires_data_consent_and_safe_monitor(tmp_path,extra):
+    p=core8_fixture(tmp_path)
+    out=tmp_path/"blocked"
+    with pytest.raises(SystemExit):
+        b.main(["--dataset",str(p),"--url","http://192.168.0.134:11434",
+                "--trusted-lan-http","--out",str(out),*extra])
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("port",[11434,18080])
+def test_lan_core8_cli_uses_actual_http_payload_and_no_local_gpu(tmp_path,monkeypatch,port):
+    p=core8_fixture(tmp_path);out=tmp_path/"run"
+    calls=[]
+    client_class=httpx.Client
+    def handler(req):
+        assert req.url.host=="192.168.0.134" and req.url.port==port
+        assert "authorization" not in req.headers
+        if req.url.path=="/api/tags":
+            return httpx.Response(200,json={"models":[{"name":"d3:2b-q8_0","digest":"a"*64}]})
+        if req.url.path=="/api/version":
+            return httpx.Response(200,json={"version":"test"})
+        assert req.url.path=="/v1/systemone"
+        payload=json.loads(req.content);calls.append(payload)
+        assert len(payload["images"])==1 and set(payload["questions"])==set(b.CORE8_QUESTIONS)
+        return httpx.Response(200,json={"answers":{q:{"type":"noul","noul":.1} for q in b.CORE8_QUESTIONS}})
+    def client(*args,**kwargs):
+        assert kwargs["trust_env"] is False and kwargs["follow_redirects"] is False
+        return client_class(*args,**kwargs,transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(b.httpx,"Client",client)
+    from dme import native_matrix
+    monkeypatch.setattr(native_matrix.subprocess,"run",lambda *a,**k:pytest.fail("unexpected local GPU sampling"))
+    b.main(["--dataset",str(p),"--url",f"http://192.168.0.134:{port}","--trusted-lan-http",
+            "--confirm-lan-dataset","--limit","2","--out",str(out)])
+    report=json.loads((out/"summary.json").read_bytes())
+    assert report["run_status"]=="completed" and len(calls)==2
+    assert report["endpoint_transport"]=="trusted_lan_http" and report["gpu_monitor"]["mode"]=="none"
+    assert "192.168.0.134" not in (out/"summary.json").read_text(encoding="utf-8")
+
+
+
+def test_generated_lan_resume_requires_fresh_consent_but_preserves_signature(tmp_path,monkeypatch):
+    old=tmp_path/"old";new=tmp_path/"new";blocked=tmp_path/"blocked"
+    calls=[]
+    client_class=httpx.Client
+    def handler(req):
+        if req.url.path=="/api/tags":
+            return httpx.Response(200,json={"models":[{"name":"d3:2b-q8_0","digest":"a"*64}]})
+        if req.url.path=="/api/version":
+            return httpx.Response(200,json={"version":"test"})
+        assert req.url.path=="/v1/systemone"
+        calls.append(json.loads(req.content))
+        if len(calls)==2:return httpx.Response(503)
+        return httpx.Response(200,json={"answers":{q:{"type":"noul","noul":.1} for q in f.QUESTIONS}})
+    monkeypatch.setattr(b.httpx,"Client",lambda *args,**kwargs:client_class(
+        *args,**kwargs,transport=httpx.MockTransport(handler)))
+    args=["--url","http://192.168.0.134:11434","--trusted-lan-http",
+          "--procedural-smoke","--limit","2"]
+    assert b.main(args+["--out",str(old)])==2
+    before=json.loads((old/"summary.json").read_bytes())
+    assert before["run_status"]=="completed_with_errors" and not before["lan_dataset_confirmed"]
+    resume=args+["--resume-from",str(old),"--confirm-resume-stopped"]
+    with pytest.raises(SystemExit):b.main(resume+["--out",str(blocked)])
+    assert not blocked.exists() and len(calls)==2
+    assert b.main(resume+["--confirm-lan-dataset","--out",str(new)])==0
+    after=json.loads((new/"summary.json").read_bytes())
+    assert after["lan_dataset_confirmed"] and after["resume_signature"]==before["resume_signature"]
+    assert after["configs"][0]["reused_image_requests"]==1
+    assert after["configs"][0]["attempted_image_requests"]==1 and len(calls)==3
+    assert calls[1]==calls[2]
+    assert json.loads((old/"summary.json").read_bytes())==before

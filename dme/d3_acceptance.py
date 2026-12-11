@@ -1,4 +1,4 @@
-"""Operator-run D3 local API acceptance: small synthetic controls, not a quality benchmark."""
+"""Operator-run D3 API acceptance: small synthetic controls, not a quality benchmark."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,7 @@ from datetime import datetime
 import httpx
 
 from .core import SystemOneBackend
-from .native_model_contract import validate_d3_tag, validate_d3_endpoint
+from .native_model_contract import validate_d3_tag, validate_d3_endpoint, d3_transport
 from .ollama_capabilities import inspect_endpoint
 from .evidence_probe import validate_answers
 from .d3_vision_benchmark import request_payload, _finite_float, _invalid_constant
@@ -129,20 +129,22 @@ def run_model(backend,*,inspect=inspect_endpoint):
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model",action="append")
-    p.add_argument("--url",default="http://127.0.0.1:11434")
+    p.add_argument("--url","--endpoint",default="http://127.0.0.1:11434")
+    p.add_argument("--trusted-lan-http",action="store_true")
     p.add_argument("--out",type=Path)
     a=p.parse_args(argv)
     models=list(dict.fromkeys(a.model or ["d3:2b-q8_0"]))
     try:
         if len(models)>8:raise ValueError("at most eight model tags")
         for model in models:validate_d3_tag(model)
-        validate_d3_endpoint(a.url)
+        a.url=validate_d3_endpoint(a.url,trusted_lan_http=a.trusted_lan_http)
         # Check dependency before any inference, rather than after text controls.
         import PIL
     except (ValueError,ImportError) as exc:p.error(str(exc))
     out=a.out or Path("benchmark")/datetime.now().strftime("d3-acceptance-%Y%m%d-%H%M%S-%f")
     out.mkdir(parents=True,exist_ok=False)
     report={"schema":"d3-local-acceptance-v1","status":"running","models":models,"results":[],
+            "endpoint_transport":d3_transport(a.url),
             "limitations":["five small synthetic calls per available model, not a statistical benchmark",
                            "contrast controls use strict 0.5 threshold; no calibration or operational interpretation",
                            "maritime check validates 16-answer contract only, not image recognition quality",
@@ -152,7 +154,8 @@ def main(argv=None):
         write_report(out/"acceptance.json",report)
         try:
             for model in models:
-                backend=SystemOneBackend(a.url,provider="d3",model=model,benchmark_d3=True)
+                backend=SystemOneBackend(a.url,provider="d3",model=model,benchmark_d3=True,
+                                         benchmark_trusted_lan_http=a.trusted_lan_http)
                 try:result=run_model(backend)
                 finally:backend.close()
                 report["results"].append(result)
