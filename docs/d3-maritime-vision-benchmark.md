@@ -85,3 +85,13 @@ Response integrity: an explicit truncation flag invalidates the entire image res
     python -m dme.d3_acceptance --model d3:2b-q8_0 --model d3:4b-q8_0
 
 每模型至多五個 System One 推論請求：兩個相反文字控制（共用 NOUL/Choice 問題）、兩張紅/藍圓形圖（相同 state 與問題、不同像素）、一張程序海事插畫的全部 16 NOUL 問題。核對前後模型 digest 及 server metadata；沒有已安裝模型時不推論、不下載。acceptance.json 分別保存契約驗證、控制題一致性、耗時、HTTP 錯誤及 metadata。passed 僅表示這五個小型測試通過，不代表品質、GPU 全載入、最大 batch/context、實際海事情境或機率校準。失敗不自動重試、不啟動完整測試、不改正式配置。仍須分別執行原影像及文字 Benchmark。僅 literal loopback HTTP；同一模型依序執行，非遠端/正式服務驗收。Ctrl+C 保留先前完成模型結果；不提供中斷模型的續跑。
+
+## 真實公開照片優先（候選）
+程序插畫退回功能 smoke，預設 20 張，推論必須明示 --procedural-smoke；--dataset-only 不連線。舊文件中無 --dataset 的大規模插畫命令已不再是建議品質測試。真實照片先使用 SeaDronesSee ODv2 官方 validation（1,547 張；測試標籤不公開），作者授權 CC0-1.0，來源 https://github.com/Ben93kie/SeaDronesSee 與 https://seadronessee.cs.uni-tuebingen.de/dataset ，分類參考 https://seadronessee.cs.uni-tuebingen.de/wacv23_SeaDronesSee 。此工具無下載器；操作者取得官方檔案後，提供已核對的 image_id,scene_group CSV（一組對應原始拍攝片段或同一場景，不可隨意每張圖給不同組）。
+
+    python -m dme.maritime_public --images /path/to/val/images --annotations /path/to/instances_val.json --groups /path/to/verified_groups.csv --confirm-official-validation-and-groups --limit 500 --out benchmark/d3-sds-val
+
+只依正向標註轉成三個明確可支持的原問題（swimmer/person_in_water、boat/vessel_visible、life_saving_appliances/lifesaving_gear）；所有其他標籤為 null，無自動負例、無遇難判定、無船種推論。排除 ignored/crowd 標籤、超出圖面的框、重複像素；每個人工確認來源組最多一張，固定種子選取。保留原解析度、移除 metadata、JPEG 95 重編碼，超出上限拒絕，不自動縮圖；重編碼仍可能影響微小目標。來源檔雜湊、來源組表雜湊、每題正例數及實際取樣量見 source_report.json。不保存位置或飛行資料，不發布圖片。僅正例 recall/缺漏及延遲等描述性結果；不輸出 precision/F1/accuracy/calibration 或配對準確率。仍需人工負例及獨立資料集才能作完整品質評估。原始下載及真實格式整合未實測。
+
+    python -m dme.d3_vision_benchmark --dataset benchmark/d3-sds-val --model d3:2b-q8_0 --model d3:4b-q8_0 --model d3:9b-q8_0 --model d3:27b-q8_0 --out benchmark/d3-sds-evaluation
+
