@@ -30,7 +30,15 @@ MAX_SOURCE=64*1024*1024
 def load_annotations(path):
     raw=d.read_limited(path,MAX_SOURCE)
     obj=json.loads(raw,object_pairs_hook=d.unique_object)
-    cats={c["id"]:c["name"].strip().lower().replace(" ","_") for c in obj["categories"]}
+    cats={}
+    for c in obj["categories"]:
+        ident=c["id"]
+        name=c["name"].strip().lower().replace(" ","_")
+        if type(ident) is not int or ident in cats:
+            raise ValueError("duplicate or invalid category ID")
+        # DataEval's ODv2 validation loader calls category zero "not_used".
+        if ident==0 and name=="not_used":name="ignored"
+        cats[ident]=name
     if set(cats.values())!=TAXONOMY or len(cats)!=len(TAXONOMY):
         raise ValueError("expected exact ODv2 categories")
     images={}
@@ -50,7 +58,7 @@ def load_annotations(path):
         k=ann["image_id"];cat=ann["category_id"];aid=ann["id"]
         if aid in seen or k not in images or cat not in cats:raise ValueError("invalid annotation")
         seen.add(aid)
-        if ann.get("ignore",0) or ann.get("iscrowd",0):continue
+        if cats[cat]=="ignored" or ann.get("ignore",0) or ann.get("iscrowd",0):continue
         box=ann["bbox"]
         if (not isinstance(box,list) or len(box)!=4 or any(type(v) not in (int,float) or not -1e6<v<1e6 for v in box)
                 or box[2]<=0 or box[3]<=0):raise ValueError("invalid bounding box")
@@ -72,6 +80,61 @@ def load_groups(path,images):
         groups[k]=row["scene_group"]
     if not groups:raise ValueError("no verified source groups")
     return groups,d.sha(raw)
+
+
+def recording_key(item):
+    """Conservative grouping from an explicit original video basename.
+
+    Never fabricate a scene ID from frame number, filename, timestamp or GPS.
+    Identical video basenames are grouped even if different folders/drones
+    are recorded, to prefer over-grouping to accidental independence.
+    """
+    source=item.get("source")
+    if not isinstance(source,dict):return None
+    video=source.get("video")
+    if not isinstance(video,str) or not 1<=len(video)<=1024:return None
+    name=video.strip().replace(chr(92),"/").rsplit("/",1)[-1].casefold()
+    if Path(name).suffix not in (".mp4",".mov",".avi",".mkv",".mts",".m4v"):
+        return None
+    if not Path(name).stem.strip():return None
+    return "V"+d.sha(name.encode("utf-8"))[:32]
+
+
+def draft_groups(annotations,out):
+    """Create a reviewable draft, never an attestation of independence."""
+    images,labels,annotation_sha=load_annotations(annotations)
+    eligible={k:recording_key(item) for k,item in images.items()}
+    eligible={k:g for k,g in eligible.items() if g is not None}
+    out=Path(out)
+    out.mkdir(parents=True,exist_ok=False)
+    with (out/"groups_draft.csv").open("x",encoding="utf-8-sig",newline="") as fp:
+        writer=csv.writer(fp)
+        writer.writerow(["image_id","scene_group"])
+        writer.writerows(sorted(eligible.items()))
+    groups={g for k,g in eligible.items() if labels[k]}
+    counts={q:len({g for k,g in eligible.items() if q in labels[k]}) for q in f.QUESTIONS}
+    report={"schema":"d3-sds-group-draft-v1","status":"operator_review_required",
+        "annotation_sha256":annotation_sha,"source_images":len(images),
+        "images_with_recording":len(eligible),"images_without_recording":len(images)-len(eligible),
+        "candidate_recording_groups":len(set(eligible.values())),
+        "positive_candidate_groups":len(groups),"per_question_candidate_groups":counts,
+        "limitations":["same video basename is one conservative group",
+            "different recordings may still depict the same scene; operator must merge related groups",
+            "missing recording metadata excluded; no fabricated independent scenes",
+            "group count is an upper bound before duplicate checks and visual review",
+            "per-question group counts are not guaranteed selected image counts"]}
+    d.write_json(out/"group_draft_report.json",report)
+    return report
+
+
+def verify_recording_groups(groups,images):
+    seen={}
+    for k,g in groups.items():
+        key=recording_key(images[k])
+        if key is None:continue
+        if key in seen and seen[key]!=g:
+            raise ValueError("one source recording split across scene groups")
+        seen[key]=g
 
 
 def encode(raw,item):
@@ -99,6 +162,7 @@ def build(images_dir,annotations,groups_file,out,*,limit=500,seed=20261211):
     if not root.is_dir() or out.resolve().is_relative_to(root):raise ValueError("invalid input/output roots")
     images,labels,annotation_sha=load_annotations(annotations)
     groups,groups_sha=load_groups(groups_file,images)
+    verify_recording_groups(groups,images)
     by_group=defaultdict(list)
     for k,g in groups.items():
         if labels[k]:by_group[g].append(k)
@@ -175,15 +239,24 @@ def restrict_metrics(value):
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--images",type=Path,required=True)
+    p.add_argument("--images",type=Path)
     p.add_argument("--annotations",type=Path,required=True)
-    p.add_argument("--groups",type=Path,required=True)
+    p.add_argument("--groups",type=Path)
+    p.add_argument("--draft-groups",action="store_true",help="prepare candidate recording groups only")
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--limit",type=int,default=500)
     p.add_argument("--seed",type=int,default=20261211)
     p.add_argument("--confirm-official-validation-and-groups",action="store_true")
     a=p.parse_args(argv)
-    if not a.confirm_official_validation_and_groups:p.error("confirm official ODv2 validation files and manually verified source groups")
+    if a.draft_groups:
+        if a.images is not None or a.groups is not None or a.confirm_official_validation_and_groups:
+            p.error("draft mode only takes annotations and output; review is still required")
+        try:report=draft_groups(a.annotations,a.out)
+        except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:p.error(str(exc))
+        print(json.dumps(report,ensure_ascii=False,indent=2))
+        return 0
+    if not a.confirm_official_validation_and_groups or a.images is None or a.groups is None:
+        p.error("provide images and groups; confirm official ODv2 validation files and manually verified source groups")
     try:report=build(a.images,a.annotations,a.groups,a.out,limit=a.limit,seed=a.seed)
     except (OSError,ValueError,KeyError,TypeError,AttributeError,ImportError) as exc:p.error(str(exc))
     print(json.dumps(report,ensure_ascii=False,indent=2))

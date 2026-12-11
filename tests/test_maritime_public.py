@@ -54,3 +54,57 @@ def test_procedural_requires_explicit_smoke(tmp_path):
     out=tmp_path/"out"
     with pytest.raises(SystemExit):b.main(["--out",str(out)])
     assert not out.exists()
+
+
+
+def test_not_used_zero_category_alias(tmp_path):
+    root,a,g=source(tmp_path)
+    obj=json.loads(a.read_text())
+    ignored=next(c for c in obj["categories"] if c["name"]=="ignored")
+    zero=next(c for c in obj["categories"] if c["id"]==0)
+    old=ignored["id"]
+    ignored["id"],zero["id"]=0,old
+    ignored["name"]="not_used"
+    for ann in obj["annotations"]:
+        if ann["category_id"]==0:ann["category_id"]=old
+    obj["annotations"].append({"id":99,"image_id":0,"category_id":0,"bbox":[0,0,0,0]})
+    a.write_text(json.dumps(obj))
+    _,labels,_=p.load_annotations(a)
+    assert labels[0]=={"person_in_water"}
+
+
+def test_recording_draft_does_not_invent_groups_or_copy_telemetry(tmp_path):
+    root,a,g=source(tmp_path)
+    obj=json.loads(a.read_text())
+    obj["images"][0]["source"]={"video":"folder/Clip.MP4","gps":"do-not-copy"}
+    obj["images"][1]["source"]={"video":"clip.mp4","frame_no":500}
+    obj["images"][2]["source"]={"folder_name":"rgb","frame_no":100}
+    a.write_text(json.dumps(obj))
+    out=tmp_path/"draft"
+    report=p.draft_groups(a,out)
+    assert report["status"]=="operator_review_required"
+    assert report["images_with_recording"]==2 and report["images_without_recording"]==1
+    assert report["candidate_recording_groups"]==1 and report["positive_candidate_groups"]==1
+    images,_,_=p.load_annotations(a)
+    groups,_=p.load_groups(out/"groups_draft.csv",images)
+    assert groups[0]==groups[1] and 2 not in groups
+    assert "Clip" not in (out/"groups_draft.csv").read_text()
+    assert "do-not-copy" not in (out/"group_draft_report.json").read_text()
+    assert not (out/"dataset.json").exists()
+
+
+def test_build_rejects_recording_split(tmp_path):
+    root,a,g=source(tmp_path)
+    obj=json.loads(a.read_text())
+    for item in obj["images"]:item["source"]={"video":"same.mp4"}
+    a.write_text(json.dumps(obj))
+    with pytest.raises(ValueError,match="source recording split"):
+        p.build(root,a,g,tmp_path/"dataset")
+
+
+def test_draft_mode_never_needs_images_or_inference(tmp_path,capsys):
+    root,a,g=source(tmp_path)
+    out=tmp_path/"draft"
+    assert p.main(["--annotations",str(a),"--draft-groups","--out",str(out)])==0
+    assert json.loads(capsys.readouterr().out)["candidate_recording_groups"]==0
+    assert not (out/"dataset.json").exists()
