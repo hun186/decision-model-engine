@@ -1,0 +1,186 @@
+{
+  "scope": "within one benchmark plan, complete identity-verified models only; first repeat, variant-separated, equal scene weight",
+  "bootstrap_reps": 500,
+  "seed": 20261211,
+  "limitations": [
+    "conditional on represented synthetic strata; no natural-scene population inference",
+    "shared templates may cause correlation beyond scene ID; intervals are descriptive",
+    "no multiplicity adjustment, statistical significance claim or automatic model selection"
+  ],
+  "pairs": [
+    {
+      "model_a": "d3:2b-q8_0",
+      "model_b": "d3:4b-q8_0",
+      "status": "compared",
+      "variants": {
+        "base": {
+          "matched_scenes": 40,
+          "stratum_sizes": {
+            "compound": 5,
+            "difficult_conditions": 5,
+            "floating_obstacle": 5,
+            "hard_negative": 5,
+            "lifesaving": 5,
+            "person_water": 5,
+            "small_workboat": 5,
+            "vessel_general": 5
+          },
+          "mean_scene_accuracy_difference_b_minus_a": 0.008125,
+          "b_better_scenes": 4,
+          "a_better_scenes": 2,
+          "tied_scenes": 34,
+          "conditional_bootstrap95": [
+            -0.0043749999999999995,
+            0.020328124999999985
+          ],
+          "interval_status": "estimated"
+        }
+      }
+    },
+    {
+      "model_a": "d3:2b-q8_0",
+      "model_b": "d3:9b-q8_0",
+      "status": "compared",
+      "variants": {
+        "base": {
+          "matched_scenes": 40,
+          "stratum_sizes": {
+            "compound": 5,
+            "difficult_conditions": 5,
+            "floating_obstacle": 5,
+            "hard_negative": 5,
+            "lifesaving": 5,
+            "person_water": 5,
+            "small_workboat": 5,
+            "vessel_general": 5
+          },
+          "mean_scene_accuracy_difference_b_minus_a": 0.01125,
+          "b_better_scenes": 5,
+          "a_better_scenes": 2,
+          "tied_scenes": 33,
+          "conditional_bootstrap95": [
+            -0.002234374999999998,
+            0.025328124999999986
+          ],
+          "interval_status": "estimated"
+        }
+      }
+    },
+    {
+      "model_a": "d3:2b-q8_0",
+      "model_b": "d3:27b-q8_0",
+      "status": "compared",
+      "variants": {
+        "base": {
+          "matched_scenes": 40,
+          "stratum_sizes": {
+            "compound": 5,
+            "difficult_conditions": 5,
+            "floating_obstacle": 5,
+            "hard_negative": 5,
+            "lifesaving": 5,
+            "person_water": 5,
+            "small_workboat": 5,
+            "vessel_general": 5
+          },
+          "mean_scene_accuracy_difference_b_minus_a": 0.0018750000000000004,
+          "b_better_scenes": 4,
+          "a_better_scenes": 2,
+          "tied_scenes": 34,
+          "conditional_bootstrap95": [
+            -0.01940625,
+            0.01875
+          ],
+          "interval_status": "estimated"
+        }
+      }
+    },
+    {
+      "model_a": "d3:4b-q8_0",
+      "model_b": "d3:9b-q8_0",
+      "status": "compared",
+      "variants": {
+        "base": {
+          "matched_scenes": 40,
+          "stratum_sizes": {
+            "compound": 5,
+            "difficult_conditions": 5,
+            "floating_obstacle": 5,
+            "hard_negative": 5,
+            "lifesaving": 5,
+            "person_water": 5,
+            "small_workboat": 5,
+            "vessel_general": 5
+          },
+          "mean_scene_accuracy_difference_b_minus_a": 0.003125,
+          "b_better_scenes": 3,
+          "a_better_scenes": 2,
+          "tied_scenes": 35,
+          "conditional_bootstrap95": [
+            -0.009375,
+            0.015625
+          ],
+          "interval_status": "estimated"
+        }
+      }
+    },
+    {
+      "model_a": "d3:4b-q8_0",
+      "model_b": "d3:27b-q8_0",
+      "status": "compared",
+      "variants": {
+        "base": {
+          "matched_scenes": 40,
+          "stratum_sizes": {
+            "compound": 5,
+            "difficult_conditions": 5,
+            "floating_obstacle": 5,
+            "hard_negative": 5,
+            "lifesaving": 5,
+            "person_water": 5,
+            "small_workboat": 5,
+            "vessel_general": 5
+          },
+          "mean_scene_accuracy_difference_b_minus_a": -0.00625,
+          "b_better_scenes": 0,
+          "a_better_scenes": 1,
+          "tied_scenes": 39,
+          "conditional_bootstrap95": [
+            -0.01875,
+            0.0
+          ],
+          "interval_status": "estimated"
+        }
+      }
+    },
+    {
+      "model_a": "d3:9b-q8_0",
+      "model_b": "d3:27b-q8_0",
+      "status": "compared",
+      "variants": {
+        "base": {
+          "matched_scenes": 40,
+          "stratum_sizes": {
+            "compound": 5,
+            "difficult_conditions": 5,
+            "floating_obstacle": 5,
+            "hard_negative": 5,
+            "lifesaving": 5,
+            "person_water": 5,
+            "small_workboat": 5,
+            "vessel_general": 5
+          },
+          "mean_scene_accuracy_difference_b_minus_a": -0.009375,
+          "b_better_scenes": 2,
+          "a_better_scenes": 3,
+          "tied_scenes": 35,
+          "conditional_bootstrap95": [
+            -0.03125,
+            0.009375
+          ],
+          "interval_status": "estimated"
+        }
+      }
+    }
+  ]
+}
