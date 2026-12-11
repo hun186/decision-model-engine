@@ -14,3 +14,4 @@ jobs:
       - run: python -m pip install -e '.[test]' 'playwright>=1.49,<2'
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_demo.py
+      - run: python tests/browser_maritime_review.py

@@ -60,3 +60,12 @@ Response integrity: an explicit truncation flag invalidates the entire image res
 新 schema 與插畫/Pilot 分開測試。此工項只提供匯入及標註工具，尚無新增獨立照片語料、人工標註或真實推論成果。先確認實際標註品質再做大型實驗，不得依分數自動採取救援或其他現實處置。
 
 匯入新 reviewed-photo schema 時再核對 review_quality.json 雜湊、標籤數量、固定問題契約及唯一 base 場景，防止意外混入不一致的版本。此非密碼學簽章或獨立標註證明。具非全不透明 alpha 的影像拒絕，避免去除 alpha 時暴露原本不可見的像素；請先由操作者確認不透明版本後再標註。
+
+## 本機圖片標註 Web UI（候選）
+完成 prepare 後，先啟動標註者 A 的本機工作區：
+
+    python -m dme.maritime_review_ui --review benchmark/d3-photo-review --role a
+
+使用終端機印出的 127.0.0.1 網址及 # 臨時權杖，直接看單張圖、16 題有/無/不確定、清除答案、儲存草稿、上一/下一張、跳到下一張未完成。全部作答才計入完成；未儲存切換有確認。A 結束服務後，另一位標註者在自己的瀏覽器以 --role b 啟動。只開啟本次選定 CSV，不提供讀取另一位答案、原始檔名、提詞、provenance 或模型分數的 API。瀏覽器端不是多使用者安全邊界；使用同一 OS 帳號的人仍可直接讀取本機檔案，須由操作者維護獨立盲審。不得公開端口、分享權杖或自行改成區網監聽。
+
+使用本機 OS lease 阻止合作式 UI/資料集 build 同時開啟，CSV 原子替換與版本雜湊拒絕過期分頁覆寫；不保證阻止不合作外部程式或突然斷電，請勿在 UI 運行時以 Excel 編輯檔案。圖片載入與儲存檢查 inventory/圖片雜湊。每次啟動新權杖、loopback only、Host/Origin 檢查、無 CORS、無公開部署，沒有模型呼叫。停止服務後仍須完成 provenance 並執行原本 build，雙方任一未完成不得建置。Windows NTFS 實機及真實人工標註仍未驗收。

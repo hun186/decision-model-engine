@@ -123,6 +123,9 @@ def prepare(images,out):
                   for item in items]})
     write_json(out/"question_guide.json",{"questions":fixtures.QUESTIONS,"labels_zh":fixtures.LABELS,
         "instructions_zh":"每題填 0（無可見線索）、1（有可見線索）或 U（不確定）。空白不算已審查。只看 images，不看其他標註、生成提詞或模型答案。不要推論實際遇難、國籍或身分。"})
+    from .maritime_review_ui import review_lease
+    with review_lease(out):
+        pass
     return len(items)
 
 
@@ -145,6 +148,12 @@ def load_review(path,items):
 
 def build(review,out,*,min_positive=0,min_negative=0):
     """Only agreed binary labels become scored gold. Disagreement remains unknown."""
+    from .maritime_review_ui import review_lease
+    with review_lease(review):
+        return _build(review,out,min_positive=min_positive,min_negative=min_negative)
+
+
+def _build(review,out,*,min_positive=0,min_negative=0):
     if not all(type(v) is int and 0<=v<=MAX_IMAGES for v in (min_positive,min_negative)):
         raise ValueError("invalid minimum support")
     review=Path(review).resolve()
