@@ -1,0 +1,62 @@
+{
+  "suite": "probe",
+  "requested_model": "jmorgan/clef:27b-bf16",
+  "backend": "clef-systemone",
+  "batch": 40,
+  "repeat": 2,
+  "model_metadata": {
+    "model": "jmorgan/clef:27b-bf16",
+    "digest": "cf4fbada21a03c6d53e47f7efc6751e33027fb060d2e22031a3d0ee22e167994",
+    "quantization": "BF16",
+    "size_bytes": 54995811094,
+    "architecture": "clef",
+    "architecture_context_length": 262144,
+    "declared_num_ctx": 16384,
+    "loaded": true,
+    "loaded_context_length": 16384,
+    "loaded_vram_bytes": 73133813923,
+    "advertised_capabilities": [
+      "decision",
+      "vision"
+    ],
+    "configured_question_limit": 64,
+    "systemone_inference_verified": false
+  },
+  "warmup_seconds": 12.107155300007435,
+  "quality_mode": null,
+  "status": "failed",
+  "error_type": "HTTPStatusError",
+  "http_status": 400,
+  "elapsed_seconds": 0.03637020001769997,
+  "gpu": {
+    "scope": "none",
+    "monitor_mode": "none",
+    "status": "disabled",
+    "samples": 0,
+    "sample_errors": 0,
+    "gpus": {}
+  },
+  "call_metrics": [
+    {
+      "kind": "predict_typed",
+      "questions": 40,
+      "status": "failed",
+      "elapsed_seconds": 0.03634689998580143
+    }
+  ],
+  "cost": {
+    "attempted_calls": 1,
+    "validated_calls": 0,
+    "actual_batch_histogram": {
+      "40": 1
+    },
+    "max_actual_batch": 40,
+    "attempted_questions": 40,
+    "validated_questions": 0,
+    "validated_questions_per_second": 0.0,
+    "call_p50_seconds": null,
+    "call_p95_seconds": null
+  },
+  "dataset": "Stress40",
+  "requirement_count": 40
+}

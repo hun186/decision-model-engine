@@ -1,0 +1,61 @@
+{
+  "images": 40,
+  "groups": {
+    "vessel_general": 5,
+    "small_workboat": 5,
+    "person_water": 5,
+    "lifesaving": 5,
+    "floating_obstacle": 5,
+    "compound": 5,
+    "difficult_conditions": 5,
+    "hard_negative": 5
+  },
+  "core8": {
+    "vessel_visible": {
+      "positive": 19,
+      "negative": 21,
+      "unknown": 0
+    },
+    "small_vessel": {
+      "positive": 11,
+      "negative": 24,
+      "unknown": 5
+    },
+    "person_in_water": {
+      "positive": 8,
+      "negative": 30,
+      "unknown": 2
+    },
+    "person_distress_cue": {
+      "positive": 5,
+      "negative": 30,
+      "unknown": 5
+    },
+    "lifesaving_gear": {
+      "positive": 11,
+      "negative": 18,
+      "unknown": 11
+    },
+    "floating_obstacle": {
+      "positive": 5,
+      "negative": 33,
+      "unknown": 2
+    },
+    "rough_or_low_visibility": {
+      "positive": 6,
+      "negative": 34,
+      "unknown": 0
+    },
+    "multi_target_scene": {
+      "positive": 8,
+      "negative": 21,
+      "unknown": 11
+    }
+  },
+  "resolution": {
+    "min_width": 137,
+    "max_width": 356,
+    "min_height": 112,
+    "max_height": 300
+  }
+}

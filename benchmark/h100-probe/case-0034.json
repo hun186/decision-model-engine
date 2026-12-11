@@ -1,0 +1,30 @@
+{
+  "suite": "probe",
+  "requested_model": "clef:27b-q8_0",
+  "backend": "clef-systemone",
+  "batch": 80,
+  "repeat": 2,
+  "model_metadata": {
+    "model": "clef:27b-q8_0",
+    "digest": "b3d9f9fe2a554241a6356551f0206c063dac8f16912d774be3005779b73200c9",
+    "quantization": "Q8_0",
+    "size_bytes": 29663361814,
+    "architecture": "clef",
+    "architecture_context_length": 262144,
+    "declared_num_ctx": 16384,
+    "loaded": true,
+    "loaded_context_length": 16384,
+    "loaded_vram_bytes": 48993298021,
+    "advertised_capabilities": [
+      "decision",
+      "vision"
+    ],
+    "configured_question_limit": 64,
+    "systemone_inference_verified": false
+  },
+  "warmup_seconds": 10.21977500000503,
+  "quality_mode": null,
+  "status": "unsupported_batch",
+  "dataset": "Stress40",
+  "requirement_count": 40
+}

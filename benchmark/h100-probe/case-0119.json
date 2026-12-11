@@ -1,0 +1,30 @@
+{
+  "suite": "probe",
+  "requested_model": "jmorgan/clef:27b-bf16",
+  "backend": "clef-systemone",
+  "batch": 80,
+  "repeat": 3,
+  "model_metadata": {
+    "model": "jmorgan/clef:27b-bf16",
+    "digest": "cf4fbada21a03c6d53e47f7efc6751e33027fb060d2e22031a3d0ee22e167994",
+    "quantization": "BF16",
+    "size_bytes": 54995811094,
+    "architecture": "clef",
+    "architecture_context_length": 262144,
+    "declared_num_ctx": 16384,
+    "loaded": true,
+    "loaded_context_length": 16384,
+    "loaded_vram_bytes": 73133813923,
+    "advertised_capabilities": [
+      "decision",
+      "vision"
+    ],
+    "configured_question_limit": 64,
+    "systemone_inference_verified": false
+  },
+  "warmup_seconds": 12.107155300007435,
+  "quality_mode": null,
+  "status": "unsupported_batch",
+  "dataset": "Stress40",
+  "requirement_count": 40
+}

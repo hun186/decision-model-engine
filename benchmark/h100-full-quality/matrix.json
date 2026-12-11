@@ -1,0 +1,2585 @@
+{
+  "models": [
+    {
+      "provider": "clef",
+      "model": "clef-flash:9b-q8_0",
+      "configured_batch_cap": 64
+    },
+    {
+      "provider": "clef",
+      "model": "clef:27b-q4_K_M",
+      "configured_batch_cap": 64
+    },
+    {
+      "provider": "clef",
+      "model": "clef:27b-q8_0",
+      "configured_batch_cap": 64
+    },
+    {
+      "provider": "clef",
+      "model": "jmorgan/clef-flash:9b-bf16",
+      "configured_batch_cap": 64
+    },
+    {
+      "provider": "clef",
+      "model": "jmorgan/clef-flash:9b-q4_K_M",
+      "configured_batch_cap": 64
+    },
+    {
+      "provider": "clef",
+      "model": "jmorgan/clef:27b-bf16",
+      "configured_batch_cap": 64
+    },
+    {
+      "provider": "kev",
+      "model": "kev:9b-bf16",
+      "configured_batch_cap": 100
+    },
+    {
+      "provider": "kev",
+      "model": "kev:9b-q4_K_M",
+      "configured_batch_cap": 100
+    },
+    {
+      "provider": "kev",
+      "model": "kev:9b-q8_0",
+      "configured_batch_cap": 100
+    }
+  ],
+  "probe_batches": [],
+  "quality_batches": [
+    10,
+    20
+  ],
+  "probe_repeat": 3,
+  "quality_repeat": 1,
+  "quality_mode": "shadow_audit",
+  "quality_modes": [
+    "shadow_audit",
+    "shadow_shared"
+  ],
+  "datasets": [
+    {
+      "dataset": "Stress40",
+      "requirement_count": 40,
+      "positive_requirements": 20,
+      "document_chars": 14900,
+      "window_passage_counts": [
+        23,
+        24,
+        23,
+        17
+      ],
+      "request_shards": [
+        40
+      ],
+      "probe_question_count": 100,
+      "probe_sha256": "d9924b6687b8015da5937a84f1dce75a2cfbf415b532e519a45be8822d9f768f",
+      "input_sha256": "8eb24251b7ee411333e1f4dc035af86d83a1002883399e99feb2ece0a1d41eda",
+      "gold_sha256": "adad4f75e9f3d9c606b10f23862de4b7d27d96123c04d357eca715e3f486fc96"
+    },
+    {
+      "dataset": "Stress100",
+      "requirement_count": 100,
+      "positive_requirements": 50,
+      "document_chars": 3594,
+      "window_passage_counts": [
+        25,
+        15
+      ],
+      "request_shards": [
+        100
+      ],
+      "probe_question_count": 100,
+      "probe_sha256": "68adc4b95d46a067ace9843392d2c784e71a16f3c4e7938c49e6f97f8d4601ee",
+      "input_sha256": "c0a534ab2b2e6acdc57000e5e4b71a64b83a800ff83cafe213e02424e00d310a",
+      "gold_sha256": "bb08772e271e334e46f87126f3c22a6ec47ea632f4dd78baa13942f22ca19ca6"
+    },
+    {
+      "dataset": "Stress200",
+      "requirement_count": 200,
+      "positive_requirements": 100,
+      "document_chars": 7188,
+      "window_passage_counts": [
+        24,
+        25,
+        25,
+        6
+      ],
+      "request_shards": [
+        100,
+        100
+      ],
+      "probe_question_count": 100,
+      "probe_sha256": "c57590c9d60c2e55d5211d3e22a749f62b81bd1becd706c9c9545d6912f109a6",
+      "input_sha256": "d26c679c86a77c1ad67178d86da23052cbfd02700897019d27df18f38a163968",
+      "gold_sha256": "d88ae6a5caa87a0b31139124e043592a1c783ed9996d304459b5e1ac66fe8a3d"
+    }
+  ],
+  "endpoint_transport": "trusted_lan_http",
+  "gpu_monitor": {
+    "mode": "none",
+    "interval_seconds": null,
+    "host_association": "none"
+  },
+  "limitations": [
+    "synthetic fixed fixture only; no generalization",
+    "probe uses fixed 100 mixed typed questions, same state and total work for all batch sizes",
+    "stress batch is a cap; actual calls may contain fewer questions",
+    "GPU monitoring is optional; disabled means unknown, not zero; local/SSH source must be the operator-verified inference host",
+    "GPU observations are sampled system-wide, not exact process peaks; Ollama loaded_vram_bytes is not free device memory",
+    "warmup excluded; cache residency and other workloads not controlled",
+    "unsupported configured sizes skipped; no automatic batch increase, pull or retry",
+    "Stress100/200 are authored-template synthetic fixtures, not held-out natural articles",
+    "Stress200 splits into two 100-requirement requests; no cross-shard shared dispatch"
+  ],
+  "cases": [
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 10,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 5.977983999997377,
+      "quality_mode": "shadow_audit",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.0,
+      "elapsed_seconds": 401.28480579997995,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 456,
+        "validated_calls": 456,
+        "actual_batch_histogram": {
+          "5": 80,
+          "6": 40,
+          "9": 40,
+          "10": 296
+        },
+        "max_actual_batch": 10,
+        "attempted_questions": 3960,
+        "validated_questions": 3960,
+        "validated_questions_per_second": 9.868302868097773,
+        "call_p50_seconds": 0.9270637000008719,
+        "call_p95_seconds": 1.080151299975114
+      },
+      "dataset": "Stress40",
+      "requirement_count": 40,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 12,
+          "fp": 1,
+          "fn": 8,
+          "tn": 19,
+          "precision": 0.9230769230769231,
+          "recall": 0.6,
+          "f1": 0.7272727272727273,
+          "binary_accuracy": 0.775,
+          "three_state_exact_accuracy": 0.3,
+          "uncertain": 27,
+          "binary_mismatch_ids": [
+            "CR02",
+            "CR11",
+            "CR12",
+            "CR14",
+            "CR15",
+            "CR18",
+            "CR21",
+            "CR22",
+            "CR30"
+          ]
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 22,
+          "gold_chars": 2090,
+          "predicted_chars": 783,
+          "overlap_chars": 783,
+          "character_precision": 1.0,
+          "character_recall": 0.37464114832535883,
+          "character_f1": 0.5450748346675949,
+          "span_recall_half": 0.3181818181818182,
+          "span_recall_full": 0.3181818181818182,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 456,
+          "pairs": 40,
+          "evaluated_window_pairs": 160,
+          "elapsed_seconds": 401.28435920001357,
+          "evidence_requests_attempted": 440,
+          "evidence_questions_attempted": 3800,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0001.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 20,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 5.977983999997377,
+      "quality_mode": "shadow_audit",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 0.95,
+      "quality_reference_max_abs_score_delta": 0.6438770568312358,
+      "elapsed_seconds": 363.20582240002113,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 288,
+        "validated_calls": 288,
+        "actual_batch_histogram": {
+          "5": 80,
+          "6": 40,
+          "19": 40,
+          "20": 128
+        },
+        "max_actual_batch": 20,
+        "attempted_questions": 3960,
+        "validated_questions": 3960,
+        "validated_questions_per_second": 10.902908917684162,
+        "call_p50_seconds": 1.4236304500082042,
+        "call_p95_seconds": 1.7908995999896433
+      },
+      "dataset": "Stress40",
+      "requirement_count": 40,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 14,
+          "fp": 1,
+          "fn": 6,
+          "tn": 19,
+          "precision": 0.9333333333333333,
+          "recall": 0.7,
+          "f1": 0.8,
+          "binary_accuracy": 0.825,
+          "three_state_exact_accuracy": 0.35,
+          "uncertain": 25,
+          "binary_mismatch_ids": [
+            "CR02",
+            "CR12",
+            "CR14",
+            "CR18",
+            "CR21",
+            "CR22",
+            "CR30"
+          ]
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 22,
+          "gold_chars": 2090,
+          "predicted_chars": 783,
+          "overlap_chars": 783,
+          "character_precision": 1.0,
+          "character_recall": 0.37464114832535883,
+          "character_f1": 0.5450748346675949,
+          "span_recall_half": 0.3181818181818182,
+          "span_recall_full": 0.3181818181818182,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 288,
+          "pairs": 40,
+          "evaluated_window_pairs": 160,
+          "elapsed_seconds": 363.20529789998545,
+          "evidence_requests_attempted": 280,
+          "evidence_questions_attempted": 3800,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0002.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 10,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 5.977983999997377,
+      "quality_mode": "shadow_shared",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.0,
+      "original_audit_comparison": {
+        "verdict_agreement": 1.0,
+        "max_abs_score_delta": 0.0,
+        "exact_evidence_set_agreement": 0.9
+      },
+      "elapsed_seconds": 386.9604837000079,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 396,
+        "validated_calls": 396,
+        "actual_batch_histogram": {
+          "10": 396
+        },
+        "max_actual_batch": 10,
+        "attempted_questions": 3960,
+        "validated_questions": 3960,
+        "validated_questions_per_second": 10.233603085606022,
+        "call_p50_seconds": 0.967215299999225,
+        "call_p95_seconds": 1.1070699999982025
+      },
+      "dataset": "Stress40",
+      "requirement_count": 40,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 12,
+          "fp": 1,
+          "fn": 8,
+          "tn": 19,
+          "precision": 0.9230769230769231,
+          "recall": 0.6,
+          "f1": 0.7272727272727273,
+          "binary_accuracy": 0.775,
+          "three_state_exact_accuracy": 0.3,
+          "uncertain": 27,
+          "binary_mismatch_ids": [
+            "CR02",
+            "CR11",
+            "CR12",
+            "CR14",
+            "CR15",
+            "CR18",
+            "CR21",
+            "CR22",
+            "CR30"
+          ]
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 22,
+          "gold_chars": 2090,
+          "predicted_chars": 1195,
+          "overlap_chars": 1101,
+          "character_precision": 0.9213389121338912,
+          "character_recall": 0.5267942583732057,
+          "character_f1": 0.6703196347031963,
+          "span_recall_half": 0.45454545454545453,
+          "span_recall_full": 0.45454545454545453,
+          "negative_pairs_with_evidence": 1
+        },
+        "cost": {
+          "requests": 396,
+          "pairs": 40,
+          "evaluated_window_pairs": 160,
+          "elapsed_seconds": 386.96000180000556,
+          "evidence_requests_attempted": 380,
+          "evidence_questions_attempted": 3800,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0003.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 20,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 5.977983999997377,
+      "quality_mode": "shadow_shared",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 0.95,
+      "quality_reference_max_abs_score_delta": 0.6438770568312358,
+      "original_audit_comparison": {
+        "verdict_agreement": 1.0,
+        "max_abs_score_delta": 0.0,
+        "exact_evidence_set_agreement": 0.9
+      },
+      "elapsed_seconds": 333.75286580002285,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 198,
+        "validated_calls": 198,
+        "actual_batch_histogram": {
+          "20": 198
+        },
+        "max_actual_batch": 20,
+        "attempted_questions": 3960,
+        "validated_questions": 3960,
+        "validated_questions_per_second": 11.86506665795266,
+        "call_p50_seconds": 1.7240908999956446,
+        "call_p95_seconds": 1.811040000000503
+      },
+      "dataset": "Stress40",
+      "requirement_count": 40,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 14,
+          "fp": 1,
+          "fn": 6,
+          "tn": 19,
+          "precision": 0.9333333333333333,
+          "recall": 0.7,
+          "f1": 0.8,
+          "binary_accuracy": 0.825,
+          "three_state_exact_accuracy": 0.35,
+          "uncertain": 25,
+          "binary_mismatch_ids": [
+            "CR02",
+            "CR12",
+            "CR14",
+            "CR18",
+            "CR21",
+            "CR22",
+            "CR30"
+          ]
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 22,
+          "gold_chars": 2090,
+          "predicted_chars": 1195,
+          "overlap_chars": 1101,
+          "character_precision": 0.9213389121338912,
+          "character_recall": 0.5267942583732057,
+          "character_f1": 0.6703196347031963,
+          "span_recall_half": 0.45454545454545453,
+          "span_recall_full": 0.45454545454545453,
+          "negative_pairs_with_evidence": 1
+        },
+        "cost": {
+          "requests": 198,
+          "pairs": 40,
+          "evaluated_window_pairs": 160,
+          "elapsed_seconds": 333.7524064000172,
+          "evidence_requests_attempted": 190,
+          "evidence_questions_attempted": 3800,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0004.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 10,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 0.2899379000009503,
+      "quality_mode": "shadow_audit",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.0,
+      "elapsed_seconds": 324.4296677999955,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 520,
+        "validated_calls": 520,
+        "actual_batch_histogram": {
+          "7": 200,
+          "10": 320
+        },
+        "max_actual_batch": 10,
+        "attempted_questions": 4600,
+        "validated_questions": 4600,
+        "validated_questions_per_second": 14.178727954176525,
+        "call_p50_seconds": 0.6122422499902314,
+        "call_p95_seconds": 0.8254164999816567
+      },
+      "dataset": "Stress100",
+      "requirement_count": 100,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 50,
+          "fp": 0,
+          "fn": 0,
+          "tn": 50,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "binary_accuracy": 1.0,
+          "three_state_exact_accuracy": 0.5,
+          "uncertain": 50,
+          "binary_mismatch_ids": []
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 50,
+          "gold_chars": 1949,
+          "predicted_chars": 6551,
+          "overlap_chars": 1292,
+          "character_precision": 0.19722179819874827,
+          "character_recall": 0.6629040533606978,
+          "character_f1": 0.304,
+          "span_recall_half": 0.66,
+          "span_recall_full": 0.66,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 520,
+          "pairs": 100,
+          "evaluated_window_pairs": 200,
+          "elapsed_seconds": 324.42862630001036,
+          "evidence_requests_attempted": 500,
+          "evidence_questions_attempted": 4400,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0005.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 20,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 0.2899379000009503,
+      "quality_mode": "shadow_audit",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.027462277777140068,
+      "elapsed_seconds": 303.7855681000219,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 310,
+        "validated_calls": 310,
+        "actual_batch_histogram": {
+          "7": 100,
+          "17": 100,
+          "20": 110
+        },
+        "max_actual_batch": 20,
+        "attempted_questions": 4600,
+        "validated_questions": 4600,
+        "validated_questions_per_second": 15.142259814282692,
+        "call_p50_seconds": 0.9966135500144446,
+        "call_p95_seconds": 1.395369000005303
+      },
+      "dataset": "Stress100",
+      "requirement_count": 100,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 50,
+          "fp": 0,
+          "fn": 0,
+          "tn": 50,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "binary_accuracy": 1.0,
+          "three_state_exact_accuracy": 0.5,
+          "uncertain": 50,
+          "binary_mismatch_ids": []
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 50,
+          "gold_chars": 1949,
+          "predicted_chars": 5589,
+          "overlap_chars": 1371,
+          "character_precision": 0.24530327428878154,
+          "character_recall": 0.7034376603386352,
+          "character_f1": 0.3637569647121252,
+          "span_recall_half": 0.7,
+          "span_recall_full": 0.7,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 310,
+          "pairs": 100,
+          "evaluated_window_pairs": 200,
+          "elapsed_seconds": 303.7834776000236,
+          "evidence_requests_attempted": 300,
+          "evidence_questions_attempted": 4400,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0006.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 10,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 0.2899379000009503,
+      "quality_mode": "shadow_shared",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.0,
+      "original_audit_comparison": {
+        "verdict_agreement": 1.0,
+        "max_abs_score_delta": 0.0,
+        "exact_evidence_set_agreement": 0.76
+      },
+      "elapsed_seconds": 320.62712140000076,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 462,
+        "validated_calls": 462,
+        "actual_batch_histogram": {
+          "2": 2,
+          "8": 2,
+          "10": 458
+        },
+        "max_actual_batch": 10,
+        "attempted_questions": 4600,
+        "validated_questions": 4600,
+        "validated_questions_per_second": 14.346883632034471,
+        "call_p50_seconds": 0.7178332500043325,
+        "call_p95_seconds": 0.8221347000217065
+      },
+      "dataset": "Stress100",
+      "requirement_count": 100,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 50,
+          "fp": 0,
+          "fn": 0,
+          "tn": 50,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "binary_accuracy": 1.0,
+          "three_state_exact_accuracy": 0.5,
+          "uncertain": 50,
+          "binary_mismatch_ids": []
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 50,
+          "gold_chars": 1949,
+          "predicted_chars": 7265,
+          "overlap_chars": 1326,
+          "character_precision": 0.1825189263592567,
+          "character_recall": 0.6803488968701898,
+          "character_f1": 0.2878228782287823,
+          "span_recall_half": 0.68,
+          "span_recall_full": 0.68,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 462,
+          "pairs": 100,
+          "evaluated_window_pairs": 200,
+          "elapsed_seconds": 320.6259859999991,
+          "evidence_requests_attempted": 442,
+          "evidence_questions_attempted": 4400,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0007.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 20,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 0.2899379000009503,
+      "quality_mode": "shadow_shared",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.027462277777140068,
+      "original_audit_comparison": {
+        "verdict_agreement": 1.0,
+        "max_abs_score_delta": 0.0,
+        "exact_evidence_set_agreement": 0.8
+      },
+      "elapsed_seconds": 299.02191790001234,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 232,
+        "validated_calls": 232,
+        "actual_batch_histogram": {
+          "8": 2,
+          "12": 2,
+          "20": 228
+        },
+        "max_actual_batch": 20,
+        "attempted_questions": 4600,
+        "validated_questions": 4600,
+        "validated_questions_per_second": 15.38348771322562,
+        "call_p50_seconds": 1.291734099999303,
+        "call_p95_seconds": 1.4175913999788463
+      },
+      "dataset": "Stress100",
+      "requirement_count": 100,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 50,
+          "fp": 0,
+          "fn": 0,
+          "tn": 50,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "binary_accuracy": 1.0,
+          "three_state_exact_accuracy": 0.5,
+          "uncertain": 50,
+          "binary_mismatch_ids": []
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 50,
+          "gold_chars": 1949,
+          "predicted_chars": 6076,
+          "overlap_chars": 1410,
+          "character_precision": 0.23206056616194864,
+          "character_recall": 0.7234479220112878,
+          "character_f1": 0.3514018691588785,
+          "span_recall_half": 0.72,
+          "span_recall_full": 0.72,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 232,
+          "pairs": 100,
+          "evaluated_window_pairs": 200,
+          "elapsed_seconds": 299.02076399998623,
+          "evidence_requests_attempted": 222,
+          "evidence_questions_attempted": 4400,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0008.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 10,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 0.2778658000170253,
+      "quality_mode": "shadow_audit",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.0,
+      "elapsed_seconds": 1385.8374017000024,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 2080,
+        "validated_calls": 2080,
+        "actual_batch_histogram": {
+          "6": 200,
+          "7": 400,
+          "8": 200,
+          "10": 1280
+        },
+        "max_actual_batch": 10,
+        "attempted_questions": 18400,
+        "validated_questions": 18400,
+        "validated_questions_per_second": 13.277170884137474,
+        "call_p50_seconds": 0.7148311499913689,
+        "call_p95_seconds": 0.8385750000015832
+      },
+      "dataset": "Stress200",
+      "requirement_count": 200,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "binary_accuracy": 1.0,
+          "three_state_exact_accuracy": 0.5,
+          "uncertain": 100,
+          "binary_mismatch_ids": []
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 100,
+          "gold_chars": 3898,
+          "predicted_chars": 14672,
+          "overlap_chars": 2739,
+          "character_precision": 0.18668211559432935,
+          "character_recall": 0.702668034889687,
+          "character_f1": 0.2949919224555735,
+          "span_recall_half": 0.7,
+          "span_recall_full": 0.7,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 2080,
+          "pairs": 200,
+          "evaluated_window_pairs": 800,
+          "elapsed_seconds": 1385.8359130999888,
+          "evidence_requests_attempted": 2000,
+          "evidence_questions_attempted": 17600,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0009.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 20,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 0.2778658000170253,
+      "quality_mode": "shadow_audit",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.46498939015624585,
+      "elapsed_seconds": 1296.009783699992,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 1440,
+        "validated_calls": 1440,
+        "actual_batch_histogram": {
+          "6": 200,
+          "7": 400,
+          "8": 200,
+          "20": 640
+        },
+        "max_actual_batch": 20,
+        "attempted_questions": 18400,
+        "validated_questions": 18400,
+        "validated_questions_per_second": 14.197423685699073,
+        "call_p50_seconds": 0.5807688000058988,
+        "call_p95_seconds": 1.4272341000032611
+      },
+      "dataset": "Stress200",
+      "requirement_count": 200,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "binary_accuracy": 1.0,
+          "three_state_exact_accuracy": 0.5,
+          "uncertain": 100,
+          "binary_mismatch_ids": []
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 100,
+          "gold_chars": 3898,
+          "predicted_chars": 13295,
+          "overlap_chars": 3011,
+          "character_precision": 0.2264761188416698,
+          "character_recall": 0.7724474089276552,
+          "character_f1": 0.3502588262665038,
+          "span_recall_half": 0.77,
+          "span_recall_full": 0.77,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 1440,
+          "pairs": 200,
+          "evaluated_window_pairs": 800,
+          "elapsed_seconds": 1296.0074578000058,
+          "evidence_requests_attempted": 1400,
+          "evidence_questions_attempted": 17600,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0010.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 10,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 0.2778658000170253,
+      "quality_mode": "shadow_shared",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.0,
+      "original_audit_comparison": {
+        "verdict_agreement": 1.0,
+        "max_abs_score_delta": 0.0,
+        "exact_evidence_set_agreement": 0.725
+      },
+      "elapsed_seconds": 1359.2199815000058,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 1848,
+        "validated_calls": 1848,
+        "actual_batch_histogram": {
+          "2": 6,
+          "4": 2,
+          "6": 2,
+          "8": 6,
+          "10": 1832
+        },
+        "max_actual_batch": 10,
+        "attempted_questions": 18400,
+        "validated_questions": 18400,
+        "validated_questions_per_second": 13.537175917392089,
+        "call_p50_seconds": 0.7380734499893151,
+        "call_p95_seconds": 0.8420348000072408
+      },
+      "dataset": "Stress200",
+      "requirement_count": 200,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "binary_accuracy": 1.0,
+          "three_state_exact_accuracy": 0.5,
+          "uncertain": 100,
+          "binary_mismatch_ids": []
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 100,
+          "gold_chars": 3898,
+          "predicted_chars": 16175,
+          "overlap_chars": 2744,
+          "character_precision": 0.16964451313755796,
+          "character_recall": 0.7039507439712673,
+          "character_f1": 0.27340208239924274,
+          "span_recall_half": 0.7,
+          "span_recall_full": 0.7,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 1848,
+          "pairs": 200,
+          "evaluated_window_pairs": 800,
+          "elapsed_seconds": 1359.2179770999937,
+          "evidence_requests_attempted": 1768,
+          "evidence_questions_attempted": 17600,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0011.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef-flash:9b-q8_0",
+      "backend": "clef-systemone",
+      "batch": 20,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 0.2778658000170253,
+      "quality_mode": "shadow_shared",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef-flash:9b-q8_0",
+        "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+        "quantization": "Q8_0",
+        "size_bytes": 10578965269,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 29815891557,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.46498939015624585,
+      "original_audit_comparison": {
+        "verdict_agreement": 1.0,
+        "max_abs_score_delta": 0.0,
+        "exact_evidence_set_agreement": 0.76
+      },
+      "elapsed_seconds": 1246.3773067000147,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 928,
+        "validated_calls": 928,
+        "actual_batch_histogram": {
+          "4": 2,
+          "8": 6,
+          "12": 6,
+          "16": 2,
+          "20": 912
+        },
+        "max_actual_batch": 20,
+        "attempted_questions": 18400,
+        "validated_questions": 18400,
+        "validated_questions_per_second": 14.76278483336396,
+        "call_p50_seconds": 1.4065118500147946,
+        "call_p95_seconds": 1.442808599997079
+      },
+      "dataset": "Stress200",
+      "requirement_count": 200,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "binary_accuracy": 1.0,
+          "three_state_exact_accuracy": 0.5,
+          "uncertain": 100,
+          "binary_mismatch_ids": []
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 100,
+          "gold_chars": 3898,
+          "predicted_chars": 14504,
+          "overlap_chars": 2930,
+          "character_precision": 0.20201323772752344,
+          "character_recall": 0.7516675218060543,
+          "character_f1": 0.3184436474296272,
+          "span_recall_half": 0.75,
+          "span_recall_full": 0.75,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 928,
+          "pairs": 200,
+          "evaluated_window_pairs": 800,
+          "elapsed_seconds": 1246.375287999981,
+          "evidence_requests_attempted": 888,
+          "evidence_questions_attempted": 17600,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0012.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef:27b-q4_K_M",
+      "backend": "clef-systemone",
+      "batch": 10,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 8.826570900011575,
+      "quality_mode": "shadow_audit",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.0,
+      "elapsed_seconds": 1154.7516314999957,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 456,
+        "validated_calls": 456,
+        "actual_batch_histogram": {
+          "5": 80,
+          "6": 40,
+          "9": 40,
+          "10": 296
+        },
+        "max_actual_batch": 10,
+        "attempted_questions": 3960,
+        "validated_questions": 3960,
+        "validated_questions_per_second": 3.4293088591319427,
+        "call_p50_seconds": 2.6487209999904735,
+        "call_p95_seconds": 3.057197599991923
+      },
+      "dataset": "Stress40",
+      "requirement_count": 40,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 1,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 0.95,
+          "f1": 0.9743589743589743,
+          "binary_accuracy": 0.975,
+          "three_state_exact_accuracy": 0.475,
+          "uncertain": 21,
+          "binary_mismatch_ids": [
+            "CR14"
+          ]
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 22,
+          "gold_chars": 2090,
+          "predicted_chars": 1119,
+          "overlap_chars": 1119,
+          "character_precision": 1.0,
+          "character_recall": 0.5354066985645933,
+          "character_f1": 0.6974135244624493,
+          "span_recall_half": 0.45454545454545453,
+          "span_recall_full": 0.45454545454545453,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 456,
+          "pairs": 40,
+          "evaluated_window_pairs": 160,
+          "elapsed_seconds": 1154.7509033000097,
+          "evidence_requests_attempted": 440,
+          "evidence_questions_attempted": 3800,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0013.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef:27b-q4_K_M",
+      "backend": "clef-systemone",
+      "batch": 20,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 8.826570900011575,
+      "quality_mode": "shadow_audit",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.38548253377239555,
+      "elapsed_seconds": 992.1369337000069,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 288,
+        "validated_calls": 288,
+        "actual_batch_histogram": {
+          "5": 80,
+          "6": 40,
+          "19": 40,
+          "20": 128
+        },
+        "max_actual_batch": 20,
+        "attempted_questions": 3960,
+        "validated_questions": 3960,
+        "validated_questions_per_second": 3.9913845211183197,
+        "call_p50_seconds": 3.8596529500064207,
+        "call_p95_seconds": 4.724132600007579
+      },
+      "dataset": "Stress40",
+      "requirement_count": 40,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 1,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 0.95,
+          "f1": 0.9743589743589743,
+          "binary_accuracy": 0.975,
+          "three_state_exact_accuracy": 0.475,
+          "uncertain": 21,
+          "binary_mismatch_ids": [
+            "CR14"
+          ]
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 22,
+          "gold_chars": 2090,
+          "predicted_chars": 1119,
+          "overlap_chars": 1119,
+          "character_precision": 1.0,
+          "character_recall": 0.5354066985645933,
+          "character_f1": 0.6974135244624493,
+          "span_recall_half": 0.45454545454545453,
+          "span_recall_full": 0.45454545454545453,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 288,
+          "pairs": 40,
+          "evaluated_window_pairs": 160,
+          "elapsed_seconds": 992.1364064000081,
+          "evidence_requests_attempted": 280,
+          "evidence_questions_attempted": 3800,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0014.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef:27b-q4_K_M",
+      "backend": "clef-systemone",
+      "batch": 10,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 8.826570900011575,
+      "quality_mode": "shadow_shared",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.0,
+      "original_audit_comparison": {
+        "verdict_agreement": 1.0,
+        "max_abs_score_delta": 0.0,
+        "exact_evidence_set_agreement": 0.975
+      },
+      "elapsed_seconds": 1099.7822977000033,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 396,
+        "validated_calls": 396,
+        "actual_batch_histogram": {
+          "10": 396
+        },
+        "max_actual_batch": 10,
+        "attempted_questions": 3960,
+        "validated_questions": 3960,
+        "validated_questions_per_second": 3.6007126212902567,
+        "call_p50_seconds": 2.7961050500016427,
+        "call_p95_seconds": 3.0976875000051223
+      },
+      "dataset": "Stress40",
+      "requirement_count": 40,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 1,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 0.95,
+          "f1": 0.9743589743589743,
+          "binary_accuracy": 0.975,
+          "three_state_exact_accuracy": 0.475,
+          "uncertain": 21,
+          "binary_mismatch_ids": [
+            "CR14"
+          ]
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 22,
+          "gold_chars": 2090,
+          "predicted_chars": 1196,
+          "overlap_chars": 1196,
+          "character_precision": 1.0,
+          "character_recall": 0.5722488038277512,
+          "character_f1": 0.7279367011564212,
+          "span_recall_half": 0.5,
+          "span_recall_full": 0.5,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 396,
+          "pairs": 40,
+          "evaluated_window_pairs": 160,
+          "elapsed_seconds": 1099.781783500017,
+          "evidence_requests_attempted": 380,
+          "evidence_questions_attempted": 3800,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0015.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef:27b-q4_K_M",
+      "backend": "clef-systemone",
+      "batch": 20,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 8.826570900011575,
+      "quality_mode": "shadow_shared",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.38548253377239555,
+      "original_audit_comparison": {
+        "verdict_agreement": 1.0,
+        "max_abs_score_delta": 0.0,
+        "exact_evidence_set_agreement": 0.95
+      },
+      "elapsed_seconds": 889.8244655999879,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 198,
+        "validated_calls": 198,
+        "actual_batch_histogram": {
+          "20": 198
+        },
+        "max_actual_batch": 20,
+        "attempted_questions": 3960,
+        "validated_questions": 3960,
+        "validated_questions_per_second": 4.450315936559313,
+        "call_p50_seconds": 4.59330300000147,
+        "call_p95_seconds": 4.789353700005449
+      },
+      "dataset": "Stress40",
+      "requirement_count": 40,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 1,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 0.95,
+          "f1": 0.9743589743589743,
+          "binary_accuracy": 0.975,
+          "three_state_exact_accuracy": 0.475,
+          "uncertain": 21,
+          "binary_mismatch_ids": [
+            "CR14"
+          ]
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 22,
+          "gold_chars": 2090,
+          "predicted_chars": 1062,
+          "overlap_chars": 1062,
+          "character_precision": 1.0,
+          "character_recall": 0.508133971291866,
+          "character_f1": 0.6738578680203046,
+          "span_recall_half": 0.45454545454545453,
+          "span_recall_full": 0.45454545454545453,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 198,
+          "pairs": 40,
+          "evaluated_window_pairs": 160,
+          "elapsed_seconds": 889.8240103000135,
+          "evidence_requests_attempted": 190,
+          "evidence_questions_attempted": 3800,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0016.json"
+    },
+    {
+      "suite": "stress",
+      "requested_model": "clef:27b-q4_K_M",
+      "backend": "clef-systemone",
+      "batch": 10,
+      "repeat": 1,
+      "model_metadata": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "warmup_seconds": 0.9149170000164304,
+      "quality_mode": "shadow_audit",
+      "status": "completed",
+      "metadata_before": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "metadata_after": {
+        "model": "clef:27b-q4_K_M",
+        "digest": "7885241a86db4803ff95b6a8fc60dc132a5f9612a76db786a304cfa8c760f84b",
+        "quantization": "Q4_K_M",
+        "size_bytes": 20163365656,
+        "architecture": "clef",
+        "architecture_context_length": 262144,
+        "declared_num_ctx": 16384,
+        "loaded": true,
+        "loaded_context_length": 16384,
+        "loaded_vram_bytes": 40129003519,
+        "advertised_capabilities": [
+          "decision",
+          "vision"
+        ],
+        "configured_question_limit": 64,
+        "systemone_inference_verified": false
+      },
+      "quality_reference_agreement": 1.0,
+      "quality_reference_max_abs_score_delta": 0.0,
+      "elapsed_seconds": 989.4763447000005,
+      "gpu": {
+        "scope": "none",
+        "monitor_mode": "none",
+        "status": "disabled",
+        "samples": 0,
+        "sample_errors": 0,
+        "gpus": {}
+      },
+      "cost": {
+        "attempted_calls": 520,
+        "validated_calls": 520,
+        "actual_batch_histogram": {
+          "7": 200,
+          "10": 320
+        },
+        "max_actual_batch": 10,
+        "attempted_questions": 4600,
+        "validated_questions": 4600,
+        "validated_questions_per_second": 4.648923670221419,
+        "call_p50_seconds": 1.9114954999968177,
+        "call_p95_seconds": 2.42475549998926
+      },
+      "dataset": "Stress100",
+      "requirement_count": 100,
+      "metrics": {
+        "synthetic_only": true,
+        "classification": {
+          "tp": 50,
+          "fp": 0,
+          "fn": 0,
+          "tn": 50,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "binary_accuracy": 1.0,
+          "three_state_exact_accuracy": 0.5,
+          "uncertain": 50,
+          "binary_mismatch_ids": []
+        },
+        "evidence": {
+          "requested": true,
+          "gold_spans": 50,
+          "gold_chars": 1949,
+          "predicted_chars": 4834,
+          "overlap_chars": 1912,
+          "character_precision": 0.39553165080678526,
+          "character_recall": 0.9810159055926116,
+          "character_f1": 0.5637623470440808,
+          "span_recall_half": 0.98,
+          "span_recall_full": 0.98,
+          "negative_pairs_with_evidence": 0
+        },
+        "cost": {
+          "requests": 520,
+          "pairs": 100,
+          "evaluated_window_pairs": 200,
+          "elapsed_seconds": 989.4753100000089,
+          "evidence_requests_attempted": 500,
+          "evidence_questions_attempted": 4400,
+          "evidence_failed_pairs": 0,
+          "evidence_incomplete_pairs": 0,
+          "evidence_negative_pairs_audited": 0
+        },
+        "limitations": [
+          "Fixed fictional engineering fixture; no generalization to real accuracy.",
+          "Uncertain is not accepted in binary classification, but not treated as confirmed negative in three-state metric.",
+          "Gold covers core event passages, not all contextual facts.",
+          "Whole/off run does not evaluate passage evidence."
+        ]
+      },
+      "detail_file": "case-0017.json"
+    }
+  ]
+}

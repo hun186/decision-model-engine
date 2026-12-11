@@ -1,0 +1,61 @@
+{
+  "suite": "probe",
+  "requested_model": "kev:9b-bf16",
+  "backend": "kev-systemone",
+  "batch": 100,
+  "repeat": 2,
+  "model_metadata": {
+    "model": "kev:9b-bf16",
+    "digest": "925e229ef61d4490c842c289a4d2456fac4cd25b0acfb01b1e9e971a04109d3f",
+    "quantization": "BF16",
+    "size_bytes": 17924920123,
+    "architecture": "qwen35",
+    "architecture_context_length": 262144,
+    "declared_num_ctx": 73728,
+    "loaded": true,
+    "loaded_context_length": 73728,
+    "loaded_vram_bytes": 19761012407,
+    "advertised_capabilities": [
+      "decision"
+    ],
+    "configured_question_limit": 100,
+    "systemone_inference_verified": false
+  },
+  "warmup_seconds": 5.185323799989419,
+  "quality_mode": null,
+  "status": "failed",
+  "error_type": "HTTPStatusError",
+  "http_status": 413,
+  "elapsed_seconds": 0.007060600008117035,
+  "gpu": {
+    "scope": "none",
+    "monitor_mode": "none",
+    "status": "disabled",
+    "samples": 0,
+    "sample_errors": 0,
+    "gpus": {}
+  },
+  "call_metrics": [
+    {
+      "kind": "predict_typed",
+      "questions": 100,
+      "status": "failed",
+      "elapsed_seconds": 0.007029699976556003
+    }
+  ],
+  "cost": {
+    "attempted_calls": 1,
+    "validated_calls": 0,
+    "actual_batch_histogram": {
+      "100": 1
+    },
+    "max_actual_batch": 100,
+    "attempted_questions": 100,
+    "validated_questions": 0,
+    "validated_questions_per_second": 0.0,
+    "call_p50_seconds": null,
+    "call_p95_seconds": null
+  },
+  "dataset": "Stress40",
+  "requirement_count": 40
+}

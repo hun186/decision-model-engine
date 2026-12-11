@@ -1,0 +1,30 @@
+{
+  "suite": "probe",
+  "requested_model": "clef-flash:9b-q8_0",
+  "backend": "clef-systemone",
+  "batch": 80,
+  "repeat": 1,
+  "model_metadata": {
+    "model": "clef-flash:9b-q8_0",
+    "digest": "73e026ff389b28464bb26f8978f3164851a76832f0d339032747e2c56f98ea29",
+    "quantization": "Q8_0",
+    "size_bytes": 10578965269,
+    "architecture": "clef",
+    "architecture_context_length": 262144,
+    "declared_num_ctx": 16384,
+    "loaded": true,
+    "loaded_context_length": 16384,
+    "loaded_vram_bytes": 29815891557,
+    "advertised_capabilities": [
+      "decision",
+      "vision"
+    ],
+    "configured_question_limit": 64,
+    "systemone_inference_verified": false
+  },
+  "warmup_seconds": 8.590653799998108,
+  "quality_mode": null,
+  "status": "unsupported_batch",
+  "dataset": "Stress40",
+  "requirement_count": 40
+}
