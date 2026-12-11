@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 from .benchmark_connection import benchmark_endpoint, gpu_command, LOOPBACK_HOSTS
+from .native_model_contract import QUESTION_CAPS, validate_d3_tag, validate_d3_endpoint
 
 DEFAULT_CONFIG=Path("config/private/benchmark.json")
 MAX_CONFIG_BYTES=131072
@@ -20,7 +21,7 @@ class StrictModel(BaseModel):
 
 
 class BenchmarkModel(StrictModel):
-    provider: Literal["kev","clef"]
+    provider: Literal["kev","clef","d3"]
     model: str=Field(min_length=1,max_length=200)
     enabled: bool=True
 
@@ -28,6 +29,7 @@ class BenchmarkModel(StrictModel):
     def check(self):
         if not self.model.strip() or self.model!=self.model.strip() or any(ord(c)<32 for c in self.model):
             raise ValueError("invalid model identity")
+        if self.provider=="d3":validate_d3_tag(self.model)
         return self
 
 
@@ -54,6 +56,10 @@ class BenchmarkConfig(StrictModel):
         if self.gpu_monitor=="local" and urlsplit(self.endpoint).hostname not in LOOPBACK_HOSTS:
             raise ValueError("local monitor requires loopback inference endpoint")
         gpu_command(self.gpu_monitor,self.gpu_ssh_target)
+        if any(m.enabled and m.provider=="d3" for m in self.models):
+            validate_d3_endpoint(self.endpoint)
+            if self.trusted_lan_http or self.case_workers!=1 or self.gpu_monitor=="ssh":
+                raise ValueError("D3 text benchmark requires local single-worker settings")
         if len({(m.provider,m.model) for m in self.models})!=len(self.models):
             raise ValueError("duplicate model entry")
         if not self.discover and not any(m.enabled for m in self.models):
@@ -87,8 +93,11 @@ def load_config(path):
 
 def parse_model(value):
     provider,sep,model=value.partition("=")
-    if not sep or provider not in ("kev","clef") or not model.strip():
-        raise argparse.ArgumentTypeError("use kev=installed-tag or clef=installed-tag")
+    if not sep or provider not in QUESTION_CAPS or not model.strip():
+        raise argparse.ArgumentTypeError("use kev=installed-tag, clef=installed-tag or d3=installed-tag")
+    if provider=="d3":
+        try:validate_d3_tag(model)
+        except ValueError as exc:raise argparse.ArgumentTypeError(str(exc)) from exc
     return provider,model
 
 
