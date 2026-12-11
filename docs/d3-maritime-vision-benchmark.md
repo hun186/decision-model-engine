@@ -95,3 +95,10 @@ Response integrity: an explicit truncation flag invalidates the entire image res
 
     python -m dme.d3_vision_benchmark --dataset benchmark/d3-sds-val --model d3:2b-q8_0 --model d3:4b-q8_0 --model d3:9b-q8_0 --model d3:27b-q8_0 --out benchmark/d3-sds-evaluation
 
+
+### SeaDronesSee 原始資料取得與來源組草稿（候選）
+官方下載目錄：https://macvi.org/dataset （SeaDronesSee → Detection v2）或 https://seadronessee.cs.uni-tuebingen.de/dataset 。取得 validation 圖片及原始 COCO 標註，不必下載 train/test。另有 https://huggingface.co/datasets/dronefreak/SeaDronesSee （轉換版，不可直接冒充原始 COCO 檔）及 DataEval 驗證集參考 https://dataeval.readthedocs.io/en/v1.2.1/notebooks/tt_monitor_shift.html 。DataEval 顯示 category 0 為 not_used，匯入器兼容此別名，不增加任何計分類別。原作者 README 的 source.video 範例為追蹤資料，ODv2 實際欄位完整度未驗證。
+
+    python -m dme.maritime_public --annotations /path/to/instances_val.json --draft-groups --out benchmark/d3-sds-groups
+
+產生 groups_draft.csv 與 group_draft_report.json。只依明確 source.video 影片檔名保守分組；無影片欄位不自動分組；不使用位置、時間、相鄰畫格作獨立場景依據。操作者審查合併同場景的不同影片組後，另存 verified_groups.csv，再使用既有 --confirm-official-validation-and-groups 匯入命令。原始同一影片不能被分成不同組。報告候選組數是上限，不保證取得 500 個獨立場景。不要把 draft 當成已核對。下載環境 DNS 失敗；本輪未取得原始影像/標註，未做實景推論。
