@@ -47,7 +47,7 @@ def test_d3_rejects_invalid_typed_answers(payload):
 
 
 @pytest.mark.parametrize("kwargs",[
-    {"benchmark_d3":False},{"key":"secret"},{"benchmark_trusted_lan_http":True},
+    {"benchmark_d3":False},{"key":"secret"},{"url":"http://8.8.8.8:11434","benchmark_trusted_lan_http":True},
     {"url":"http://192.168.0.1:11434"},{"url":"https://example.test:11434"},{"model":"kev:9b"}
 ])
 def test_d3_constructor_fail_closed(kwargs):
@@ -70,7 +70,7 @@ def test_d3_plan_uses_conservative_cap_and_no_network(monkeypatch,tmp_path,capsy
     assert not (tmp_path/"unused").exists()
 
 
-@pytest.mark.parametrize("extra",[["--endpoint","192.168.0.1","--trusted-lan-http"],
+@pytest.mark.parametrize("extra",[["--endpoint","192.168.0.1"],
     ["--case-workers","2"],["--input","custom.json","--gold","custom-gold.json"],
     ["--quality-batches","20,40"]])
 def test_d3_matrix_blocks_unsupported_scope(monkeypatch,tmp_path,extra):
@@ -85,4 +85,27 @@ def test_d3_config_explicit_and_local():
     m=bc.BenchmarkModel(provider="d3",model="d3:4b")
     cfg=bc.BenchmarkConfig(endpoint="127.0.0.1:11434",models=[m],quality_batches=[5,10])
     assert cfg.models[0].provider=="d3"
-    with pytest.raises(ValueError):bc.BenchmarkConfig(endpoint="192.168.0.1:11434",trusted_lan_http=True,models=[m])
+    with pytest.raises(ValueError):bc.BenchmarkConfig(endpoint="192.168.0.1:11434",models=[m])
+    remote=bc.BenchmarkConfig(endpoint="192.168.0.1:11434",trusted_lan_http=True,models=[m],
+                              gpu_monitor="ssh",gpu_ssh_target="h100")
+    assert remote.gpu_monitor=="ssh"
+    with pytest.raises(ValueError):
+        bc.BenchmarkConfig(endpoint="192.168.0.1:11434",trusted_lan_http=True,models=[m],gpu_monitor="local")
+
+
+def test_d3_lan_native_request_and_plan(monkeypatch,tmp_path,capsys):
+    def handler(req):
+        assert str(req.url)=="http://192.168.0.134:18080/v1/systemone"
+        assert "authorization" not in req.headers
+        return httpx.Response(200,json={"answers":{"q":{"type":"noul","noul":.8}}})
+    b=SystemOneBackend("http://192.168.0.134:18080",provider="d3",model="d3:2b",
+                       benchmark_d3=True,benchmark_trusted_lan_http=True,transport=httpx.MockTransport(handler))
+    try:assert b.predict("synthetic",{"q":{"type":"noul"}})=={"q":.8}
+    finally:b.close()
+    monkeypatch.setattr(sys,"argv",["native_matrix","--no-config","--model","d3=d3:2b",
+        "--endpoint","192.168.0.134:18080","--trusted-lan-http","--probe-only","--plan-only",
+        "--gpu-monitor","ssh","--gpu-ssh-target","h100","--out",str(tmp_path/"unused")])
+    nm.main()
+    plan=json.loads(capsys.readouterr().out)
+    assert plan["endpoint_transport"]=="trusted_lan_http" and plan["gpu_monitor"]["mode"]=="ssh"
+    assert not (tmp_path/"unused").exists()

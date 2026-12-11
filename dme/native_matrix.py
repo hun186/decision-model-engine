@@ -551,10 +551,10 @@ def _main(resources):
         p.error("--compare-shared requires the original audit mode")
     # D3 is explicitly selected only. Keep default Kev/Clef discovery unchanged.
     if any(v=="d3" for v,_ in a.model):
-        try:validate_d3_endpoint(a.url)
+        try:validate_d3_endpoint(a.url,trusted_lan_http=a.trusted_lan_http)
         except ValueError as exc:p.error(str(exc))
-        if a.trusted_lan_http or a.input is not None or a.case_workers!=1 or a.gpu_monitor=="ssh":
-            p.error("D3 text benchmark requires built-in synthetic fixtures and one local worker")
+        if a.input is not None or a.case_workers!=1:
+            p.error("D3 text benchmark requires built-in synthetic fixtures and one worker")
         if not a.probe_only and not any(b<=QUESTION_CAPS["d3"] for b in a.quality_batches):
             p.error("D3 quality benchmark requires an explicit supported batch, e.g. --quality-batches 5,10,16")
     datasets=[]
@@ -607,7 +607,7 @@ def _main(resources):
           "gpu_monitor":{"mode":a.gpu_monitor,"interval_seconds":a.gpu_interval if a.gpu_monitor!="none" else None,
                          "host_association":"operator_asserted_not_verified" if a.gpu_monitor!="none" else "none"},
           "limitations":["synthetic fixed fixture only; no generalization",
-                         "D3 explicit local-only candidate: configured cap 16 is a conservative benchmark limit, not a measured model maximum; no real typed API or quality acceptance",
+                         "D3 explicit synthetic benchmark: configured cap 16 is a conservative benchmark limit, not a measured model maximum; no real typed API or quality acceptance",
                          "probe uses fixed 100 mixed typed questions, same state and total work for all batch sizes",
                          "stress batch is a cap; actual calls may contain fewer questions",
                          "GPU monitoring is optional; disabled means unknown, not zero; local/SSH source must be the operator-verified inference host",

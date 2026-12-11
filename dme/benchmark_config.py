@@ -57,9 +57,9 @@ class BenchmarkConfig(StrictModel):
             raise ValueError("local monitor requires loopback inference endpoint")
         gpu_command(self.gpu_monitor,self.gpu_ssh_target)
         if any(m.enabled and m.provider=="d3" for m in self.models):
-            validate_d3_endpoint(self.endpoint)
-            if self.trusted_lan_http or self.case_workers!=1 or self.gpu_monitor=="ssh":
-                raise ValueError("D3 text benchmark requires local single-worker settings")
+            validate_d3_endpoint(self.endpoint,trusted_lan_http=self.trusted_lan_http)
+            if self.case_workers!=1:
+                raise ValueError("D3 text benchmark requires single-worker settings")
         if len({(m.provider,m.model) for m in self.models})!=len(self.models):
             raise ValueError("duplicate model entry")
         if not self.discover and not any(m.enabled for m in self.models):

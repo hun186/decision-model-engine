@@ -1,6 +1,7 @@
 """Conservative D3 text benchmark admission, separate from service profiles."""
 import re
 from urllib.parse import urlsplit
+from .benchmark_connection import benchmark_endpoint, trusted_lan_ipv4
 
 QUESTION_CAPS={"kev":100,"clef":64,"d3":16}
 D3_TAG=re.compile(r"d3(?::(?:latest|(?:2b|4b|9b|27b)(?:-q8_0)?))?\Z")
@@ -12,11 +13,16 @@ def validate_d3_tag(model):
     return model
 
 
-def validate_d3_endpoint(url):
+def validate_d3_endpoint(url,*,trusted_lan_http=False):
+    """Literal loopback or explicitly trusted RFC1918 HTTP only."""
+    url=benchmark_endpoint(url,trusted_lan_http=trusted_lan_http)
     u=urlsplit(url)
-    if (u.scheme!="http" or u.hostname not in ("127.0.0.1","::1")
-            or not u.port or u.username is not None or u.password is not None
-            or u.path not in ("","/") or u.query or u.fragment
-            or any(c.isspace() for c in url) or "\\" in url):
-        raise ValueError("D3 text benchmark requires literal loopback HTTP")
+    local=u.hostname in ("127.0.0.1","::1")
+    if (u.scheme!="http" or not u.port or
+            not (local or (trusted_lan_http and trusted_lan_ipv4(u.hostname)))):
+        raise ValueError("D3 requires literal loopback HTTP or --trusted-lan-http with private IPv4")
     return url
+
+
+def d3_transport(url):
+    return "loopback_http" if urlsplit(url).hostname in ("127.0.0.1","::1") else "trusted_lan_http"

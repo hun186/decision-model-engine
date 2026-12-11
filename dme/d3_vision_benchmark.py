@@ -20,6 +20,7 @@ import httpx
 from . import maritime_fixtures as fixtures, maritime_dataset, maritime_public
 from .benchmark import write_report
 from .native_matrix import monitor_factory
+from .native_model_contract import validate_d3_endpoint,d3_transport
 from .native_output_lock import output_lease
 from . import native_resume, vision_resume, vision_statistics
 from contextlib import ExitStack
@@ -36,14 +37,8 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def endpoint(value):
-    u=urlsplit(value)
-    if (u.scheme!="http" or u.hostname not in ("127.0.0.1","::1") or u.username is not None
-            or u.password is not None or not u.port or u.path not in ("","/")
-            or u.query or u.fragment or any(c.isspace() for c in value) or "\\" in value):
-        raise ValueError("vision benchmark accepts literal loopback HTTP only")
-    return value.rstrip("/")
-
+def endpoint(value,*,trusted_lan_http=False):
+    return validate_d3_endpoint(value,trusted_lan_http=trusted_lan_http)
 
 def read_image(root,record):
     path=(root/record["path"]).resolve()
@@ -299,7 +294,9 @@ def main(argv=None):
 def _main(argv,resources):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model",action="append",help="local installed D3 tag, repeat to compare sequentially; default d3:2b-q8_0")
-    p.add_argument("--url",default="http://127.0.0.1:11434")
+    p.add_argument("--url","--endpoint",default="http://127.0.0.1:11434")
+    p.add_argument("--trusted-lan-http",action="store_true")
+    p.add_argument("--confirm-lan-dataset",action="store_true",help="confirm supplied dataset is non-sensitive fictional imagery authorized for cleartext LAN transfer")
     p.add_argument("--dataset",type=Path,help="existing pilot or procedural manifest/directory; default generate")
     p.add_argument("--per-scenario",type=int,default=1,help="20 strata x N illustrations, default 20 for smoke only")
     p.add_argument("--procedural-smoke",action="store_true",help="explicit opt-in to illustration inference, not a quality benchmark")
@@ -309,7 +306,10 @@ def _main(argv,resources):
     p.add_argument("--repeat",type=int,default=1)
     p.add_argument("--threshold",type=float,default=.5)
     p.add_argument("--timeout",type=float,default=300)
-    p.add_argument("--no-gpu-monitor",action="store_true")
+    p.add_argument("--no-gpu-monitor",action="store_true",help="legacy alias for --gpu-monitor none")
+    p.add_argument("--gpu-monitor",choices=("none","local","ssh"))
+    p.add_argument("--gpu-ssh-target")
+    p.add_argument("--gpu-interval",type=float,default=2.0)
     p.add_argument("--dataset-only",action="store_true")
     p.add_argument("--resume-from",type=Path,help="compatible terminal benchmark output; copy full image requests")
     p.add_argument("--confirm-resume-stopped",action="store_true",help="confirm old process and remote requests have stopped")
@@ -332,11 +332,29 @@ def _main(argv,resources):
         p.error("provide a photo --dataset; illustrations require explicit --procedural-smoke")
     if a.dataset is None and a.variant not in ("base","all"):
         p.error("generated dataset contains base illustrations only; use --dataset for pilot variants")
+    try:
+        url=endpoint(a.url,trusted_lan_http=a.trusted_lan_http)
+        transport=d3_transport(url)
+        remote=transport=="trusted_lan_http"
+        if a.confirm_lan_dataset and (not remote or a.dataset is None):
+            raise ValueError("--confirm-lan-dataset requires a remote endpoint and supplied dataset")
+        if remote and a.dataset is not None and not a.confirm_lan_dataset:
+            raise ValueError("external image datasets over cleartext LAN require --confirm-lan-dataset")
+        if a.no_gpu_monitor and a.gpu_monitor not in (None,"none"):
+            raise ValueError("--no-gpu-monitor conflicts with --gpu-monitor")
+        mode="none" if a.no_gpu_monitor else (a.gpu_monitor or ("none" if remote else "local"))
+        if remote and mode=="local":
+            raise ValueError("remote endpoint cannot use local GPU monitoring")
+        if not 1<=a.gpu_interval<=60:
+            raise ValueError("GPU interval must be 1..60 seconds")
+        monitor=monitor_factory(mode,target=a.gpu_ssh_target,interval=a.gpu_interval)
+    except ValueError as exc:p.error(str(exc))
     out=a.out or Path("benchmark")/datetime.now().strftime("d3-vision-%Y%m%d-%H%M%S-%f")
     try:
-        url=endpoint(a.url)
         if a.dataset is not None:
             manifest,records,root,checksum=load_dataset(a.dataset,{a.variant},a.limit)
+            if remote and manifest["schema"]==maritime_public.SCHEMA:
+                p.error("public real-photo schema is not admitted to cleartext LAN; run on inference host")
             if manifest["schema"]=="d3-maritime-procedural-v2" and not a.procedural_smoke:
                 p.error("illustration dataset requires explicit --procedural-smoke")
         out.mkdir(parents=True,exist_ok=False)
@@ -351,7 +369,9 @@ def _main(argv,resources):
     if a.dataset_only:return 0
     plan={"dataset_sha256":checksum,"image_ids":[r["image_id"] for r in records],"models":models,
           "variant":a.variant,"repeat":a.repeat,"threshold":a.threshold,"timeout":a.timeout,
-          "gpu_monitor":not a.no_gpu_monitor}
+          "endpoint_transport":transport,"lan_dataset_confirmed":a.confirm_lan_dataset,
+          "gpu_monitor":{"mode":mode,"interval":a.gpu_interval,
+                         "ssh_target_sha256":digest(a.gpu_ssh_target.encode()) if a.gpu_ssh_target else None}}
     signature=native_resume.signature(plan,url,Path(fixtures.__file__))
     reused={};identities={};source_hash=None
     if a.resume_from is not None:
@@ -366,10 +386,13 @@ def _main(argv,resources):
         "dataset_source":manifest["source"],"image_count":len(records),"scene_count":len({r["scene_id"] for r in records}),
         "questions_per_request":len(manifest["questions"]),"variant":a.variant,"repeat":a.repeat,
         "threshold":a.threshold,"models":models,"configs":[],"run_status":"running",
+        "endpoint_transport":transport,"lan_dataset_confirmed":a.confirm_lan_dataset,
+        "gpu_monitor":{"mode":mode,"interval_seconds":a.gpu_interval if mode!="none" else None,
+                       "host_association":"operator_asserted_not_verified" if mode!="none" else "none"},
         "limitations":["synthetic results only; template-related images are not independent real-world samples",
             "pilot derived variants correlated; compare base separately","no automatic emergency or operational decisions",
             "first request includes possible cold load; fixed order, other workloads uncontrolled",
-            "GPU samples are local whole-device observations; not process-specific",
+            "GPU samples are optional whole-device observations on operator-asserted inference host; not process-specific or verified load-balancer attribution",
             "scores are model outputs, not calibrated real-world probabilities"]}
     if manifest["schema"]==maritime_public.SCHEMA:
         report["limitations"]=maritime_public.LIMITATIONS+report["limitations"][2:]
@@ -393,7 +416,7 @@ def _main(argv,resources):
             report["server_version"]=version.json()
             for model in models:
                 result=run_model(client,model,manifest,records,root,out/model.replace(":","_"),a.repeat,a.threshold,
-                    monitor_factory("none" if a.no_gpu_monitor else "local"),
+                    monitor,
                     reused=reused.get(model),source_hash=source_hash,expected_digest=identities.get(model),
                     comparison_sink=comparison_observations)
                 report["configs"].append(result)
@@ -406,7 +429,7 @@ def _main(argv,resources):
         report["run_status"]="interrupted"
     except (httpx.HTTPError,OSError,ValueError,KeyError,TypeError) as exc:
         report["run_status"]="failed";report["error_type"]=type(exc).__name__
-        print(f"Benchmark setup/identity failed: {type(exc).__name__}; check local Ollama and installed model tags",flush=True)
+        print(f"Benchmark setup/identity failed: {type(exc).__name__}; check selected Ollama endpoint and installed model tags",flush=True)
     summary=[];per=[]
     for c in report["configs"]:
         summary.append({"model":c["model"],"status":c["status"],"identity_verified":c["identity_verified"],
