@@ -78,3 +78,10 @@ Response integrity: an explicit truncation flag invalidates the entire image res
     python -m dme.native_matrix --no-config --model d3=d3:2b-q8_0 --model d3=d3:4b-q8_0 --datasets 40 --quality-only --quality-batches 5,10,16 --compare-shared --case-workers 1 --out benchmark/d3-text-quality
 
 先確認 probe 再執行品質試驗。可加 --plan-only 檢查計畫（明示模型且無 discover 不會連線）。如 Choice 或 NOUL 合約、Context、截斷或資源不相容，保留失敗/阻擋結果，不以文字生成補救。真實 D3 NOUL/Choice、品質、效能、Context 及最大 Batch 尚待實機驗證。正式服務維持 Kev/Clef。此更新涉及 dme/*.py 指紋，舊版中斷成果須使用原版程式續跑，不放寬既有驗收。
+
+## D3 實機快速驗收（候選）
+先安裝 .[vision] 和操作者選定的 Ollama 模型，再執行：
+
+    python -m dme.d3_acceptance --model d3:2b-q8_0 --model d3:4b-q8_0
+
+每模型至多五個 System One 推論請求：兩個相反文字控制（共用 NOUL/Choice 問題）、兩張紅/藍圓形圖（相同 state 與問題、不同像素）、一張程序海事插畫的全部 16 NOUL 問題。核對前後模型 digest 及 server metadata；沒有已安裝模型時不推論、不下載。acceptance.json 分別保存契約驗證、控制題一致性、耗時、HTTP 錯誤及 metadata。passed 僅表示這五個小型測試通過，不代表品質、GPU 全載入、最大 batch/context、實際海事情境或機率校準。失敗不自動重試、不啟動完整測試、不改正式配置。仍須分別執行原影像及文字 Benchmark。僅 literal loopback HTTP；同一模型依序執行，非遠端/正式服務驗收。Ctrl+C 保留先前完成模型結果；不提供中斷模型的續跑。
