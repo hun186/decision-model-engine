@@ -169,3 +169,49 @@ def test_resume_requires_confirmation(tmp_path):
     with pytest.raises(SystemExit) as exc:
         b.main(["--resume-from",str(tmp_path/"old"),"--out",str(tmp_path/"new")])
     assert exc.value.code==2 and not (tmp_path/"new").exists()
+
+
+def core8_fixture(tmp_path):
+    p=f.generate(tmp_path/"core8",per_scenario=1)
+    m=json.loads(p.read_bytes())
+    m["schema"]=b.CORE8_SCHEMA
+    m["questions"]={k:f.QUESTIONS["vessel_visible"] for k in b.CORE8_QUESTIONS}
+    m["labels_zh"]={k:k for k in b.CORE8_QUESTIONS}
+    for r in m["images"]:
+        r["gold"]={k:None if k=="multi_target_scene" else 0 for k in b.CORE8_QUESTIONS}
+    p.write_text(json.dumps(m),encoding="utf-8")
+    return p
+
+
+def test_core8_exact_request_and_metrics(tmp_path):
+    p=core8_fixture(tmp_path)
+    m,rows,root,_=b.load_dataset(p,{"base"},2)
+    calls=[]
+    def handler(req):
+        if req.url.path=="/api/tags":
+            return httpx.Response(200,json={"models":[{"name":"d3:2b-q8_0","digest":"a"*64}]})
+        payload=json.loads(req.content)
+        assert len(payload["images"])==1 and set(payload["questions"])==set(b.CORE8_QUESTIONS)
+        assert set(payload)=={"model","state","images","questions"}
+        calls.append(req)
+        return httpx.Response(200,json={"answers":{q:{"type":"noul","noul":.1} for q in b.CORE8_QUESTIONS}})
+    with httpx.Client(base_url="http://127.0.0.1:11434",transport=httpx.MockTransport(handler)) as client:
+        result=b.run_model(client,"d3:2b-q8_0",m,rows,root,tmp_path/"run8",1,.5,b.monitor_factory("none"))
+    assert len(calls)==2 and result["status"]=="completed"
+    assert result["planned_decisions"]==result["returned_valid_decisions"]==16
+    assert set(result["quality"]["per_question"])==set(b.CORE8_QUESTIONS)
+    assert result["quality"]["overall"]["labeled"]==14
+    assert result["quality"]["overall"]["unscored"]==2
+    assert all(set(v["per_question"])==set(b.CORE8_QUESTIONS) for v in result["by_scenario"].values())
+
+
+@pytest.mark.parametrize("fault",["question","gold","variant","wrong_schema"])
+def test_core8_incompatible_manifest_rejected(tmp_path,fault):
+    p=core8_fixture(tmp_path)
+    m=json.loads(p.read_bytes())
+    if fault=="question":m["questions"].pop("small_vessel")
+    elif fault=="gold":m["images"][0]["gold"].pop("small_vessel")
+    elif fault=="variant":m["images"][0]["variant"]="haze"
+    elif fault=="wrong_schema":m["schema"]="d3-maritime-pilot-v1"
+    p.write_text(json.dumps(m),encoding="utf-8")
+    with pytest.raises(ValueError):b.load_dataset(p,{"all"})

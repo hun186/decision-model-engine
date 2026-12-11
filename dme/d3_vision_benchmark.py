@@ -27,6 +27,9 @@ from contextlib import ExitStack
 MODEL=re.compile(r"d3(?::(?:latest|(?:2b|4b|9b|27b)(?:-q8_0)?))?\Z",re.I)
 MAX_IMAGE=8*1024*1024
 MAX_MANIFEST=16*1024*1024
+CORE8_SCHEMA="d3-maritime-core8-pilot-v1"
+CORE8_QUESTIONS=("vessel_visible","small_vessel","person_in_water","person_distress_cue",
+                 "lifesaving_gear","floating_obstacle","rough_or_low_visibility","multi_target_scene")
 
 
 def digest(raw):
@@ -58,9 +61,10 @@ def load_dataset(path,variants,limit=None):
     with path.open("rb") as f:raw=f.read(MAX_MANIFEST+1)
     if len(raw)>MAX_MANIFEST:raise ValueError("manifest exceeds limit")
     m=json.loads(raw)
-    if m.get("schema") not in ("d3-maritime-pilot-v1","d3-maritime-procedural-v2","d3-maritime-reviewed-photo-v1",maritime_public.SCHEMA):
+    if m.get("schema") not in ("d3-maritime-pilot-v1","d3-maritime-procedural-v2","d3-maritime-reviewed-photo-v1",maritime_public.SCHEMA,CORE8_SCHEMA):
         raise ValueError("unsupported maritime dataset")
-    if set(m["questions"])!=set(fixtures.QUESTIONS) or set(m["labels_zh"])!=set(fixtures.QUESTIONS):
+    keys=set(CORE8_QUESTIONS if m["schema"]==CORE8_SCHEMA else fixtures.QUESTIONS)
+    if set(m["questions"])!=keys or set(m["labels_zh"])!=keys:
         raise ValueError("predicate set mismatch")
     for q in m["questions"].values():
         if (q.get("type")!="noul" or not isinstance(q.get("instructions"),str)
@@ -75,7 +79,8 @@ def load_dataset(path,variants,limit=None):
         image_id=record["image_id"];scene=record["scene_id"];variant=record["variant"]
         if (not all(isinstance(v,str) and 1<=len(v)<=100 for v in (image_id,scene,variant))
                 or image_id in seen or (scene,variant) in pairs
-                or set(record["gold"])!=set(fixtures.QUESTIONS)
+                or set(record["gold"])!=keys
+                or (m["schema"]==CORE8_SCHEMA and variant!="base")
                 or any(v is not None and (type(v) is not int or v not in (0,1)) for v in record["gold"].values())):
             raise ValueError("invalid/duplicate image metadata")
         seen.add(image_id);pairs.add((scene,variant))
@@ -156,8 +161,8 @@ def metrics(rows):
         "brier_valid":ratio(sum((r["score"]-r["gold"])**2 for r in valid),len(valid))}
 
 
-def quality(rows):
-    per={q:metrics([r for r in rows if r["question"]==q]) for q in fixtures.QUESTIONS}
+def quality(rows,questions=fixtures.QUESTIONS):
+    per={q:metrics([r for r in rows if r["question"]==q]) for q in questions}
     f1=[m["f1_missing_positive_as_fn"] for m in per.values() if m["positive"] and m["f1_missing_positive_as_fn"] is not None]
     groups=defaultdict(list)
     for r in rows:groups[(r["image_id"],r["repeat"])].append(r)
@@ -260,8 +265,8 @@ def run_model(client,model,manifest,records,root,out,repeat,threshold,monitor,*,
     identity_ok=final_digest==initial_digest
     if not identity_ok and status=="completed":status="identity_unverified"
     export_csv(out/"decisions.csv",rows)
-    by_variant={v:quality([r for r in rows if r["variant"]==v]) for v in sorted({r["variant"] for r in rows})}
-    by_scenario={s:quality([r for r in rows if r["scenario"]==s]) for s in sorted({r["scenario"] for r in rows})}
+    by_variant={v:quality([r for r in rows if r["variant"]==v],manifest["questions"]) for v in sorted({r["variant"] for r in rows})}
+    by_scenario={s:quality([r for r in rows if r["scenario"]==s],manifest["questions"]) for s in sorted({r["scenario"] for r in rows})}
     result={"model":model,"status":status,"initial_model_metadata":expected,"final_digest":final_digest,
         "identity_verified":identity_ok,"planned_image_requests":planned,"attempted_image_requests":requests,
         "represented_image_requests":represented,"reused_image_requests":reused_count,
@@ -272,7 +277,7 @@ def run_model(client,model,manifest,records,root,out,repeat,threshold,monitor,*,
         "latency_p50_ms":1000*percent(latencies,.5) if latencies else None,
         "latency_p95_ms":1000*percent(latencies,.95) if latencies else None,
         "valid_decisions_per_wall_second":ratio(sum(r["score"] is not None and not r["resume_reused"] for r in rows),wall),
-        "quality":quality(rows),"by_variant":by_variant,"by_scenario":by_scenario,"gpu":mon.report(),
+        "quality":quality(rows,manifest["questions"]),"by_variant":by_variant,"by_scenario":by_scenario,"gpu":mon.report(),
         "quality_scope":"represented image runs including explicitly reused results; missing responses count as errors",
         "timing_scope":"fresh requests only; wall includes reuse and local overhead; not an uninterrupted benchmark" if reused_count else
                        "fresh requests only; first request may include cold load"}
@@ -373,6 +378,8 @@ def _main(argv,resources):
         report["evaluation_scope"]="procedural_smoke_only"
     else:
         report["evaluation_scope"]="synthetic_photo_exploratory"
+        if manifest["schema"]==CORE8_SCHEMA:
+            report["limitations"].append("core8 provisional pilot labels; not independent human annotation or natural-scene validation")
     write_report(out/"summary.json",report)
     comparison_observations={}
     try:
