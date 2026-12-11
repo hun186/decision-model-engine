@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import maritime_fixtures as fixtures, maritime_dataset
+from . import maritime_fixtures as fixtures, maritime_dataset, maritime_public
 from .benchmark import write_report
 from .native_matrix import monitor_factory
 from .native_output_lock import output_lease
@@ -58,7 +58,7 @@ def load_dataset(path,variants,limit=None):
     with path.open("rb") as f:raw=f.read(MAX_MANIFEST+1)
     if len(raw)>MAX_MANIFEST:raise ValueError("manifest exceeds limit")
     m=json.loads(raw)
-    if m.get("schema") not in ("d3-maritime-pilot-v1","d3-maritime-procedural-v2","d3-maritime-reviewed-photo-v1"):
+    if m.get("schema") not in ("d3-maritime-pilot-v1","d3-maritime-procedural-v2","d3-maritime-reviewed-photo-v1",maritime_public.SCHEMA):
         raise ValueError("unsupported maritime dataset")
     if set(m["questions"])!=set(fixtures.QUESTIONS) or set(m["labels_zh"])!=set(fixtures.QUESTIONS):
         raise ValueError("predicate set mismatch")
@@ -83,6 +83,7 @@ def load_dataset(path,variants,limit=None):
         if "all" in variants or variant in variants:records.append(record)
     if m["schema"]==maritime_dataset.SCHEMA:
         maritime_dataset.validate_reviewed_manifest(m,path.parent)
+    if m["schema"]==maritime_public.SCHEMA:maritime_public.validate(m,path.parent)
     if limit is not None:records=records[:limit]
     if not records:raise ValueError("no selected images")
     return m,records,path.parent,digest(raw)
@@ -276,8 +277,11 @@ def run_model(client,model,manifest,records,root,out,repeat,threshold,monitor,*,
         "timing_scope":"fresh requests only; wall includes reuse and local overhead; not an uninterrupted benchmark" if reused_count else
                        "fresh requests only; first request may include cold load"}
     result["statistical_diagnostics"]=vision_statistics.describe(rows,manifest["questions"],threshold)
+    if manifest["schema"]==maritime_public.SCHEMA:
+        maritime_public.restrict_metrics(result)
+        result["quality_scope"]="positive-only annotated recall; no verified negatives or calibration"
     write_report(out/"result.json",result)
-    if comparison_sink is not None and status=="completed" and identity_ok:
+    if comparison_sink is not None and status=="completed" and identity_ok and manifest["schema"]!=maritime_public.SCHEMA:
         comparison_sink[model]=vision_statistics.scene_scores(rows)
     return result
 
@@ -292,7 +296,8 @@ def _main(argv,resources):
     p.add_argument("--model",action="append",help="local installed D3 tag, repeat to compare sequentially; default d3:2b-q8_0")
     p.add_argument("--url",default="http://127.0.0.1:11434")
     p.add_argument("--dataset",type=Path,help="existing pilot or procedural manifest/directory; default generate")
-    p.add_argument("--per-scenario",type=int,default=16,help="20 strata x N new illustrations, default 320")
+    p.add_argument("--per-scenario",type=int,default=1,help="20 strata x N illustrations, default 20 for smoke only")
+    p.add_argument("--procedural-smoke",action="store_true",help="explicit opt-in to illustration inference, not a quality benchmark")
     p.add_argument("--seed",type=int,default=20261210)
     p.add_argument("--variant",choices=("base","lowres","haze","all"),default="base")
     p.add_argument("--limit",type=int,help="smoke test only: first N selected images")
@@ -318,6 +323,8 @@ def _main(argv,resources):
         a.dataset=a.resume_from/"dataset"
         if not (a.dataset/"dataset.json").is_file():
             p.error("resume requires the original --dataset path for an external or previously resumed dataset")
+    if a.dataset is None and not (a.procedural_smoke or a.dataset_only):
+        p.error("provide a photo --dataset; illustrations require explicit --procedural-smoke")
     if a.dataset is None and a.variant not in ("base","all"):
         p.error("generated dataset contains base illustrations only; use --dataset for pilot variants")
     out=a.out or Path("benchmark")/datetime.now().strftime("d3-vision-%Y%m%d-%H%M%S-%f")
@@ -325,6 +332,8 @@ def _main(argv,resources):
         url=endpoint(a.url)
         if a.dataset is not None:
             manifest,records,root,checksum=load_dataset(a.dataset,{a.variant},a.limit)
+            if manifest["schema"]=="d3-maritime-procedural-v2" and not a.procedural_smoke:
+                p.error("illustration dataset requires explicit --procedural-smoke")
         out.mkdir(parents=True,exist_ok=False)
         resources.enter_context(output_lease(out,create=True))
         if a.dataset is None:
@@ -357,6 +366,13 @@ def _main(argv,resources):
             "first request includes possible cold load; fixed order, other workloads uncontrolled",
             "GPU samples are local whole-device observations; not process-specific",
             "scores are model outputs, not calibrated real-world probabilities"]}
+    if manifest["schema"]==maritime_public.SCHEMA:
+        report["limitations"]=maritime_public.LIMITATIONS+report["limitations"][2:]
+        report["evaluation_scope"]="positive_only_public_photo_recall"
+    elif manifest["schema"]=="d3-maritime-procedural-v2":
+        report["evaluation_scope"]="procedural_smoke_only"
+    else:
+        report["evaluation_scope"]="synthetic_photo_exploratory"
     write_report(out/"summary.json",report)
     comparison_observations={}
     try:
@@ -396,7 +412,10 @@ def _main(argv,resources):
             for key,values in q["per_question"].items():
                 per.append({"model":c["model"],"status":c["status"],"variant":v,"question":key,**values})
     export_csv(out/"summary.csv",summary);export_csv(out/"per_question.csv",per)
-    comparison=vision_statistics.compare(models,comparison_observations)
+    comparison=({"status":"not_applicable_positive_only","pairs":[],
+                 "scope":"no paired accuracy inference without verified negatives"}
+                if manifest["schema"]==maritime_public.SCHEMA else
+                vision_statistics.compare(models,comparison_observations))
     write_report(out/"paired_comparison.json",comparison)
     report["paired_comparison_file"]="paired_comparison.json"
     write_report(out/"summary.json",report)
