@@ -1,0 +1,17 @@
+﻿model,status,variant,question,labeled,positive,negative,unscored,valid_labeled,missing,coverage,tp,tn,fp,fn,missing_positive,accuracy_all,precision_valid,recall_all_positives,specificity_all_negatives,f1_valid,f1_missing_positive_as_fn,brier_valid
+d3:2b-q8_0,completed,all,vessel_visible,3,3,0,0,3,0,1.0,3,0,0,0,0,1.0,1.0,1.0,,1.0,1.0,6.841265675326451e-07
+d3:2b-q8_0,completed,all,small_vessel,3,1,2,0,3,0,1.0,1,2,0,0,0,1.0,1.0,1.0,1.0,1.0,1.0,0.0025059957394522265
+d3:2b-q8_0,completed,all,person_in_water,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,1.8429853526377782e-05
+d3:2b-q8_0,completed,all,person_distress_cue,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,4.735121159571223e-06
+d3:2b-q8_0,completed,all,lifesaving_gear,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,0.00036266480064935645
+d3:2b-q8_0,completed,all,floating_obstacle,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,0.00016450458035648826
+d3:2b-q8_0,completed,all,rough_or_low_visibility,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,9.89949968641315e-06
+d3:2b-q8_0,completed,all,multi_target_scene,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,0.0026558005561326654
+d3:2b-q8_0,completed,base,vessel_visible,3,3,0,0,3,0,1.0,3,0,0,0,0,1.0,1.0,1.0,,1.0,1.0,6.841265675326451e-07
+d3:2b-q8_0,completed,base,small_vessel,3,1,2,0,3,0,1.0,1,2,0,0,0,1.0,1.0,1.0,1.0,1.0,1.0,0.0025059957394522265
+d3:2b-q8_0,completed,base,person_in_water,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,1.8429853526377782e-05
+d3:2b-q8_0,completed,base,person_distress_cue,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,4.735121159571223e-06
+d3:2b-q8_0,completed,base,lifesaving_gear,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,0.00036266480064935645
+d3:2b-q8_0,completed,base,floating_obstacle,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,0.00016450458035648826
+d3:2b-q8_0,completed,base,rough_or_low_visibility,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,9.89949968641315e-06
+d3:2b-q8_0,completed,base,multi_target_scene,3,0,3,0,3,0,1.0,0,3,0,0,0,1.0,,,1.0,,,0.0026558005561326654

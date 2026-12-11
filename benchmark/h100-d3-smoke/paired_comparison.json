@@ -1,0 +1,11 @@
+{
+  "scope": "within one benchmark plan, complete identity-verified models only; first repeat, variant-separated, equal scene weight",
+  "bootstrap_reps": 500,
+  "seed": 20261211,
+  "limitations": [
+    "conditional on represented synthetic strata; no natural-scene population inference",
+    "shared templates may cause correlation beyond scene ID; intervals are descriptive",
+    "no multiplicity adjustment, statistical significance claim or automatic model selection"
+  ],
+  "pairs": []
+}
