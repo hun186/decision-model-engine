@@ -155,6 +155,7 @@ def test_window_pair_workload_tracks_complete_groups_not_document_percentage():
                  for d in req.documents)*2
     lock=Lock()
     lock.acquire()
+    held=True
     q=Jobs(Mixed(),lock)
     try:
         initial=q.submit(req)
@@ -163,6 +164,7 @@ def test_window_pair_workload_tracks_complete_groups_not_document_percentage():
         assert initial['completed_window_pairs']==0
         assert initial['window_pairs_per_second'] is None
         lock.release()
+        held=False
         assert entered.wait(2)
         time.sleep(1.05)
         running=q.status(key)
@@ -180,7 +182,7 @@ def test_window_pair_workload_tracks_complete_groups_not_document_percentage():
         assert q.status(key)==done
     finally:
         release.set()
-        if lock.locked() and not entered.is_set():
+        if held:
             lock.release()
         q.close()
 
