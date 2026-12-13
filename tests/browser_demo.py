@@ -81,6 +81,37 @@ def main():
                 assert len(simple_result['matches'])==6
                 with page.expect_download() as sxlsx_ev:page.locator('#exportxlsx').click()
                 assert Path(sxlsx_ev.value.path()).read_bytes()[:2]==b'PK'
+                # Reopen without original input, reattach to each retained API format.
+                page.reload()
+                page.locator('#key').fill('browser-fixture-key')
+                page.locator('#refreshjobs').click()
+                expect(page.locator('#status')).to_have_text('已取得 1 筆既有任務')
+                match_id=page.locator('#jobpick option').nth(1).get_attribute('value')
+                page.locator('#jobpick').select_option(match_id)
+                page.locator('#attachjob').click()
+                expect(page.locator('#status')).to_have_text('已取得實際 API 結果',timeout=30000)
+                expect(page.locator('#rows tr')).to_have_count(4)
+                assert '原始提交內容未取回' in page.locator('#docs').text_content()
+                page.locator('#apimode').select_option('screen')
+                expect(page.locator('#attachjob')).to_be_disabled()
+                page.locator('#refreshjobs').click()
+                expect(page.locator('#status')).to_have_text('已取得 1 筆既有任務')
+                screen_id=page.locator('#jobpick option').nth(1).get_attribute('value')
+                assert screen_id != match_id
+                page.locator('#jobpick').select_option(screen_id)
+                page.locator('#attachjob').click()
+                expect(page.locator('#status')).to_have_text('已取得實際 API 結果',timeout=30000)
+                expect(page.locator('#rows tr')).to_have_count(6)
+                with page.expect_download() as attached_ev:page.locator('#exportxlsx').click()
+                assert Path(attached_ev.value.path()).read_bytes()[:2]==b'PK'
+                page.locator('#refreshjobs').click()
+                expect(page.locator('#status')).to_have_text('已取得 1 筆既有任務')
+                page.locator('#jobpick').select_option(screen_id)
+                page.locator('#key').fill('wrong-key')
+                expect(page.locator('#attachjob')).to_be_disabled()
+                page.locator('#refreshjobs').click()
+                expect(page.locator('#status')).to_contain_text('HTTP 401')
+                expect(page.locator('#jobpick option')).to_have_count(1)
                 assert errors==[]
                 print('Browser E2E PASS (loopback test double; no real model)',flush=True)
             finally:browser.close()
