@@ -7,22 +7,36 @@ See `.ai/status.md`.
 
 ## Recent Outcomes
 
-依 `.ai/CORE.md`，每次專案任務開始固定載入本節，不因當前任務表面相關性而跳過。（以下保留最近 9 筆成果；更早之 PR #1–#73 歷史紀錄已原樣移至 `.ai/archive/memory-2026-12-early.md`。）
+依 `.ai/CORE.md`，每次專案任務開始固定載入本節，不因當前任務表面相關性而跳過。（以下保留最近 9 筆成果；更早之 PR #1–#75 歷史紀錄已原樣移至 `.ai/archive/memory-2026-12-early.md`。）
 
-### 2026-12-13 — AARM v1.0.0 跨平台 AI 框架首次安裝與專案初始化（`chore/install-aarm`）
+### 2026-12-13 — PR #84 合併：H100 循序 Kev/Clef 文字品質基準套件與全生命週期中斷修正
 
-- 目標：依使用者指令將官方 `hun186/ai-project-md-template`（v1.0.0 @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`）安裝並初始化於 `hun186/decision-model-engine`（base HEAD `670b0fb1cbcb4c432bb8992cc2ef743d7b8e15c1`）。
-- 結果：依 `.ai/BOOTSTRAP.md` 補齊 37 份缺少的平台入口（`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`）與 `.ai/` 規範／模板檔；依現行程式、測試與 CI 初始化 `project`/`status`/`workflows`/`architecture`/`contracts`/`known_issues`/`handoff`/`evidence`；100% 保全原暫行 `.ai/{decisions,backlog,memory}.md` 與專案專屬交付閘門；早期 `memory.md`（PR #1–#73）原樣歸檔至 `.ai/archive/memory-2026-12-early.md`；`README.md` 判定 `ADEQUATE` 原樣保留；未建立 `.ai/resource-profile.md` 或 `.ai/logs/framework/`；未修改任何產品程式碼或依賴。
+- 目標：調解 OPEN PR #84（`feat/h100-text-sequential-suite`）與 `main` 的 `.ai/backlog.md` 衝突，並修正官方 Codex P2 Finding（Ctrl+C 落在子程序後 checkpoint 寫入階段時漏寫終態中斷狀態）。
+- 結果：PR #84 併入 `main`（merge commit `e0b6409e3ce5755dced8299fe844bd376b8616ec`，自動刪分支）。`dme/h100_text_suite.py` 以 `KeyboardInterrupt` 包覆完整階段與寫入生命週期，保留已觀測階段狀態／exit code 並持久化 `suite.status="interrupted"`；補齊 6 寫入點參數化中斷回歸測試。
+- 重要範圍：`dme/h100_text_suite.py`, `tests/test_h100_text_suite.py`, `docs/h100-text-sequential-suite.md`, `.ai/backlog.md`。
+- 驗證：精確 HEAD `a510bfce22514ad81f95c1bdec75ecf55c56d8dc` 本機 `pytest -q` 535 passed；Hosted CPU `49085635916`/`49085632553`、Browser E2E `49085635921`/`49085632529` 全綠；官方 Codex Review CLEAN、零未解討論串。
+- 未驗證／限制：僅模擬子程序測試，Windows 與真實 H100 實機驗收仍待執行。
+- 後續：見 `.ai/handoff.md`。
+
+### 2026-12-13 — PR #86 合併：對外極簡 `/v1/screen` API、長文自動切窗與大批次非同步任務
+
+- 目標：提供外部子系統只需 4 個核心欄位（`documents[].{id,text}`、`requirements[].{id,text}`）即可串接的極簡 API，並同步擴充既有 `/v1/matches` 與 `/v1/jobs` 支援長文自動切窗與大批次非同步。
+- 結果：PR #86 併入 `main`（merge commit `0a000a67e941f2c6b7cd9a5568c688edbcef6b8d`，自動刪分支）。新增 `dme/simple_api.py`（`/v1/screen`, `/v1/screen/jobs*`，`extra="forbid"`、扁平 `matches` 回應）；`Requirement` 支援 `{id, text}` 簡寫；新增 `document_mode="auto"`（>24,000 字自動切窗）並統一全 6 個 `MatchRequest` 消費者共用 `core.document_windows()`；非同步上限放寬至 1,000 篇／100,000 配對，與 `/v1/jobs` 共用佇列／鎖並依 `result_format` 隔離；新增 `docs/simple-integration-api.md` 並更新 `.ai/contracts.md`。
+- 重要範圍：`dme/simple_api.py`, `dme/api.py`, `dme/core.py`, `dme/jobs.py`, `dme/generative_*.py`, `dme/strategy_advisory.py`, `dme/native_matrix.py`, `tests/test_simple_api.py`, `docs/simple-integration-api.md`, `.ai/contracts.md`。
+- 驗證：精確 HEAD `e1f9fc93b8cfbbd14fdc14f0c0b00b6597bdbb84` 本機 `pytest -q` 520 passed；Hosted CPU `49083319923`/`49083315224`、Browser E2E `49083319976`/`49083315205` 全綠；官方 Codex Review 修復跨消費者 `auto` P2 後複檢 CLEAN。
+- 未驗證／限制：進程內非同步佇列重啟不持久；實機模型與預設 `0.8` 門檻校準仍待驗證。
+- 後續：見 `docs/simple-integration-api.md` 與 `.ai/handoff.md`。
+
+### 2026-12-13 — PR #85 合併：AARM v1.0.0 跨平台 AI 框架安裝與遠端分支整理
+
+- 目標：導入官方 `hun186/ai-project-md-template`（v1.0.0 @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`）至 `hun186/decision-model-engine`，啟用自動刪分支並清理歷史已合併遠端分支。
+- 結果：PR #85 併入 `main`（merge commit `a0ec467231c61fc0fb12b99d07b3eb2243a1e2fb`）。補齊全部 4 個原生入口與 24 份協定／模板檔、初始化 `.ai/` 知識檔並 100% 保全原有決策／待辦／記憶；開啟 `delete_branch_on_merge: true` 並安全清理 79 個已合併舊分支（保留 `main` 與 3 個未合併舊分支）。
 - 重要範圍：`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.ai/**`。
-- 驗證：靜態核對模板檔清單（40/40）、入口 `.ai/CORE.md` 路由、相對路徑引用、無殘留未初始化占位符、無敏感資訊與完整 diff（`tool_observed`）；CPU `pytest` 與瀏覽器 E2E 由 PR Hosted CI 執行驗證，並須通過精確 HEAD 官方 Codex Code Review。
-- 未驗證／限制：本地容器未預裝測試依賴，完整測試以 PR Hosted CI 為準；遠端 OPEN PR #84 同步修改 `.ai/backlog.md`，合併時須協調。
-- 後續：見 `.ai/handoff.md` 與 `DME-001`。
+- 驗證：靜態 40/40 檔案與 100% 保全核對通過；精確 HEAD `1e2d2f5543ce44e2819ae0a8cd64619b4d170261` Hosted CPU `49080797088`/`49080770790`、Browser E2E `49080797039`/`49080770813` 全綠；官方 Codex Review CLEAN。
+- 未驗證／限制：未建立 `.ai/resource-profile.md` 或 `.ai/logs/framework/`（須另行授權）。
+- 後續：見 `DME-001` 與 `.ai/handoff.md`。
 
-### 歷史近期成果（原 `.ai/memory.md` PR #74–#82 原樣保留）
-
-- #74 merged 57f27d3, 452 CPU PASS/browser loopback PASS/clean review. Local D3 annotation UI candidate: separate reviewer slot, draft progress, same-origin token, image/inventory hash, stale-write rejection, local lease and build exclusion. Dedicated actual Chromium test added pending CI. No public deployment/true blind isolation at filesystem level/real annotations or real model runs.
-
-- #75 merged 00c9809 after 461 CPU PASS, both browser scripts PASS, clean review. D3 text matrix candidate explicit installed tags only, literal loopback, built-in synthetic fixtures, single worker, cap 16 (not measured). Existing System One typed/NOUL path; no formal backend activation or real inference. Tests pending. Existing vision continuation code fingerprints remain strict; no cross-version guarantee.
+### 歷史近期成果（原 `.ai/memory.md` PR #76–#82 原樣保留）
 
 - #76 merged ac250cb, 479 CPU PASS, both browser scripts PASS, clean review. D3 quick local acceptance candidate covers typed text, contrasting synthetic image pixels and one-image 16-NOUL contract; reports metadata, control mismatch and HTTP/contract failures. No actual GPU/model evidence or automatic production activation. Tests pending.
 
@@ -41,7 +55,7 @@ See `.ai/handoff.md`.
 
 ## Archive Index
 
-- 詳細索引見 `.ai/archive/README.md`（包含 `memory-2026-12-early.md`：2026-12-08 至 2026-12-10 之 PR #1–#73 原樣歷史紀錄）。
+- 詳細索引見 `.ai/archive/README.md`（包含 `memory-2026-12-early.md`：2026-12-08 至 2026-12-10 之 PR #1–#75 原樣歷史紀錄）。
 - 一般任務不讀 archive，除非 Current Focus／Recent Outcomes 明確引用或使用者要求追溯。
 
 ## 記錄準則

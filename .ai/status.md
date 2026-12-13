@@ -1,11 +1,11 @@
 # Current status
 - Initialization: INITIALIZED
-- Verified base SHA: 670b0fb1cbcb4c432bb8992cc2ef743d7b8e15c1 (repo `hun186/decision-model-engine`, branch `main`; AARM v1.0.0 from `hun186/ai-project-md-template` @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03` delivered via `chore/install-aarm`)
-- Current task IDs: DME-001 (AARM installation); open PR #84 (`feat/h100-text-sequential-suite`, head `cccc491dd201daa18eeac4012fbfab0bc3ba3014`)
+- Verified base SHA: e0b6409e3ce5755dced8299fe844bd376b8616ec (repo `hun186/decision-model-engine`, branch `main`; AARM v1.0.0 from `hun186/ai-project-md-template` @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`)
+- Current task IDs: none active (zero open PRs; PR #85, PR #86, PR #84 all merged)
 - Focus:
-  - 透過 `chore/install-aarm` 導入官方 AARM v1.0.0 跨平台框架並初始化專案知識，100% 保全原 `.ai/{decisions,backlog,memory}.md` 內容與專案專屬閘門。
-  - 遠端 PR #84（`DME: sequential Kev/Clef text benchmark suite`）目前為 OPEN，涉及 `.ai/backlog.md`，合併時需留意衝突調解。
+  - 已完成並合併 PR #85（AARM v1.0.0 導入，`a0ec4672`）、PR #86（對外極簡 `/v1/screen` & `/v1/screen/jobs`、要項 `{id,text}` 簡寫、`document_mode="auto"` 全消費者統一與大批次非同步，`0a000a67`）與 PR #84（循序 Kev/Clef 文字品質基準與全生命週期中斷持久化修正，`e0b6409e`）。
+  - GitHub `delete_branch_on_merge` 已啟用，79 個已合併歷史分支已清理；遠端僅留 `main` 與 3 個未合併歷史分支（`data/d3-maritime-pilot40`, `feat/native-quality-dual-worker`, `feat/request-model-usage`）。
   - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
-  - 歷史設計原件移轉與 Pilot40 原始 DOCX 二進位歸檔仍待處理。
-- Next action: 完成 `chore/install-aarm` 精確 HEAD Hosted CI 與官方 Codex Code Review 並併入 `main`；後續依使用者優先序處理 PR #84、H100 評測或 D3 研究項目。
-- Updated UTC: 2026-12-13T07:13:00Z
+  - 可接續開發項：`/demo` UI 支援 `auto` 切窗與極簡整合試跑、GUI/API Excel 上傳匯出工作流（`DME-011`）、歷史設計原件移轉（`KI-004`）。
+- Next action: 依使用者優先序選擇下一項 DME 功能開發、H100 實機驗收或歷史未合併分支處置。
+- Updated UTC: 2026-12-13T08:13:40Z
