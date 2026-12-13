@@ -18,19 +18,23 @@ body{font:16px system-ui,sans-serif;color:#192b3d;background:#f4f6f9;margin:0}ma
 <details><summary>長篇要項文字匯入（需確認）</summary><p><small>可直接貼上原始長篇文字進行整體相關性判定，不必加標記。原文直判不會自動拆解面向或分工；若已有標記，可選結構化解析。</small></p><label for="reqmode">要項處理方式</label><select id="reqmode"><option value="raw_direct" selected>原文直判（僅整體相關性）</option><option value="explicit_sections">已分段要項解析</option></select><label for="refdate">要項參考日期（原文直判選填）</label><input type="date" id="refdate"><button id="loadreq">載入長篇要項範例</button><textarea id="rawreq" placeholder="貼上原始要項或已分段文字"></textarea><button id="compile">解析預覽</button><button id="apply" disabled>確認並取代目前要項</button><pre id="preview"></pre></details><label for="batch">每批問題數</label><input id="batch" type="number" min="1" max="100" value="10">
 <label for="threshold">接受門檻（尚未校準）</label><input id="threshold" type="number" min="0.51" max="1" step="0.01" value="0.8">
 <label for="mode">文本處理模式</label><select id="mode"><option value="whole">完整原文（預設）</option><option value="auto">長文自動切窗（超過 24,000 字自動切）</option><option value="chunked">長文切片（候選證據）</option></select><label for="chunk">切片字元數</label><input id="chunk" type="number" min="1000" max="8000" value="4000"><label for="overlap">重疊字元數</label><input id="overlap" type="number" min="0" max="999" value="400"><p><button id="run">執行真實比對</button><button id="cancel" disabled>取消任務</button></p><progress id="progress" value="0" max="1"></progress> <span id="status" role="status"></span><p><small>本地非同步任務，重新啟動服務即遺失；取消為合作式，不強制中斷正在執行的模型請求。勿提交敏感資料。</small></p></section>
+<section><h2>既有任務</h2><p><small>依目前 API 模式查詢服務仍保留的任務；重新開啟頁面後可接續查看、取消或下載結果，不會重新提交。原始輸入不會由此取回。</small></p><button id="refreshjobs">更新任務列表</button><label for="jobpick">選擇任務</label><select id="jobpick"><option value="">請先更新任務列表</option></select><button id="attachjob" disabled>接續查看任務</button></section>
 <section><h2>比對結果</h2><div class="stats" id="stats"></div><label for="filter">顯示結果</label><select id="filter"><option value="all">全部</option><option value="relevant">相關</option><option value="uncertain">不確定</option><option value="not_relevant">不相關</option></select><button id="export" disabled>匯出實際結果 JSON</button><button id="exportxlsx" disabled>匯出實際結果 Excel</button><div id="tablewrap"><table><thead><tr><th>文件</th><th>要項</th><th>面向</th><th>分數</th><th>狀態</th><th>建議單位</th><th>候選證據區段</th></tr></thead><tbody id="rows"></tbody></table></div><details><summary>原始文件（非模型證據定位）</summary><div id="docs"></div></details></section></main><script>
 "use strict";
 const el=id=>document.getElementById(id);
-let result=null, submitted=null, draft=null, activeJob=null, activeBasePath=null, activeKey=null, completedJobPath=null, busy=false;
-const controls=["run","load","scale","loadsimple","xlsxin","dltemplate","apimode","source","input","key","batch","threshold","mode","chunk","overlap","loadreq","rawreq","compile","reqmode","refdate"];
-function lockControls(value){busy=value;for(const id of controls)el(id).disabled=value;el("apply").disabled=value||!draft;el("export").disabled=value||!result;el("exportxlsx").disabled=value||!completedJobPath;}
+let result=null, submitted=null, draft=null, activeJob=null, activeBasePath=null, activeKey=null, completedJobPath=null, busy=false, listedBasePath=null;
+const controls=["run","load","scale","loadsimple","xlsxin","dltemplate","apimode","source","input","key","batch","threshold","mode","chunk","overlap","loadreq","rawreq","compile","reqmode","refdate","refreshjobs","jobpick"];
+function lockControls(value){busy=value;for(const id of controls)el(id).disabled=value;el("apply").disabled=value||!draft;el("export").disabled=value||!result;el("exportxlsx").disabled=value||!completedJobPath;el("attachjob").disabled=value||!listedBasePath||!el("jobpick").value;}
 function resetDraft(){draft=null;el("preview").textContent="";el("apply").disabled=true;}
 function keyHeaders(key){if(!key)throw Error("請輸入 API Key");return {"Content-Type":"application/json","Authorization":"Bearer "+key};}
 function authHeader(key){if(!key)throw Error("請輸入 API Key");return {"Authorization":"Bearer "+key};}
 async function request(path,options={}){const r=await fetch(path,{...options,cache:"no-store"});if(!r.ok)throw Error("API 回傳 HTTP "+r.status+"；請確認服務及輸入格式。");return r.json();}
 async function requestBlob(path,options={}){const r=await fetch(path,{...options,cache:"no-store"});if(!r.ok)throw Error("API 回傳 HTTP "+r.status+"；請確認服務、API Key 與工作簿格式。");return r.blob();}
 function triggerDownload(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function loadBody(body){el("input").value=JSON.stringify(body,null,2);el("batch").value=body.question_batch??10;el("threshold").value=body.threshold??.8;el("mode").value=body.document_mode??"whole";el("chunk").value=body.chunk_chars??4000;el("overlap").value=body.chunk_overlap??400;clear();resetDraft();}
+function resetJobList(){listedBasePath=null;el("jobpick").replaceChildren(new Option("請先更新任務列表",""));el("attachjob").disabled=true;}
+function selectedBasePath(){return el("apimode").value==="screen"?"/v1/screen/jobs":"/v1/jobs";}
+el("key").oninput=resetJobList;el("apimode").onchange=resetJobList;el("jobpick").onchange=()=>{el("attachjob").disabled=busy||!listedBasePath||!el("jobpick").value;};
+function loadBody(body){resetJobList();el("input").value=JSON.stringify(body,null,2);el("batch").value=body.question_batch??10;el("threshold").value=body.threshold??.8;el("mode").value=body.document_mode??"whole";el("chunk").value=body.chunk_chars??4000;el("overlap").value=body.chunk_overlap??400;clear();resetDraft();}
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function clear(){result=null;submitted=null;completedJobPath=null;el("stats").replaceChildren();el("rows").replaceChildren();el("docs").replaceChildren();el("export").disabled=true;el("exportxlsx").disabled=true;}
 function status(s){el("status").textContent=s;}
@@ -49,8 +53,8 @@ function render(){
  const counts={relevant:0,uncertain:0,not_relevant:0};
  for(const a of flat)counts[a.status]=(counts[a.status]||0)+1;
  for(const [k,v] of Object.entries({"模型":result.backend,"模式":result.document_mode,"配對":result.pairs,"API 呼叫":result.requests,"耗時（秒）":Number(result.elapsed_seconds).toFixed(2),"相關":counts.relevant,"不確定":counts.uncertain})){const e=document.createElement("div");e.className="stat";e.textContent=k+"："+v;stats.append(e);}
- const titles=new Map((submitted.requirements??[]).map(r=>[r.id,r.title||r.id]));
- const aspects=new Map((submitted.requirements??[]).flatMap(r=>Array.isArray(r.aspects)?r.aspects.map(a=>[JSON.stringify([r.id,a.id]),a.focus]):[[JSON.stringify([r.id,"overall"]),r.text||r.raw_text||""]]));
+ const titles=new Map((submitted?.requirements??[]).map(r=>[r.id,r.title||r.id]));
+ const aspects=new Map((submitted?.requirements??[]).flatMap(r=>Array.isArray(r.aspects)?r.aspects.map(a=>[JSON.stringify([r.id,a.id]),a.focus]):[[JSON.stringify([r.id,"overall"]),r.text||r.raw_text||""]]));
  const filter=el("filter").value,frag=document.createDocumentFragment();
  for(const a of flat){
   if(filter!=="all"&&a.status!==filter)continue;
@@ -59,7 +63,8 @@ function render(){
   const cell=document.createElement("td");for(const c of a.evidence_candidates??[]){const det=document.createElement("details"),s=document.createElement("summary"),p=document.createElement("pre");s.textContent="原文字元 "+c.char_start+"–"+c.char_end+"（候選）";p.textContent=c.text;det.append(s,p);cell.append(det);}tr.append(cell);frag.append(tr);
  }
  rows.append(frag);
- for(const d of submitted.documents??[]){const det=document.createElement("details"),s=document.createElement("summary"),p=document.createElement("pre");s.textContent=d.id;p.textContent=d.text;det.append(s,p);docs.append(det);}
+ if(!submitted){const p=document.createElement("p");p.textContent="接續既有任務：原始提交內容未取回，僅顯示 API 回傳的 ID 與證據。";docs.append(p);}
+ for(const d of submitted?.documents??[]){const det=document.createElement("details"),s=document.createElement("summary"),p=document.createElement("pre");s.textContent=d.id;p.textContent=d.text;det.append(s,p);docs.append(det);}
  el("export").disabled=false;
  el("exportxlsx").disabled=!completedJobPath;
 }
@@ -79,6 +84,30 @@ el("compile").onclick=async()=>{if(busy)return;resetDraft();lockControls(true);t
 el("apply").onclick=()=>{if(busy||!draft)return;try{const body=el("input").value.trim()?JSON.parse(el("input").value):{documents:[]};body.requirements=draft.requirements;body.question_language="zh";el("apimode").value="jobs";loadBody(body);status("已套用確認後的長篇要項");}catch(e){status(e.message);}};
 el("source").onchange=async()=>{if(busy)return;lockControls(true);try{const f=el("source").files[0];if(!f)return;if(f.size>5*1024*1024)throw Error("檔案上限 5 MB");loadBody(JSON.parse(await f.text()));status("已載入");}catch(e){status(e.message);}finally{lockControls(false);}};
 el("cancel").onclick=async()=>{if(!activeJob||!activeBasePath)return;el("cancel").disabled=true;try{await request(activeBasePath+"/"+encodeURIComponent(activeJob)+"/cancel",{method:"POST",headers:keyHeaders(activeKey)});status("取消已請求，等待目前模型呼叫結束");}catch(e){status(e.message);if(activeJob)el("cancel").disabled=false;}};
+async function followJob(basePath,id,key,body){
+ activeJob=id;activeBasePath=basePath;activeKey=key;el("cancel").disabled=false;
+ const headers=keyHeaders(key),path=basePath+"/"+encodeURIComponent(id);
+ while(true){
+  const s=await request(path,{headers});el("progress").max=s.total_documents;el("progress").value=s.processed_documents;
+  const pct=s.progress_percent!=null?"（"+s.progress_percent+"%）":"";
+  status("任務 "+id+"｜"+s.status+"｜"+s.processed_documents+"/"+s.total_documents+pct+(s.cancellation_requested?"（取消已請求）":""));
+  if(s.status==="completed"){submitted=body;result=await request(path+"/result",{headers});completedJobPath=path;render();status("已取得實際 API 結果");break;}
+  if(s.status==="failed"||s.status==="cancelled")break;
+  await wait(800);
+ }
+}
+el("refreshjobs").onclick=async()=>{if(busy)return;resetJobList();lockControls(true);try{
+ const basePath=selectedBasePath(),data=await request(basePath,{headers:authHeader(el("key").value)});
+ for(const j of data.jobs??[]){el("jobpick").add(new Option(j.job_id+"｜"+j.status+"｜"+j.processed_documents+"/"+j.total_documents,j.job_id));}
+ listedBasePath=basePath;status("已取得 "+(data.jobs??[]).length+" 筆既有任務");
+ }catch(e){resetJobList();status(e.message);}finally{lockControls(false);}};
+el("attachjob").onclick=async()=>{if(busy||!listedBasePath||listedBasePath!==selectedBasePath()||!el("jobpick").value)return;
+ const id=el("jobpick").value,basePath=listedBasePath,key=el("key").value;
+ clear();lockControls(true);el("progress").value=0;
+ try{await followJob(basePath,id,key,null);}
+ catch(e){clear();status(e.message+"；既有任務 ID："+id+"（可能已逾期或仍在執行）");}
+ finally{activeJob=null;activeBasePath=null;activeKey=null;el("cancel").disabled=true;lockControls(false);}
+};
 el("run").onclick=async()=>{if(busy)return;clear();lockControls(true);el("progress").value=0;let accepted=null;
  try{
   const key=el("key").value,headers=keyHeaders(key),apiMode=el("apimode").value;
@@ -91,16 +120,7 @@ el("run").onclick=async()=>{if(busy)return;clear();lockControls(true);el("progre
    ...(raw.question_language?{question_language:raw.question_language}:{})
   }:{...raw,question_batch:Number(el("batch").value),threshold:Number(el("threshold").value),document_mode:el("mode").value,chunk_chars:Number(el("chunk").value),chunk_overlap:Number(el("overlap").value)};
   const job=await request(basePath,{method:"POST",headers,body:JSON.stringify(body)});
-  accepted=job.job_id;activeJob=accepted;activeBasePath=basePath;activeKey=key;el("cancel").disabled=false;
-  const path=basePath+"/"+encodeURIComponent(accepted);el("progress").max=job.total_documents;
-  while(true){
-   const s=await request(path,{headers});el("progress").value=s.processed_documents;
-   const pct=s.progress_percent!=null?"（"+s.progress_percent+"%）":"";
-   status("任務 "+accepted+"｜"+s.status+"｜"+s.processed_documents+"/"+s.total_documents+pct+(s.cancellation_requested?"（取消已請求）":""));
-   if(s.status==="completed"){submitted=body;completedJobPath=path;result=await request(path+"/result",{headers});render();status("已取得實際 API 結果");break;}
-   if(s.status==="failed"||s.status==="cancelled")break;
-   await wait(800);
-  }
+  accepted=job.job_id;await followJob(basePath,accepted,key,body);
  }catch(e){clear();status(e.message+(accepted?"；已受理任務 ID："+accepted+"（可透過 API 查詢／取消；不代表任務已終止）":""));}
  finally{activeJob=null;activeBasePath=null;activeKey=null;el("cancel").disabled=true;lockControls(false);}
 };
