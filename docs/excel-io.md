@@ -11,5 +11,6 @@ Exactly three sheets: Documents (id,text), Requirements (id,title,background,sco
 Requires `pip install -e '.[excel]'` (returns HTTP 501 without `openpyxl`) and `Authorization: Bearer $DME_API_KEY`:
 - `POST /v1/excel/import` (raw `.xlsx` body, `<= 5 MiB`, optional query `question_batch`, `threshold`, `question_language`, `document_mode=whole|chunked|auto`): parses and validates workbook into `MatchRequest` JSON.
 - `POST /v1/excel/template` (`MatchRequest` JSON): returns `.xlsx` template workbook (rejects raw requirements or cells `> 32,767` chars with HTTP 422).
-- `GET /v1/jobs/{job_id}/result.xlsx` and `GET /v1/screen/jobs/{job_id}/result.xlsx`: exports completed job results as `.xlsx` (409 until completed; 404 on unknown or mismatched job format).
-- `/demo` exposes `#xlsxin`, `#dltemplate`, and `#exportxlsx` wired directly to these endpoints.
+- `GET /v1/jobs/{job_id}/result.xlsx` and `GET /v1/screen/jobs/{job_id}/result.xlsx`: exports completed job results as `.xlsx` (409 until completed; 404 on unknown or mismatched job format; 422 on Excel cell limit or illegal XML control characters).
+- `GET /v1/jobs/{job_id}/result.csv` and `GET /v1/screen/jobs/{job_id}/result.csv`: zero-dependency UTF-8 BOM CSV export with spreadsheet formula-injection neutralization (works without `openpyxl` and when text contains control characters or cells `> 32,767` chars).
+- `/demo` exposes `#xlsxin`, `#dltemplate`, `#exportcsv`, and `#exportxlsx` wired directly to these endpoints.

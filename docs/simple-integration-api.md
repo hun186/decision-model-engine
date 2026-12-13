@@ -102,7 +102,7 @@ curl -X POST http://127.0.0.1:9012/v1/screen/one \
 既有的完整端點現在也向後相容支援：
 - `requirements[]` 可直接傳極簡 `{"id": "REQ-001", "text": "比對要項內容..."}`（自動對應 `raw_direct` 路徑，不自動推定單位分工），亦可與原本的結構化 `aspects` 要項混用。
 - `document_mode` 新增 `"auto"`（維持預設 `"whole"` 以保持既有相容性）。
-- `POST /v1/jobs` 同步放寬至受控大批次上限（`1,000` 篇文件／`100,000` 實際 `window × aspect` 配對），新增 `GET /v1/jobs` 列出進行中與近期任務、以及 `GET /v1/jobs/{job_id}/result.xlsx` 匯出 Excel；與 `/v1/screen/jobs` 共用單一進程內佇列與鎖、但依 `result_format` 隔離查詢路徑。
+- `POST /v1/jobs` 同步放寬至受控大批次上限（`1,000` 篇文件／`100,000` 實際 `window × aspect` 配對），新增 `GET /v1/jobs` 列出進行中與近期任務、`GET /v1/jobs/{job_id}/result.csv` 匯出零相依 CSV、以及 `GET /v1/jobs/{job_id}/result.xlsx` 匯出 Excel；與 `/v1/screen/jobs`（亦支援 `/result.csv` 與 `/result.xlsx`）共用單一進程內佇列與鎖、但依 `result_format` 隔離查詢路徑。
 
 ## 限制
 - 非同步任務佇列仍為進程內記憶體（重啟服務即清除），最多保留有限的進行中與已完成任務（見 `dme/jobs.py`）。
@@ -111,7 +111,7 @@ curl -X POST http://127.0.0.1:9012/v1/screen/one \
 
 ## Reattaching from the demonstration UI
 
-After reopening `/demo`, enter the API key again, select the original API mode, and use **更新任務列表** then **接續查看任務**. The UI polls the selected existing job, without submitting a replacement. Cancellation and JSON/XLSX downloads use that job's original endpoint family. The original submitted documents and requirement titles are not restored: the UI shows returned IDs and available evidence only. The list is a process-local, bounded retention view shared by callers holding the service API key, not a personal history or durable queue. Jobs may expire or disappear on service restart. The key and selection are not persisted in browser storage; changing the key or API mode invalidates the selection. No automatic replay or retry.
+After reopening `/demo`, enter the API key again, select the original API mode, and use **更新任務列表** then **接續查看任務**. The UI polls the selected existing job, without submitting a replacement. Cancellation and JSON/CSV/XLSX downloads use that job's original endpoint family. The original submitted documents and requirement titles are not restored: the UI shows returned IDs and available evidence only. The list is a process-local, bounded retention view shared by callers holding the service API key, not a personal history or durable queue. Jobs may expire or disappear on service restart. The key and selection are not persisted in browser storage; changing the key or API mode invalidates the selection. No automatic replay or retry.
 
 ## 非同步任務耗時觀測
 
@@ -120,3 +120,7 @@ After reopening `/demo`, enter the API key again, select the original API mode, 
 ## 非同步工作量觀測
 
 共用任務快照新增 `total_window_pairs`（依原始切窗規則計算的基礎 window×aspect 配對數）、`completed_window_pairs`（已完整處理並接收之文件群組的基礎配對）、`window_pair_progress_percent` 與 `window_pairs_per_second`（累計完成配對／自 running 起的實際牆鐘秒數，非瞬時速率；未滿一秒或尚無完成工作時為 null）。終態固定，取消／失敗不計未接收的部分群組。此計數不含 shadow evidence、recovery 額外題目，不代表 token 數、GPU 時間或等成本工作，不能直接當 ETA。原有文件進度維持不變；兩種 API 格式共用計數定義。
+
+## CSV 結果匯出（零外部依賴）
+
+`GET /v1/jobs/{job_id}/result.csv` 與 `GET /v1/screen/jobs/{job_id}/result.csv` 不需安裝 `openpyxl`，回傳 UTF-8 BOM（相容 Windows Excel 繁體中文）、RFC 4180 CRLF 格式與 `Cache-Control: no-store`，欄位為 `document_id,requirement_id,aspect_id,score,status,units,evidence_count,evidence_excerpts`。所有文字欄位皆會針對公式前綴（`=`, `+`, `-`, `@`, `\t`, `\r`，含前導空白後）加上單引號防護；當結果含 XML 非法控制字元或超過 Excel 32,767 字元儲存格上限時，可作為 `.xlsx` 之外的無損替代匯出格式。
