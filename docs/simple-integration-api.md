@@ -112,3 +112,7 @@ curl -X POST http://127.0.0.1:9012/v1/screen/one \
 ## Reattaching from the demonstration UI
 
 After reopening `/demo`, enter the API key again, select the original API mode, and use **更新任務列表** then **接續查看任務**. The UI polls the selected existing job, without submitting a replacement. Cancellation and JSON/XLSX downloads use that job's original endpoint family. The original submitted documents and requirement titles are not restored: the UI shows returned IDs and available evidence only. The list is a process-local, bounded retention view shared by callers holding the service API key, not a personal history or durable queue. Jobs may expire or disappear on service restart. The key and selection are not persisted in browser storage; changing the key or API mode invalidates the selection. No automatic replay or retry.
+
+## 非同步任務耗時觀測
+
+任務送件、狀態、列表及取消回應共用 additive 欄位 `queue_seconds`、`execution_seconds`、`age_seconds`（秒，使用程序內 monotonic clock，四捨五入至毫秒）。排隊包括等待 worker 與 backend lock；執行時間自取得 lock 並標記 running 起，包含比對、彙整與格式化，而非 GPU 純推論時間。尚未開始的任務 execution_seconds 為 null；終態固定在完成／失敗／取消時，不包含結果保留時間。/demo 顯示同一份觀測值。欄位可能因四捨五入有微小差異；不推估 ETA、不儲存歷史、不變更佇列策略。舊客戶端可忽略新增欄位。
