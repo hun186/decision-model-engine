@@ -1,6 +1,6 @@
-# Archived Project Memory (2026-12-08 to 2026-12-10, PR #1–#75)
+# Archived Project Memory (2026-12-08 to 2026-12-10, PR #1–#78)
 
-> 從原暫行 `.ai/memory.md`（AARM v1.0.0 初始化前版本，共 106 行 / 23,773 bytes）原樣搬移 PR #1–#75 段落，以符合 AARM active memory 濃縮規範（≤10 筆近期成果 / <24 KB），同時 100% 保全既有歷史紀錄。
+> 從原暫行 `.ai/memory.md`（AARM v1.0.0 初始化前版本，共 106 行 / 23,773 bytes）原樣搬移 PR #1–#78 段落，以符合 AARM active memory 濃縮規範（≤10 筆近期成果 / <24 KB），同時 100% 保全既有歷史紀錄。
 
 # DME project continuation
 As of 2026-12-08. All CI counts below refer to the checked PR HEAD, not a claim of real model validation.
@@ -96,3 +96,9 @@ As of 2026-12-08. All CI counts below refer to the checked PR HEAD, not a claim 
 - #74 merged 57f27d3, 452 CPU PASS/browser loopback PASS/clean review. Local D3 annotation UI candidate: separate reviewer slot, draft progress, same-origin token, image/inventory hash, stale-write rejection, local lease and build exclusion. Dedicated actual Chromium test added pending CI. No public deployment/true blind isolation at filesystem level/real annotations or real model runs.
 
 - #75 merged 00c9809 after 461 CPU PASS, both browser scripts PASS, clean review. D3 text matrix candidate explicit installed tags only, literal loopback, built-in synthetic fixtures, single worker, cap 16 (not measured). Existing System One typed/NOUL path; no formal backend activation or real inference. Tests pending. Existing vision continuation code fingerprints remain strict; no cross-version guarantee.
+
+- #76 merged ac250cb, 479 CPU PASS, both browser scripts PASS, clean review. D3 quick local acceptance candidate covers typed text, contrasting synthetic image pixels and one-image 16-NOUL contract; reports metadata, control mismatch and HTTP/contract failures. No actual GPU/model evidence or automatic production activation. Tests pending.
+
+- #77 merged 86e1178, 486 CPU PASS/both browser PASS/clean review. User explicitly rejects large procedural illustration quality benchmarks; candidate changes default to 20 smoke only with explicit inference flag. SeaDronesSee ODv2 local public photo import candidate (CC0 stated by authors, original files not acquired): positive-only scoped gold, source-group attestation, provenance and no precision/F1/accuracy claims. Actual dataset, source grouping and negative annotation pending; no real inference.
+
+- #78 merged b275e41, 491 CPU PASS/both browser PASS/clean review. ODv2 acquisition references verified; container DNS failure. Source metadata grouping draft and not_used alias candidate only; actual source bytes, verified group count, real inference and negative review not delivered. No auto acceptance of group draft.
