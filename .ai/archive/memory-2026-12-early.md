@@ -1,6 +1,6 @@
-# Archived Project Memory (2026-12-08 to 2026-12-10, PR #1–#73)
+# Archived Project Memory (2026-12-08 to 2026-12-10, PR #1–#75)
 
-> 從原暫行 `.ai/memory.md`（AARM v1.0.0 初始化前版本，共 106 行 / 23,773 bytes）原樣搬移 PR #1–#73 段落，以符合 AARM active memory 濃縮規範（≤10 筆近期成果 / <24 KB），同時 100% 保全既有歷史紀錄。
+> 從原暫行 `.ai/memory.md`（AARM v1.0.0 初始化前版本，共 106 行 / 23,773 bytes）原樣搬移 PR #1–#75 段落，以符合 AARM active memory 濃縮規範（≤10 筆近期成果 / <24 KB），同時 100% 保全既有歷史紀錄。
 
 # DME project continuation
 As of 2026-12-08. All CI counts below refer to the checked PR HEAD, not a claim of real model validation.
@@ -92,3 +92,7 @@ As of 2026-12-08. All CI counts below refer to the checked PR HEAD, not a claim 
 - #72 merged 51bb058, 432 CPU PASS, browser loopback PASS, exact-head Review CLEAN. D3 statistics candidate provides first-repeat per-variant nominal Wilson intervals, fixed in-sample threshold diagnostics, high-confidence false counts, and matched scene accuracy deltas with conditional stratified bootstrap. No operational threshold selection, true population confidence, multiplicity correction, or real GPU evidence. Tests pending.
 
 - #73 merged 1840cd7 (438 CPU PASS, browser loopback PASS, clean review). Synthetic-photo curation candidate only: prepare anonymous metadata-stripped image review packs, two separate label sheets, operator provenance attestations, consensus 0/1 else unknown, strict checks and per-question support. No independent corpus delivered, no proof of actual blind review/independence, no real model or deployment. Tests pending.
+
+- #74 merged 57f27d3, 452 CPU PASS/browser loopback PASS/clean review. Local D3 annotation UI candidate: separate reviewer slot, draft progress, same-origin token, image/inventory hash, stale-write rejection, local lease and build exclusion. Dedicated actual Chromium test added pending CI. No public deployment/true blind isolation at filesystem level/real annotations or real model runs.
+
+- #75 merged 00c9809 after 461 CPU PASS, both browser scripts PASS, clean review. D3 text matrix candidate explicit installed tags only, literal loopback, built-in synthetic fixtures, single worker, cap 16 (not measured). Existing System One typed/NOUL path; no formal backend activation or real inference. Tests pending. Existing vision continuation code fingerprints remain strict; no cross-version guarantee.
