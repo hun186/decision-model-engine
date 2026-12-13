@@ -285,3 +285,51 @@ def test_screen_job_cancel_and_async_bounds(monkeypatch):
             'chunk_overlap': 100,
         })
     assert MAX_SYNC_DOCUMENTS == 100 and MAX_ASYNC_DOCUMENTS == 1000
+
+
+def test_auto_windowing_across_other_match_request_consumers():
+    from dme.generative_benchmark import run as run_categorical
+    from dme.strategy_advisory import advise_strategy
+    from dme.native_matrix import fixed_probe
+
+    long_text = ('甲乙丙丁。\n' * 5000)  # 30,000 chars > WHOLE_DOC_MAX_CHARS
+    assert len(long_text) > WHOLE_DOC_MAX_CHARS
+
+    req = MatchRequest.model_validate({
+        'documents': [{'id': 'long', 'text': long_text}],
+        'requirements': [{'id': 'r1', 'text': '追蹤關鍵訊號'}],
+        'document_mode': 'auto',
+        'chunk_chars': 4000,
+        'chunk_overlap': 400,
+    })
+
+    class NegativeChatStub:
+        name = 'chat-stub'
+        model = 'stub'
+        def decide(self, state, batch):
+            assert len(state) <= 4000
+            return {k: False for k in batch}, {'usage': None}
+
+    cat = run_categorical(req, NegativeChatStub())
+    assert cat['results'][0]['window_count'] > 1
+    assert cat['evaluated_window_pairs'] == cat['results'][0]['window_count']
+    # Multi-window all-false must classify as uncertain, matching core.match.
+    assert cat['results'][0]['decisions'][0]['status'] == 'uncertain'
+
+    adv = advise_strategy(req)
+    assert adv['documents'][0]['window_count'] == cat['results'][0]['window_count']
+
+    # fixed_probe with document_mode='auto' uses the first chunk window (<= 4000 chars), not full 30k text
+    # (which would otherwise fail build_probe's 24,000-char limit).
+    para = ('第一段測試內容' * 50) + '。\n'  # ~302 chars per passage -> ~13 passages per 4000-char window
+    probe_req = MatchRequest.model_validate({
+        'documents': [{'id': 'long', 'text': para * 100}],  # ~30,200 chars > 24,000
+        'requirements': [{'id': f'r{i}', 'text': f'要項{i}'} for i in range(10)],
+        'document_mode': 'auto',
+        'chunk_chars': 4000,
+        'chunk_overlap': 400,
+    })
+    state, bank = fixed_probe(probe_req)
+    assert len(bank) == 100
+    assert len(state) <= 25 and sum(len(v) for v in state.values()) <= 4000
+

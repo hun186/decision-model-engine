@@ -3,7 +3,7 @@
 Structure can identify capacity constraints, not semantic quality or the
 optimal policy. Explicit evidence-off is always respected.
 """
-from .chunks import Chunk, split_text
+from .core import document_windows
 from .evidence_probe import source_passages, MAX_CANDIDATES
 
 
@@ -17,8 +17,7 @@ def advise_strategy(req):
     aspects=sum(len(r.aspects) for r in req.requirements)
     docs=[]
     for doc in req.documents:
-        windows=(split_text(doc.text,req.chunk_chars,req.chunk_overlap)
-                 if req.document_mode=="chunked" else [Chunk(0,len(doc.text),doc.text)])
+        windows,_=document_windows(doc,req.document_mode,req.chunk_chars,req.chunk_overlap)
         counts=[len(source_passages(w.text)) for w in windows]
         nonempty=[n for n in counts if n]
         # Full grouped coverage costs one question per passage plus two
