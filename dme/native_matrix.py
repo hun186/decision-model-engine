@@ -17,8 +17,7 @@ from pathlib import Path
 import httpx
 
 from .benchmark import write_report, flatten
-from .chunks import split_text
-from .core import MatchRequest, SystemOneBackend, compile_questions, match
+from .core import MatchRequest, SystemOneBackend, compile_questions, document_windows, match
 from .evidence_probe import build_probe, validate_answers
 from .ollama_capabilities import inspect_endpoint
 from .stress_scale import fixture as scale_fixture, request_shards, run_sharded
@@ -45,7 +44,7 @@ def fingerprint(value):
 def fixed_probe(req):
     """100 distinct typed questions, one unchanged numbered source state."""
     doc=req.documents[0]
-    text=split_text(doc.text,req.chunk_chars,req.chunk_overlap)[0].text if req.document_mode=="chunked" else doc.text
+    text=document_windows(doc,req.document_mode,req.chunk_chars,req.chunk_overlap)[0][0].text
     state=None
     bank={}
     for qid,_,_,q in compile_questions(req.requirements,req.question_language):
@@ -562,7 +561,8 @@ def _main(resources):
         req=validate_fixture(data,gold)
         state,bank=fixed_probe(req)
         doc=req.documents[0]
-        windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=="chunked" else []
+        doc_windows,use_chunked=document_windows(doc,req.document_mode,req.chunk_chars,req.chunk_overlap)
+        windows=doc_windows if use_chunked else []
         meta={"dataset":label,"requirement_count":len(data["requirements"]),
               "positive_requirements":sum(bool(v) for v in gold["labels"].values()),
               "document_chars":len(doc.text),"window_passage_counts":[len(source_passages(w.text)) for w in windows],

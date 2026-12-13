@@ -11,8 +11,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .benchmark import write_report
-from .chunks import Chunk, split_text
-from .core import MatchRequest, compile_questions
+from .core import MatchRequest, compile_questions, document_windows
 from .evidence_probe import source_passages
 from .generative import ChatDecisionBackend, unique
 from .generative_adaptive import Budget
@@ -70,7 +69,7 @@ def _validate_source(req,source,model,input_sha256):
         raise ValueError("source request mismatch")
     plan=[]
     for doc,result in zip(req.documents,results):
-        windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=="chunked" else [Chunk(0,len(doc.text),doc.text)]
+        windows,_=document_windows(doc,req.document_mode,req.chunk_chars,req.chunk_overlap)
         decisions=result["decisions"]
         if (result["document_id"]!=doc.id or result.get("window_count")!=len(windows)
                 or [(d["requirement_id"],d["aspect_id"]) for d in decisions]!=keys):

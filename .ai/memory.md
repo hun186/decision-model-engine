@@ -1,93 +1,24 @@
-# DME project continuation
-As of 2026-12-08. All CI counts below refer to the checked PR HEAD, not a claim of real model validation.
-- #1 MERGED 1cfe97901d77a5388de910a41824c136d80f3e3a; 20 tests, Codex clean, CI 47972000062.
-- #2 MERGED 805cccad3319a74a7ee93232d79d02c20c050f4c; 21 tests, Codex clean, CI 47972939114.
-- #3 MERGED 3830216cc1ae6d74a4820418b0ae81b9190850a3; 21 tests, Codex clean, CI 47973183364; scale 44 docs × 100 aspects.
-- #4 MERGED bd022d5dcce6900c4d4e31647acaf90c099c274e; 23 tests, Codex clean, CI 47973375562.
-- #5 MERGED 8e5ca5e4e387957713be3ab930bce3066a4967a6; 31 tests, Codex clean, 2 resolved findings, CI 47974189639; pinned model launch and identity preflight, real model still unverified.
-- #6 MERGED 36408f585de02fc2f5c6021cf8a61080bef6fb92; 24 tests, Codex clean; provisional project memory.
-- #7 MERGED 6998b81da783f4188f89ba2a635f66cc1188defb; 26 tests, Codex clean; Chinese/English question control fixture.
-- #8 MERGED 77f98e6102bee442acc50932024d69c90ebef7b3; 42 tests, Codex clean, CI 47981247129; explicit section compiler, source spans, no unrestricted semantic parser.
-- #10 MERGED ccb56c6ab91b38e2f6ca0f970532252b22a7f326; 38 tests, Codex clean, CI 47981592890; local Excel CLI, no browser XLSX.
-- #9 MERGED c157fbfececb996d9aca98cf4f071a219bc57d65; 40 tests, Codex clean, CI 47981433806; overlapping windows and candidate excerpts, not independently verified evidence.
-- #11 MERGED 4dff4358a7b34709744e4019ea63fceffb6e2008; 47 tests, Codex clean, CI 47981815823; bounded process-local jobs, cooperative cancellation, no restart recovery.
-- #12 MERGED 225e4a68f1e297376d212fc4095abcee517dd4bd; 59 tests and Chromium E2E PASS with loopback test double, Codex clean, CI 47982372927 and 47982372874. Integrated /demo workflow with actual API calls, no real model.
-- #13 MERGED 9c1bab3abc134e57d3cb595077490f89ba7e87a7; 63 tests and Chromium E2E PASS, Codex clean, interruption finding resolved; CI 47982795040 and 47982795041. Operator-run acceptance bundle; no actual GPU evidence.
-- #14 HEAD 817758bfd6583bd21655028aab71737adac6c506 at this checkpoint; #13 producer dependency integrated, documentation and producer-to-comparison regression added, exact-HEAD gates pending.
-- Next verify #14 gate and integrated main CI, then actual H100 synthetic smoke/full acceptance when an authorized runtime is available. No real model, GPU, formal data or deployment access. The remaining blocker is runtime evidence, not mock test coverage.
-- Autonomous max 10 PR per round; do not bypass exact-HEAD Hosted CI and official Codex Review. Escalate substantive security/scope/licensing decisions only.
+# Project Memory
 
-## Superseding checkpoint through PR #23 (2026-12-08)
-- #14 MERGED 41d4fd81cf94710d51b5140b60ac0013d8a6c3cf; DME: paired Kev and Clef acceptance report.
-- #15 MERGED 660a2908abb0e33d4ef19869229e5f200ac44b34; DME: preserve MVP checkpoint and remaining H100 gates.
-- #16 MERGED 7721edc4e6d540059e3fad919d76e722bb9c2ac0; DME: accept original unstructured requirements without custom markers.
-- #17 MERGED 31031c46e7c565def946cf66d79648f36530e92d; DME: bounded document scheduling primitive and two-axis benchmark roadmap.
-- #19 MERGED 154203f4e9750facd3da74ddbf2ef74f3d6375dc; DME: experimental shared-state choice and multi-noul evidence probe.
-- #20 MERGED 26a363727da2e2c826f59a43950b2c2426089cb4; DME: opt-in YAML model profiles and offline GLM endpoint inventory.
-- #21 MERGED 7f357b69c70a5dd0b2f34f2848235eda9dbe9334; DME: structured state and mixed evidence comparison CLI.
-- #22 MERGED 7c164458ec79bfc09d5aa35dafd93d5e5b6b01a9; DME: opt-in document parallel matching and two-axis benchmark.
-- #23 MERGED e102f0966fcc4e7b141487a38cf45d3b1f695242; DME: enforce YAML execution budget in API and bounded jobs.
-- Operator-reported Kev BF16 Ollama loopback HTTP 200 smoke: #18 comment 7506103624, three noul answers; #19 comment 7507156005, five mixed decisions, 336 input tokens, zero output tokens, curl 5.287387 s. Only two synthetic API smoke cases; not independent reproduction, full DME E2E, calibrated quality or throughput. Q8/Clef, model digest, GPU residence and VRAM remain unverified.
-- #20 local YAML profiles and offline GLM inventory; remote HTTPS policy preserved; inventory not automatically activated. #21 object/string evidence comparison CLI. #22 explicit operator two-axis benchmark. #23 API/jobs shared process-local budget with task lock retained. No cross-process or cross-project GPU cap.
-- #24 explicit endpoint pool OPEN at checkpoint; do not treat it as merged until exact-head gates verified. Next: endpoint identity/capability and observations, adaptive evidence/cascade integration, semantic requirement compiler, actual H100 operator tests. No formal data writes, external teacher calls, training or deployment.
+> 類型：Recent durable context。不是聊天紀錄或完整 changelog；只保存能讓後續任務少走彎路的近期成果。
 
-## Superseding checkpoint through PR #30 and operator E2E (2026-12-08)
-- #24 MERGED fd5e920 (explicit bounded endpoint pool); #25 MERGED 09fa9eda (checkpoint); #26 MERGED f50ea0f19e2558dc2dd81463dfc1b77471b428e7 (Ollama identity preflight); #27 MERGED ac14b9c961a52a5bfc940300a22327d8623c3626 (runtime observations); #28 MERGED c370971d717f062ad3ae0a80faa40c101d5ad360 (shadow evidence); #29 MERGED cf5b912473b7d16d9f3059d41f9b99bafec4190f (ranked window audit); #30 MERGED 88709c07a0044fb76ff69a6667324e5910b1d46c, HEAD 36fa3b11da3f8f1715fac4e9aef7c7f6eaa6516b, Hosted CPU CI 48019192023 / Chromium 48019192045 both passed, official Codex clean exact HEAD and zero unresolved threads.
-- Operator E2E details: docs/operator-stress40-baseline.md. Small 501 chars/5 requirements, 7.155886 s, 6 requests, all six core links. Stress 14,900 chars/40 requirements, 221.318424 s, 288 requests, classification F1 .863636, evidence char F1 .632800, zero failed/incomplete pairs. Single GPU operator inference only; no hardware telemetry. No independent model execution or formal acceptance.
-- #31 grouped evidence accounting P2 fix HEAD 22776b1a15519334f1dc42a1d1e9412592e324c9; thread resolved, new exact-HEAD CI/review pending at this checkpoint. #32 shared-window primitive HEAD 76de8e62c6fa85410487c442ad94a20f853fab59 OPEN at checkpoint; no API wiring or real inference. Verify status before proceeding.
+## Current Focus
+See `.ai/status.md`.
 
-## Superseding checkpoint: shared audit and targeted recovery (2026-12-08)
-- #31 MERGED e85a3a934ff2c65cbdbb6a4c87256f85a8d164a3 (partial grouped negative probe accounting, review finding resolved); #32 MERGED d0b29486bad33fec28eb3523ff0277494e941c8c (shared-window primitive); #33 MERGED 8ad11452a19e00f3eaa6d26eed8b7ea6c3897b8e (operator baseline and durable memory).
-- #34 MERGED d53492c36334b05d747e406a2be7787801667b82; HEAD fe1226ccf386eb12f3c0e922d4c8254564ec997e; CPU 48036215224 and browser 48036215213 success, official exact-HEAD review clean. shadow_shared integrated into sync/jobs. Stress shape synthetic dispatch verifies 190 evidence physical calls vs 280 with batch20, unchanged 3800 evidence questions; no measured speedup.
-- #36 MERGED 74c37cb0e9587b03d6a523c134c0a005d80602b5; extended 8-strategy gold comparison, CPU/browser 48041119794/48041119795 success, official review clean. #35 MERGED e31041a9e17cf664c171503c05ebadc69bc2c510; HEAD 0d32360f58ea3d8a261b69061b8be316094dedbd; CPU/browser 48041194785/48041194743 success, official review clean. Passage scores/diagnostics additive; original baseline unchanged.
-- #37 MERGED 9384983e77717161e68afbbd2c252538efdbf663; HEAD c176856adce7ec64e3fb3a80181a7f8b94698874; CPU 48044154797/browser 48044155068 success, official exact-HEAD review clean, no unresolved threads. recovery_question_budget default 0; up to 12 additional questions per pair, two per local target, stop on first candidate/failure/budget. Separate recovery block, no baseline promotion or initial candidate modification. #38 offline incremental recovery metrics OPEN, HEAD bf828da08df3c7caa85d70e3372bb9c7c1244678; exact gate pending at checkpoint.
-- Operator currently has no H100 access; plans next-day Kev Q8 / Clef Q8 comparison against Kev BF16 using same original DME revision, request, batch20, shadow_audit and GPU configuration. Verify installed model names and precision; no assumption of actual GPU residence. Do not require operator upgrade or new mode for model-only comparison. No new inference/training/deployment.
+## Recent Outcomes
 
-## Magnitude continuation (2026-12-08)
-- #38–#44 and #46–#48 merged; #49 MERGED 8d81844f0a3871486a19a024f884d332ebecac0c; exact HEAD 04f32ac67206bdcaa96e774acf25d811a08ce65b, CPU 48078295254 / Chromium 48078295321 PASS, Codex clean and resolved path finding. #45 was closed/superseded by #46, not merged. #39–#44 and #46–#48 include benchmark, grouped/shared, context envelope, usage and advisory planning; all new strategies opt-in.
-- Operator Magnitude Kev Q4_K_S categorical stress40: 8 calls/160 decisions, 148.936s, TP20 FP3 FN0 TN17 F1 .930233; no passage evidence. See docs/operator-magnitude-stress40.md for provenance and limitations. #50 OPEN at checkpoint; B/C evidence paths require exact-head CI/review and real operator test. Do not compare its unmeasured speed with native or infer SSD offload from UI.
+依 `.ai/CORE.md`，每次專案任務開始固定載入本節，不因當前任務表面相關性而跳過。（以下保留最近 9 筆成果；更早之 PR #1–#73 歷史紀錄已原樣移至 `.ai/archive/memory-2026-12-early.md`。）
 
-## Generative evidence continuation (2026-12-08)
-- #50 MERGED ba507ef99ece1a445a7979ef87b18c10def4796c, B/C evidence paths; #51 MERGED 61bf19061aa67638f51d7cfa32cddbe41fac0445, baseline checkpoint. Both exact-HEAD Hosted CPU/browser passed and official review clean. Operator B/C measured on Magnitude Kev Q4: B classification F1 .930233/evidence F1 .046466; C .580645/.245478; six of eight selection batches all empty in both; B last batch repeated eight IDs for 15 requirements. See docs/operator-magnitude-bc-stress40.md. No model root cause or causal hardware claim established.
-- #52 D candidate OPEN at this checkpoint; independent evidence batch, boolean target verification, bounded split and explicit incomplete coverage. Verify gate before running operator instructions. Retain A/B/C; no external models or production writes.
+### 2026-12-13 — AARM v1.0.0 跨平台 AI 框架首次安裝與專案初始化（`chore/install-aarm`）
 
-## Local evidence continuation (2026-12-08)
-- #52 MERGED e64441fe2593edb13e9df276d2aea64990642265; exact HEAD 7ebc6872673f409107f5d8f415ac094510ad129f CPU 48086226135/browser 48086225984 PASS, official review clean. #53 MERGED 58849f701fc7041e9e37466de0ad4546dc219a73; exact HEAD 234be0e7bdaa06de74c5638b6ac5a526b3ee00f4 CPU 48086572450/browser 48086572227 PASS, review clean. D real operator results recorded in docs/operator-magnitude-d-stress40.md; Selection5/Boolean/Adaptive evidence F1 .088534/.410976/.496817, full spans 11/21/20 of 22, all classification F1 .930233. Positive-window methods exclude 136 window-pairs; no failed/incomplete planned calls. #54 E local candidate refinement OPEN at checkpoint, #55 source-bound incremental offline comparator candidate; verify exact gates before use. Preserve existing D artifacts, no initial reclassification, later missing-event recovery separate.
+- 目標：依使用者指令將官方 `hun186/ai-project-md-template`（v1.0.0 @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`）安裝並初始化於 `hun186/decision-model-engine`（base HEAD `670b0fb1cbcb4c432bb8992cc2ef743d7b8e15c1`）。
+- 結果：依 `.ai/BOOTSTRAP.md` 補齊 37 份缺少的平台入口（`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`）與 `.ai/` 規範／模板檔；依現行程式、測試與 CI 初始化 `project`/`status`/`workflows`/`architecture`/`contracts`/`known_issues`/`handoff`/`evidence`；100% 保全原暫行 `.ai/{decisions,backlog,memory}.md` 與專案專屬交付閘門；早期 `memory.md`（PR #1–#73）原樣歸檔至 `.ai/archive/memory-2026-12-early.md`；`README.md` 判定 `ADEQUATE` 原樣保留；未建立 `.ai/resource-profile.md` 或 `.ai/logs/framework/`；未修改任何產品程式碼或依賴。
+- 重要範圍：`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.ai/**`。
+- 驗證：靜態核對模板檔清單（40/40）、入口 `.ai/CORE.md` 路由、相對路徑引用、無殘留未初始化占位符、無敏感資訊與完整 diff（`tool_observed`）；CPU `pytest` 與瀏覽器 E2E 由 PR Hosted CI 執行驗證，並須通過精確 HEAD 官方 Codex Code Review。
+- 未驗證／限制：本地容器未預裝測試依賴，完整測試以 PR Hosted CI 為準；遠端 OPEN PR #84 同步修改 `.ai/backlog.md`，合併時須協調。
+- 後續：見 `.ai/handoff.md` 與 `DME-001`。
 
-## Native System One scale benchmark continuation (2026-12-09 Taipei)
-- #54 MERGED c230f2aa9405fc75bd8dba7e87e0d9b8a6f03118; #55 MERGED be5c4d24b88e6e574d11c8dee7daff23c28ee418. E remains experimental; user requests simpler native/model comparisons, no F or new semantic compensation by default. Magnitude Clef Q5 memory-blocked, Q4 malformed generation, Qwen large model long-test failed but small generation worked (operator observations, not native capability tests). Prefer full decision-head native variants.
-- #56 MERGED 93c603553a105612955d6511472f3cc7393d8308, exact HEAD fa0daba803cfe0c70671105006d1f0318c96cad7, CPU 48186965339/browser 48186965283 required steps PASS, official review clean. #57 MERGED 4cabcace35f373c76f5732d191fce11d8e70a24b, exact HEAD b599d93d7ce8c07640d4da34cb75a57f1ece5065, CPU 48189309727/browser 48189309902 PASS, official review clean, zero unresolved threads. Both preserve core API and native defaults.
-- H100 operator benchmark: dme.native_matrix --discover --datasets 40 --probe-only --out benchmark/h100-probe; then selected installed model tags, --datasets 40,100,200 --quality-only --compare-shared --quality-batches selected. Stress40 unchanged, Stress100/200 generated from 50 topics, 50/100 positive/negative pairs, 200 sharded 100+100. Probe fixed 100 native typed questions; Kev cap100/Clef cap64. Clef-Omni native compatibility and installed tags unverified. Host GPU monitoring sampled device-wide, not exact peak. No GPU tests run in hosted CI. Adaptive Batch must be based on real data and remain off; do not alter simple native path.
-- Offline aggregate candidate: dme.native_matrix_summary; declared repeat accounting, median/min/max, missing GPU metrics and digest consistency. Gate pending at this checkpoint.
-
-## H100 direct and staged dual-replica checkpoint (2026-12-09 Taipei)
-- #58 MERGED ebf8ad1d82f760a694040dc4ac4fc29b1e065246; #59 MERGED cf44892f3a4836ba9805f00a096ed63a5748d932. Both exact HEAD Hosted CPU/browser required steps PASS and official review clean. #59 permits explicit synthetic benchmark-only RFC1918 HTTP, optional SSH GPU monitoring, none by default; normal service remote HTTPS unchanged.
-- Operator direct Windows-to-Ollama 0.40.18 probe: 8 installed native variants, 192 recorded/planned, 105 completed, 57 failed, 30 skipped. 35 complete groups, 19 incomplete, 10 unsupported. All Kev variants succeeded 3/3 through batch40 (64+ failed); all Clef variants succeeded 3/3 through batch20 (40/64 failed), larger cap skipped. Operator aggregate source_matrix_sha256 d4f5174663d42c743ccaac942fc5eed071386069e73bd23b2f544893d6e4280f. Synthetic probe only, not gold quality or device telemetry; no definitive hardware root cause. Preserve raw results locally. Operator quality run added Clef 27B Q4, 9 models, 108 planned, first 11 cases reported completed; two H100 snapshot GPU0 100%, GPU1 0%. User has existing separate single-card Ollama replicas and Nginx port18080; direct load-balanced replica equality and dual-card acceleration not yet established. Do not change server configuration.
-- #60 and #61 official exact-HEAD reviews CLEAN, but four Hosted jobs failed without steps and logs. #60 rerun also failed. Infrastructure cause not confirmed. #62 integrates both candidates with persistent case_workers, serial probes, staged quality workflow. Keep #60/#61 unmerged, do not merge overlapping work separately. Verify #62 exact-HEAD CI/review before merging, then close superseded PRs. No CI bypass. Private operator endpoint not committed. No real-data writes or production policy change.
-
-- #62 a0e0435 formal Codex review reported unresolved P2 interruption defect (discussion_r4853513729). Hosted CPU/browser runs 48259155169/48259155291 failed, jobs 148148302428/148148302983 returned no steps, log downloads 404. Candidate fix: stop event before warmup/next case, cancel pending futures before executor shutdown, preserve interrupted matrix; active case drains at case boundary (not an immediate remote abort). Added three regression tests, not yet executed. Keep merge HOLD until exact new HEAD passes Hosted CI and official review; no H100 or deployment claims.
-
-- #62 exact 07c891f official review CLEAN; old P2 thread resolved. Hosted CI rerun requested; no success confirmed. Stacked Slot Refill candidate caps submitted lanes, waits FIRST_COMPLETED, rechecks completed failures, and stops dispatch on checkpoint write errors. Added regression tests; no real GPU or test execution claim. Resume and historical ETA remain separate subsequent tasks. Do not bypass #62 gate or change production/service security.
-
-- #63 bb6e158 exact formal Review CLEAN, zero threads; #62/#63 Hosted CI remains failed. Safe continuation candidate retains complete paired dataset/batch lanes only, checks source case/fixture/plan integrity and current server metadata; new output directory, source unchanged. Excludes reused work from current throughput. Initial scope graceful terminal runs only; abrupt crash recovery and ETA still open. No executed regression or real GPU acceptance claim.
-
-- #64 e436e26 exact official Review CLEAN, zero threads; #62/#63/#64 Hosted CI remains failed. Historical ETA candidate records actual fresh completed lane wall duration, reads explicitly selected compatible terminal matrices, forecasts by exact or labelled within-model/dataset fallback and suppresses total when missing/overdue; updates advisory progress while waiting. No test execution or real ETA accuracy claim. Cross-plan history and hardware equivalence remain unverified; no deployment or bypass.
-
-- Worker observation candidate after #65 adds thread-local phase reporting and bounded logical slot snapshots; no inference or dispatch policy change, no GPU assignment claim. Hosted CI remains blocked; tests added but not executed. Detailed status is local client-side observation, not live server telemetry. Keep stacked merge gates.
-
-- #62–66 merged to main f918455 after Hosted Runner recovery (10/10 workflows, 392 final CPU tests, browser loopback mock, clean exact-head reviews), #67 closed. Cross-plan advisory ETA candidate permits different model/dataset/batch lists only for matched workload identities and compatible runtime/policy. Source plan signature and details verified; current model mismatch removes samples. No real GPU, crash recovery or cross-dataset ETA acceptance. Tests added pending execution.
-
-- #68 merged 386d0e9, 397 CPU PASS, Browser loopback PASS, official review clean. Abandoned recovery candidate uses OS local lock and explicit stop/drain acknowledgment; strict signature and indexed complete lanes only, source read-only. New synthetic tests include real child-process lock/kill, not real H100. No Windows practical acceptance or fsync/power-loss guarantee.
-
-- #69 a17b15d merged (405 CPU tests, Browser loopback PASS, formal clean exact-head review). ETA error/calibration candidate records pre-execution prediction vs subsequent identity-coherent completed lane wall time, excludes reused/failed and mismatched predictions, and applies clipped median ratio only to same-session same-model/dataset fallback after 3 prior errors. Tests added pending execution. Real predictive accuracy and Windows/H100 remain open.
-
-- #70 merged 4253676 after 410 CPU PASS/browser loopback PASS/clean review. D3 maritime vision benchmark candidate, separate module, 320 deterministic template-stratified illustrations by default, one image and all 16 independent scores per API request, original pilot external import, per-question and scene/variant results. Local only, no deployment, mock tests pending; synthetic illustrations not independent photo evidence. Real operator runs required.
-
-- D3 vision terminal continuation candidate: only complete full-question image responses from matching terminal source (local OS lease, source checksum, raw-score parity, exact plan/code/Python/endpoint, current model digest), fresh vs reused timing separated; simple per-model ETA from >=3 fresh successful latencies. Source read-only, no crash/remote cancellation; tests pending. #71 P2 fixes under review; do not merge dependent candidate first.
-
-- #72 merged 51bb058, 432 CPU PASS, browser loopback PASS, exact-head Review CLEAN. D3 statistics candidate provides first-repeat per-variant nominal Wilson intervals, fixed in-sample threshold diagnostics, high-confidence false counts, and matched scene accuracy deltas with conditional stratified bootstrap. No operational threshold selection, true population confidence, multiplicity correction, or real GPU evidence. Tests pending.
-
-- #73 merged 1840cd7 (438 CPU PASS, browser loopback PASS, clean review). Synthetic-photo curation candidate only: prepare anonymous metadata-stripped image review packs, two separate label sheets, operator provenance attestations, consensus 0/1 else unknown, strict checks and per-question support. No independent corpus delivered, no proof of actual blind review/independence, no real model or deployment. Tests pending.
+### 歷史近期成果（原 `.ai/memory.md` PR #74–#82 原樣保留）
 
 - #74 merged 57f27d3, 452 CPU PASS/browser loopback PASS/clean review. Local D3 annotation UI candidate: separate reviewer slot, draft progress, same-origin token, image/inventory hash, stale-write rejection, local lease and build exclusion. Dedicated actual Chromium test added pending CI. No public deployment/true blind isolation at filesystem level/real annotations or real model runs.
 
@@ -104,3 +35,20 @@ As of 2026-12-08. All CI counts below refer to the checked PR HEAD, not a claim 
 - #80 merged a1dde25 after 500 CPU PASS and both browser steps/CLEAN. User requested direct LAN Ollama rather than tunnel. Candidate unifies D3 three entrypoints with existing explicit private HTTP policy; external image confirmation, no real-photo cleartext LAN, remote default no monitor/optional SSH, strict resume signature, no credentials/proxy/redirect or production enablement. Actual GPU/Windows/SSH pending; no claim of Pilot40 images uploaded.
 
 - 2026-12-11 #82 MERGED 4b00e04d88011582c3c664bc98020aa011c62154; exact HEAD 9cbb733e53ef37300612072afd92168884a3064c, Hosted CPU 48752096509 (514 passed, 1 warning), browser 48752096531 (both scripts passed), official Codex Review clean, zero unresolved threads. Research Baseline V1: operator-supplied H100 LAN Ollama 0.40.21 Pilot40, 4 Q8_0 models, 160/160 requests, 1280 scores, 284 labeled decisions per model (73 positive, 211 negative, 36 unknown excluded). Micro F1 2B/4B/9B/27B = 94.20/95.89/96.60/94.52%; decisions/s = 36.91/18.54/15.84/6.53. Synthetic low-resolution images and provisional gold only; no GPU telemetry or independently verified real-world generalization. Frozen report archive docs/research/d3-maritime-pilot40; 40/40 image Git blob SHA and byte lengths independently matched in repository. Original DOCX is reproducible (SHA-256 19f72a9bc1597ef5bea7ca4bd6d5afb9e8265153d92c0fba53e2626b8db26c3c) but binary remains absent; previous local rebuild verified, current round verified metadata only. Both original and lightweight Word delivered separately. No production or threshold changes.
+
+## Open Handoffs
+See `.ai/handoff.md`.
+
+## Archive Index
+
+- 詳細索引見 `.ai/archive/README.md`（包含 `memory-2026-12-early.md`：2026-12-08 至 2026-12-10 之 PR #1–#73 原樣歷史紀錄）。
+- 一般任務不讀 archive，除非 Current Focus／Recent Outcomes 明確引用或使用者要求追溯。
+
+## 記錄準則
+
+值得記錄：任務的可觀察結果與重要範圍、實際通過的驗證或具體未驗證原因、後續修改會用到的相容性／不變條件／教訓、尚未完成但已存在的交接。
+不要記錄：完整命令輸出、聊天逐字稿、瑣碎檔名清單、無後續價值的失敗命令、秘密／個資／敏感 payload。
+
+## 濃縮規則
+
+符合任一條件時濃縮：超過 10 筆 Recent Outcomes、約 200 行、24 KB，或內容出現明顯重複／失效。移動舊條目至 `.ai/archive/memory-YYYY-MM.md` 並更新 `.ai/archive/README.md`。

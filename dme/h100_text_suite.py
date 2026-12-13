@@ -59,7 +59,7 @@ def terminal_status(directory, code, planned):
     return "abnormal"
 
 
-def run_suite(out, stages, *, runner=subprocess.run):
+def run_suite(out, stages, *, runner=subprocess.run, writer=write_report):
     out.mkdir(parents=True, exist_ok=False)
     report = {"status": "running", "stages": [
         {"family": s["family"], "models": s["models"], "planned_cases": s["planned_cases"],
@@ -69,32 +69,37 @@ def run_suite(out, stages, *, runner=subprocess.run):
                         "abnormal exit or interruption stops subsequent stages",
                         "verify remote requests drained before a new experiment"]}
     path = out / "suite.json"
-    write_report(path, report)
-    for stage, row in zip(stages, report["stages"]):
-        row["status"] = "running"
-        write_report(path, report)
-        try:
-            result = runner([sys.executable, "-m", "dme.native_matrix", *stage["args"]],
-                            check=False)
-            row["exit_code"] = result.returncode
-            row["status"] = terminal_status(out / stage["family"], result.returncode,
-                                            stage["planned_cases"])
-        except KeyboardInterrupt:
-            row["status"] = "interrupted"
-            report["status"] = "interrupted"
-            write_report(path, report)
-            raise
-        except OSError:
-            row["status"] = "abnormal"
-        if row["status"] == "abnormal":
-            report["status"] = "abnormal"
-            write_report(path, report)
-            return 1
-        write_report(path, report)
-    report["status"] = ("completed" if all(r["status"] == "completed"
-                                          for r in report["stages"]) else "failed")
-    write_report(path, report)
-    return 0 if report["status"] == "completed" else 2
+    current_row = None
+    try:
+        writer(path, report)
+        for stage, row in zip(stages, report["stages"]):
+            current_row = row
+            row["status"] = "running"
+            writer(path, report)
+            try:
+                result = runner([sys.executable, "-m", "dme.native_matrix", *stage["args"]],
+                                check=False)
+                row["exit_code"] = result.returncode
+                row["status"] = terminal_status(out / stage["family"], result.returncode,
+                                                stage["planned_cases"])
+            except OSError:
+                row["status"] = "abnormal"
+            if row["status"] == "abnormal":
+                report["status"] = "abnormal"
+                writer(path, report)
+                return 1
+            writer(path, report)
+        current_row = None
+        report["status"] = ("completed" if all(r["status"] == "completed"
+                                              for r in report["stages"]) else "failed")
+        writer(path, report)
+        return 0 if report["status"] == "completed" else 2
+    except KeyboardInterrupt:
+        if current_row is not None and current_row["status"] == "running":
+            current_row["status"] = "interrupted"
+        report["status"] = "interrupted"
+        writer(path, report)
+        raise
 
 
 def main(argv=None):

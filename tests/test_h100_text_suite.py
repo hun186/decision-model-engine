@@ -88,4 +88,39 @@ def test_interrupted_does_not_dispatch_next(tmp_path):
     assert calls == [1]
     state = json.loads((out / "suite.json").read_text())
     assert state["status"] == "interrupted"
+    assert state["stages"][0]["status"] == "interrupted"
     assert state["stages"][1]["status"] == "pending"
+
+
+@pytest.mark.parametrize("interrupt_at, expected_stages, expected_calls", [
+    (1, [("pending", None), ("pending", None)], []),
+    (2, [("interrupted", None), ("pending", None)], []),
+    (3, [("completed", 0), ("pending", None)], ["kev"]),
+    (4, [("completed", 0), ("interrupted", None)], ["kev"]),
+    (5, [("completed", 0), ("completed", 0)], ["kev", "clef"]),
+    (6, [("completed", 0), ("completed", 0)], ["kev", "clef"]),
+])
+def test_interrupted_during_checkpoint_persists_terminal_status(
+        tmp_path, interrupt_at, expected_stages, expected_calls):
+    from dme.benchmark import write_report
+    out = tmp_path / "new"
+    stages = plan(out)
+    calls = []
+    runner = fake_runner(out, stages, [(0, "completed"), (0, "completed")], calls)
+    writes = 0
+
+    def interrupting_writer(path, report):
+        nonlocal writes
+        writes += 1
+        if writes == interrupt_at:
+            raise KeyboardInterrupt
+        write_report(path, report)
+
+    with pytest.raises(KeyboardInterrupt):
+        run_suite(out, stages, runner=runner, writer=interrupting_writer)
+
+    assert calls == expected_calls
+    state = json.loads((out / "suite.json").read_text())
+    assert state["status"] == "interrupted"
+    assert [(s["status"], s["exit_code"]) for s in state["stages"]] == expected_stages
+
