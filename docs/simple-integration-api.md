@@ -108,3 +108,7 @@ curl -X POST http://127.0.0.1:9012/v1/screen/one \
 - 非同步任務佇列仍為進程內記憶體（重啟服務即清除），最多保留有限的進行中與已完成任務（見 `dme/jobs.py`）。
 - 取消為合作式，會等待目前批次模型呼叫完成後停止並捨棄部分結果。
 - 門檻預設 `0.8` 尚未經真實業務語料校準。
+
+## Reattaching from the demonstration UI
+
+After reopening `/demo`, enter the API key again, select the original API mode, and use **更新任務列表** then **接續查看任務**. The UI polls the selected existing job, without submitting a replacement. Cancellation and JSON/XLSX downloads use that job's original endpoint family. The original submitted documents and requirement titles are not restored: the UI shows returned IDs and available evidence only. The list is a process-local, bounded retention view shared by callers holding the service API key, not a personal history or durable queue. Jobs may expire or disappear on service restart. The key and selection are not persisted in browser storage; changing the key or API mode invalidates the selection. No automatic replay or retry.
