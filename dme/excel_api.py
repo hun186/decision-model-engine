@@ -3,10 +3,12 @@ from __future__ import annotations
 import hmac
 import io
 import tempfile
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from typing import Literal
 from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from .core import MatchRequest
 
 router = APIRouter(tags=['excel'])
@@ -45,6 +47,36 @@ def _workbook_response(wb, filename: str) -> Response:
     )
 
 
+def _parse_excel_bytes(
+    excel_io,
+    payload: bytes,
+    *,
+    question_batch: int,
+    threshold: float,
+    question_language: str,
+    document_mode: str,
+) -> dict:
+    from openpyxl.utils.exceptions import InvalidFileException
+
+    with tempfile.TemporaryDirectory(prefix='dme-xlsx-') as tmpdir:
+        path = Path(tmpdir) / 'upload.xlsx'
+        path.write_bytes(payload)
+        try:
+            req = excel_io.read_workbook(
+                path,
+                question_batch=question_batch,
+                threshold=threshold,
+                question_language=question_language,
+                document_mode=document_mode,
+            )
+        except (ValueError, KeyError, TypeError, zipfile.BadZipFile, ET.ParseError, InvalidFileException, OSError):
+            raise HTTPException(
+                422,
+                'Invalid Excel workbook; require unencrypted .xlsx with Documents, Requirements, Aspects text sheets',
+            ) from None
+    return req.model_dump(mode='json')
+
+
 @router.post('/v1/excel/import')
 async def import_excel(
     request: Request,
@@ -65,23 +97,15 @@ async def import_excel(
         chunks.append(chunk)
     if total == 0:
         raise HTTPException(422, 'Empty Excel upload')
-    with tempfile.TemporaryDirectory(prefix='dme-xlsx-') as tmpdir:
-        path = Path(tmpdir) / 'upload.xlsx'
-        path.write_bytes(b''.join(chunks))
-        try:
-            req = excel_io.read_workbook(
-                path,
-                question_batch=question_batch,
-                threshold=threshold,
-                question_language=question_language,
-                document_mode=document_mode,
-            )
-        except (ValueError, zipfile.BadZipFile, OSError):
-            raise HTTPException(
-                422,
-                'Invalid Excel workbook; require unencrypted .xlsx with Documents, Requirements, Aspects text sheets',
-            ) from None
-    return req.model_dump(mode='json')
+    return await run_in_threadpool(
+        _parse_excel_bytes,
+        excel_io,
+        b''.join(chunks),
+        question_batch=question_batch,
+        threshold=threshold,
+        question_language=question_language,
+        document_mode=document_mode,
+    )
 
 
 @router.post('/v1/excel/template')

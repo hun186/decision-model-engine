@@ -97,6 +97,18 @@ def test_excel_template_import_and_formula_safety(monkeypatch):
         bad_wb.close()
         assert c.post('/v1/excel/import', content=buf.getvalue(), headers=auth).status_code == 422
 
+        # Valid ZIP missing [Content_Types].xml or containing broken XML must return 422, not 500.
+        import zipfile
+        non_xlsx_zip = io.BytesIO()
+        with zipfile.ZipFile(non_xlsx_zip, 'w') as zf:
+            zf.writestr('foo.txt', 'hello')
+        assert c.post('/v1/excel/import', content=non_xlsx_zip.getvalue(), headers=auth).status_code == 422
+
+        broken_xml_zip = io.BytesIO()
+        with zipfile.ZipFile(broken_xml_zip, 'w') as zf:
+            zf.writestr('[Content_Types].xml', '<broken')
+        assert c.post('/v1/excel/import', content=broken_xml_zip.getvalue(), headers=auth).status_code == 422
+
 
 def test_job_and_screen_job_result_excel_export(monkeypatch):
     monkeypatch.setenv('DME_API_KEY', 'test-secret')
