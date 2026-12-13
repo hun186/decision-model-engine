@@ -76,3 +76,62 @@ def test_job_api_auth(monkeypatch):
         assert await_terminal(app.state.jobs,key)['status']=='completed'
         assert c.get('/v1/jobs/'+key+'/result',headers=auth).json()['pairs']==3
         assert c.get('/v1/jobs/unknown',headers=auth).status_code==404
+
+
+def test_job_timing_observations_and_terminal_freeze():
+    lock=Lock()
+    lock.acquire()
+    entered=Event()
+    release=Event()
+    class Slow(Backend):
+        def predict(self,state,questions):
+            entered.set()
+            if not release.wait(2): raise RuntimeError('fixture timeout')
+            return super().predict(state,questions)
+    q=Jobs(Slow(),lock)
+    try:
+        key=q.submit(data())['job_id']
+        queued=q.status(key)
+        assert queued['status']=='queued'
+        assert queued['execution_seconds'] is None
+        assert queued['queue_seconds']==queued['age_seconds']>=0
+        time.sleep(.02)
+        assert q.status(key)['queue_seconds']>=queued['queue_seconds']
+        lock.release()
+        assert entered.wait(2)
+        running=q.status(key)
+        assert running['status']=='running'
+        assert running['execution_seconds']>=0
+        assert running['queue_seconds']>=queued['queue_seconds']
+        assert running['age_seconds']>=running['queue_seconds']
+        release.set()
+        done=await_terminal(q,key)
+        assert done['status']=='completed'
+        assert done['queue_seconds']==running['queue_seconds']
+        assert done['execution_seconds']>=running['execution_seconds']
+        assert abs(done['age_seconds']-done['queue_seconds']-done['execution_seconds'])<=.002
+        time.sleep(.02)
+        assert q.status(key)==done
+        assert q.list_jobs()[0]==done
+    finally:
+        release.set()
+        if lock.locked() and not entered.is_set():
+            lock.release()
+        q.close()
+
+
+def test_cancel_before_model_execution_has_no_execution_time():
+    lock=Lock()
+    lock.acquire()
+    q=Jobs(Backend(),lock)
+    try:
+        key=q.submit(data())['job_id']
+        q.cancel_job(key)
+        done=await_terminal(q,key)
+        assert done['status']=='cancelled'
+        assert done['execution_seconds'] is None
+        assert done['queue_seconds']==done['age_seconds']
+        assert q.status(key)==done
+    finally:
+        lock.release()
+        q.close()
