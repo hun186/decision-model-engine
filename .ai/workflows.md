@@ -27,14 +27,14 @@
 | Format | 未配置 | repository root | N/A |
 | Lint | 未配置 | repository root | N/A |
 | Type check | 未配置 | repository root | N/A |
-| 最小 smoke test | `python -m pytest -q tests/test_poc.py`（或針對修改模組之 `tests/test_<module>.py`） | repository root | Verified from `tests/`（本環境缺 `pytest`/`httpx`/`yaml`，未執行） |
-| 完整 CPU 契約測試 | `python -m pytest -q` | repository root | Verified from `ci.yml` & `README.md`（本環境缺測試依賴，未執行；#82 Hosted CI 514 passed 為歷史紀錄） |
-| 瀏覽器 Demo E2E | `python tests/browser_demo.py` 與 `python tests/browser_maritime_review.py`（需先安裝 `playwright>=1.49,<2` 與 Chromium） | repository root | Verified from `browser-e2e.yml`（本環境未執行） |
+| 最小 smoke test | `python -m pytest -q tests/test_poc.py`（或針對修改模組之 `tests/test_<module>.py`） | repository root | Verified from `tests/`（已於本機虛擬環境與 Hosted CI 驗證） |
+| 完整 CPU 契約測試 | `python -m pytest -q` | repository root | Verified on `1c29515d`（538 passed, 1 warning）與 Hosted CI Python 3.11 |
+| 瀏覽器 Demo E2E | `python tests/browser_demo.py` 與 `python tests/browser_maritime_review.py`（需先安裝 `playwright>=1.49,<2` 與 Chromium） | repository root | Verified in Hosted CI `browser-e2e.yml`（loopback mock） |
 | H100／D3 基準 CLI | 見 `README.md`、`docs/h100-runbook.md`、`docs/h100-native-matrix.md`、`docs/d3-maritime-vision-benchmark.md` | repository root | Documented（僅於授權 GPU／Ollama 操作環境執行） |
 
 ## 專案專屬交付與合併閘門（嚴格規則，優先於一般備援）
 
-源自 `.ai/decisions.md`（2026-12-08）與 `.ai/DELIVERY.md`，本專案採較嚴格規則：
+源自 `.ai/decisions.md`（`ADR-0002`, `ADR-0006`）與 `.ai/DELIVERY.md`，本專案採較嚴格規則：
 
 - 每輪自主開發上限 **10 PR**，僅限已驗證之 repository 變更。
 - **合併必要條件（缺一不可）**：
@@ -43,6 +43,7 @@
   3. 該精確 HEAD 的 **官方 Codex Code Review** 完成且無未解決之 finding 或 review thread（不擅自以自我審查或舊 HEAD 結果替代）。
   4. 可合併、無衝突改動，並以 `expected HEAD SHA` 合併。
 - 禁止繞過閘門、禁止捏造測試結果、禁止將 CPU mock 或合成 test double 宣稱為真實模型／GPU 推論結果；未完整驗證則保持 PR 為 OPEN。
+- **知識更新與 Checkpoint 節奏（`ADR-0006`）**：後續優先將必要的 `.ai/` 知識更新與 Checkpoint 納入既有功能 PR，避免無實質必要的獨立文件 PR；但重要里程碑、中斷及上下文壓縮前仍須保留必要持久化保存機制。本地 `NORMAL` Framework Log（`.ai/logs/framework/`）由 `.git/info/exclude` 排除，不得提交 Git。
 
 ## 驗證矩陣
 

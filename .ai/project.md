@@ -9,7 +9,7 @@
 - 已導入框架 Commit SHA：`7962d0b099e00fa29cb7b9a5f11273fed5d28c03`（tag `v1.0.0`）
 - 初始化狀態：`INITIALIZED`
 - 最後查證日期：`2026-12-13` (UTC)
-- 查證基準：repo `hun186/decision-model-engine`，branch `main`，base HEAD `670b0fb1cbcb4c432bb8992cc2ef743d7b8e15c1`（於 `chore/install-aarm` PR 交付並併入 `main`）
+- 查證基準：repo `hun186/decision-model-engine`，branch `main`，base HEAD `1e8564dd4dea0692f8d85fb64689186552504495`
 - 維護責任：`待確認`
 
 ## 一句話目的
@@ -18,14 +18,14 @@ Decision Model Engine (DME) 是一個獨立、API-first 且 local-first 的多�
 
 ## 使用者與使用情境
 
-- 主要使用者：內部研究人員、系統操作員與開發團隊（本地 PoC、H100／RTX 基準評測與 API 整合測試）。
+- 主要使用者：內部研究人員、系統操作員與開發團隊（本地 PoC、H100／RTX 基準評測與外部子系統 API 整合）。
 - 主要使用情境：
-  - 透過 REST API（同步 `/v1/matches` 或受限非同步 `/v1/jobs`）與 `/demo` Web 介面，將文件與多面向蒐集要項比對為機率與判定結果。
-  - 在本機或受控內網 H100／Ollama 環境執行 Kev／Clef／D3 原生多面向基準測試、可恢復續跑、ETA 推估與統計診斷。
-  - 執行長文本切窗、可選證據稽核（shadow / grouped / shared / recovery）與本機 Excel 匯入／匯出。
-  - 執行 D3 靜態海事影像基準測試與單一審閱者本機標註介面（`dme.maritime_review_ui`）。
-- 主要輸入：結構化／原始文本蒐集要項與文件 JSON（或本機 Excel）、YAML 模型設定檔、合成／虛構海事影像與 manifest CSV/JSON。
-- 主要輸出：JSON 決策機率與匹配結果、可選證據定位與用量觀測、基準測試結果／彙總報告、Excel 匯出檔與海事審閱 CSV。
+  - 透過 REST API（完整 `/v1/matches`、`/v1/jobs*` 或對外極簡 4 欄位 `/v1/screen`、`/v1/screen/one`、`/v1/screen/jobs*`）與 `/demo`、`/demo/simple` Web 介面，將文件與多面向蒐集要項比對為機率與判定結果（支援 `document_mode="auto"` 長文自動切窗與大批次非同步任務）。
+  - 透過 HTTP Excel API（`/v1/excel/import`、`/v1/excel/template`、`/v1/{jobs,screen/jobs}/{job_id}/result.xlsx`）或本機 CLI（`dme.excel_io`）執行 `.xlsx` 匯入、範本產生與結果匯出。
+  - 在本機或受控內網 H100／Ollama 環境執行 Kev／Clef／D3 原生多面向基準測試、循序文字套件（`dme.h100_text_suite`）、可恢復續跑、ETA 推估與統計診斷。
+  - 執行長文本切窗、可選證據稽核（shadow / grouped / shared / recovery），以及 D3 靜態海事影像基準測試與單一審閱者本機標註介面（`dme.maritime_review_ui`）。
+- 主要輸入：結構化／原始／極簡 4 欄位 JSON、`.xlsx` 工作簿、YAML 模型設定檔、合成／虛構海事影像與 manifest CSV/JSON。
+- 主要輸出：JSON 決策機率與匹配結果（完整或扁平 `matches`）、可選證據定位與用量觀測、基準測試結果／彙總報告、`.xlsx` 匯出檔與海事審閱 CSV。
 
 ## 目標
 
@@ -55,32 +55,32 @@ Decision Model Engine (DME) 是一個獨立、API-first 且 local-first 的多�
 
 | 路徑 | 責任 | 何時優先查看 |
 | --- | --- | --- |
-| `dme/` | 核心匹配引擎、FastAPI 服務、非同步任務、原生與 D3 基準 CLI、證據與生成研究模組、海事審閱 UI | 任何功能實作、契約或 bug 調查 |
+| `dme/` | 核心匹配引擎、FastAPI 服務（完整／極簡／Excel API）、非同步任務、原生與 D3 基準 CLI、證據與生成研究模組、海事審閱 UI | 任何功能實作、契約或 bug 調查 |
 | `tests/` | 單元／契約測試（`test_*.py`）與 Playwright 瀏覽器 E2E（`browser_demo.py`, `browser_maritime_review.py`） | 修改前後確認測試覆蓋與契約 |
 | `config/` | 模型設定檔與基準設定範例（`model-profiles.example.yaml`, `benchmark.example.json`） | 修改模型設定、端點池或基準參數 |
 | `demo/` | 合成中文／英文 PoC 與規模測試 fixture（`input.json`, `scale_input.json`, `gold.json` 等） | 驗證匹配與 demo 流程 |
 | `scripts/` | Kev 與 Clef 模型服務啟動腳本（`launch_kev.sh`, `launch_clef.sh`） | 查核模型啟動與固定版本審查規則 |
 | `specs/` | 初期 MVP 規格（`specs/mvp.md`） | 追溯初始設計限制與待移轉歷史文件 |
-| `docs/` | 各子系統設計、基準 runbook、實測報告與 `docs/research/d3-maritime-pilot40/` 歸檔 | 查核特定子系統契約、研究基線與操作流程 |
+| `docs/` | 各子系統設計、整合 API 指南、基準 runbook、實測與觀測基準報告、`docs/research/d3-maritime-pilot40/` 歸檔 | 查核特定子系統契約、研究基線與操作流程 |
 | `data/` & `benchmark/` | 合成 PoC／Pilot40 測試資料與已歸檔操作員基準產物 | 查核歷史實測基線（勿誤當正式業務資料） |
 | `.github/workflows/` | Hosted CI（`ci.yml`）與瀏覽器 E2E（`browser-e2e.yml`） | 確認必要自動化驗證與版本 |
-| `.ai/` | AARM 共用代理人核心、專案知識、決策、待辦、記憶、狀態與證據索引 | 每次任務起始載入與交接 |
+| `.ai/` | AARM 共用代理人核心、專案知識、決策、待辦、記憶、狀態、證據索引與歸檔 | 每次任務起始載入與交接 |
 
 ## 主要入口
 
 | 入口類型 | 路徑／命令 | 用途 | 狀態 |
 | --- | --- | --- | --- |
-| HTTP API + Demo UI | `uvicorn dme.api:app --host 127.0.0.1 --port 9012` | DME 主服務（`/health`, `/v1/runtime`, `/v1/matches`, `/v1/requirements/compile`, `/v1/jobs*`, `/demo*`） | Active（需 `DME_API_KEY`） |
+| HTTP API + Demo UI | `uvicorn dme.api:app --host 127.0.0.1 --port 9012` | DME 主服務（`/health`, `/v1/runtime`, `/v1/matches`, `/v1/screen`, `/v1/screen/one`, `/v1/screen/jobs*`, `/v1/jobs*`, `/v1/excel/*`, `/v1/requirements/compile`, `/demo`, `/demo/simple`） | Active（需 `DME_API_KEY`） |
 | 模型 Wrapper API | `dme/clef_server.py`（由 `scripts/launch_clef.sh` 啟動） | Clef-Flash 9B BF16 CUDA SystemOne `/v1/systemone` wrapper | Active（真實 GPU 驗收待補） |
 | 基礎與配對基準 CLI | `python -m dme.benchmark`, `dme.acceptance`, `dme.compare_models`, `dme.preflight` | Kev／Clef 單機與配對基準及身分預檢 | Active |
-| H100 原生矩陣 CLI | `python -m dme.native_matrix`, `dme.native_matrix_summary`, `dme.ollama_capabilities` | 多模型原生矩陣、續跑、ETA、彙總與 Ollama 能力探測 | Active |
+| H100 原生矩陣與循序套件 CLI | `python -m dme.native_matrix`, `dme.native_matrix_summary`, `dme.ollama_capabilities`, `dme.h100_text_suite` | 多模型原生矩陣、循序 Kev/Clef 9B 品質套件、續跑、ETA、彙總與 Ollama 能力探測 | Active（實機驗收待補） |
 | D3 海事影像與文本 CLI / UI | `python -m dme.d3_vision_benchmark`, `dme.d3_acceptance`, `dme.maritime_dataset`, `dme.maritime_public`, `dme.maritime_review_ui` | D3 靜態影像基準、快速驗收、資料集整理與本機單人審閱 UI | Active（研究／候選） |
-| Excel I/O CLI | `python -m dme.excel_io` | 本機 Excel 匯入／匯出（需 `.[excel]`） | Active |
+| Excel I/O CLI & HTTP | `python -m dme.excel_io`、`POST /v1/excel/{import,template}`、`GET /v1/{jobs,screen/jobs}/{job_id}/result.xlsx` | 本機與線上 `.xlsx` 匯入、範本與結果匯出（需 `.[excel]`） | Active |
 | 證據與生成實驗 CLI | `dme.evidence_benchmark`, `dme.evidence_compare`, `dme.generative*`, `dme.parallel_benchmark`, `dme.stress_scale`, `dme.context_calibration` | 證據策略比較與研究性生成基線（B–E 屬 research-only） | Experimental / Research |
 
 ## 事實來源
 
-1. `dme/` 原始碼與 Pydantic 模型定義（`dme/core.py`, `dme/api.py`, `dme/native_model_contract.py` 等）。
+1. `dme/` 原始碼與 Pydantic 模型定義（`dme/core.py`, `dme/api.py`, `dme/simple_api.py`, `dme/excel_api.py`, `dme/native_model_contract.py` 等）。
 2. `tests/` 契約測試與 Playwright E2E 腳本，以及 `.github/workflows/{ci.yml,browser-e2e.yml}`。
 3. `pyproject.toml` 套件與依賴聲明。
 4. `docs/` 與 `docs/research/d3-maritime-pilot40/` 基準與研究歸檔。
@@ -89,7 +89,7 @@ Decision Model Engine (DME) 是一個獨立、API-first 且 local-first 的多�
 ## 資料、模型與產物邊界
 
 - 應提交 Git：`dme/`、`tests/`、`docs/`、`config/*.example.*`、`demo/` 合成 fixture、`scripts/`、`specs/`、`.github/`、`.ai/` 共用框架與非敏感專案知識、經明確歸檔的非敏感研究基準（如 `docs/research/d3-maritime-pilot40`）。
-- 不應提交 Git：`.venv/`、`__pycache__/`、`.pytest_cache/`、`*.egg-info/`、`benchmark-results*.json`、`.env`、`config/private/`、`benchmark/d3-*/`（見 `.gitignore`），以及未來若獲授權啟用之 `.ai/logs/framework/` 原始活動紀錄。
+- 不應提交 Git：`.venv/`、`__pycache__/`、`.pytest_cache/`、`*.egg-info/`、`benchmark-results*.json`、`.env`、`config/private/`、`benchmark/d3-*/`（見 `.gitignore`），以及已於本機 `NORMAL` 模式啟用並由 repo-local `.git/info/exclude` 排除之 `.ai/logs/framework/` 原始活動紀錄（僅記錄授權、不自動上傳、不提交、不含刪除授權）。
 - 可供測試的最小 fixture：`demo/input.json`（32 篇虛構中文文本、10 條要項、20 面向、640 預期判定）、`demo/gold.json`、`demo/input_en_questions.json`、`demo/scale_input.json`、`demo/requirements_long.txt`。
 - 大型／敏感資料位置：本 repo 嚴禁提交正式業務敏感資料、API key、私密端點或真實人員個資；私人本機設定放 `config/private/`（已於 `.gitignore` 忽略）。註：repo 根目錄目前追蹤 `D3_Maritime_Pilot40.zip`（虛構合成測試影像壓縮檔）。
 
@@ -103,10 +103,10 @@ Decision Model Engine (DME) 是一個獨立、API-first 且 local-first 的多�
 
 ## 重要限制與不變條件
 
-- **專案專屬交付閘門（源自 `.ai/decisions.md`）**：每輪自主開發上限 10 PR；合併前須確認精確當前 PR HEAD SHA、Hosted CI（CPU + Browser E2E）成功、該精確 SHA 的官方 Codex Code Review 完成且無未解 finding／thread、無衝突並以 expected HEAD SHA 合併。禁止繞過閘門或捏造測試結果。
+- **專案專屬交付閘門（源自 `.ai/decisions.md` `ADR-0002`）**：每輪自主開發上限 10 PR；合併前須確認精確當前 PR HEAD SHA、Hosted CI（CPU + Browser E2E）成功、該精確 SHA 的官方 Codex Code Review 完成且無未解 finding／thread、無衝突並以 expected HEAD SHA 合併。禁止繞過閘門或捏造測試結果。
 - **證據誠實原則**：絕不將 CPU mock、合成標籤或測試替身（test double）當成真實 GPU／模型推論品質或正式業務準確率。
 - **安全與範圍邊界**：未另行授權前，禁止正式環境部署、正式敏感資料存取、外部教師模型傳輸或模型訓練；遠端一般服務端點強制 HTTPS，禁止經由基準內網 HTTP 傳送 API key。
-- **既有 PR 協調**：查證當下遠端已有 OPEN PR #84（`feat/h100-text-sequential-suite`），涉及 `.ai/backlog.md`，後續合併須留意衝突調解。
+- **知識維護原則（`ADR-0006`）**：常規知識更新與 Checkpoint 優先併入既有功能 PR，避免無實質必要之獨立文件 PR；但重要里程碑、中斷及上下文壓縮前仍須確實保存。暫不初始化 `.ai/resource-profile.md`。
 
 ## 待確認事項
 

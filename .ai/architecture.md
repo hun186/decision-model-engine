@@ -19,18 +19,18 @@
 | 元件／模組 | 責任 | 輸入 | 輸出 | 主要位置 |
 | --- | --- | --- | --- | --- |
 | 核心匹配與 SystemOne 客戶端 | 請求驗證、長文切窗、題目批次派送、多文件並發排程、端點池、服務執行預算與 SystemOne 呼叫驗證 | `MatchRequest`、上游端點與模型設定 | 各文件／面向機率與匹配判定結果、可選用量摘要 | `dme/core.py`, `dme/chunks.py`, `dme/batch_dispatch.py`, `dme/document_scheduler.py`, `dme/service_budget.py`, `dme/endpoint_pool.py`, `dme/model_profiles.py`, `dme/model_usage.py`, `dme/context_budget.py`, `dme/context_calibration.py`, `dme/strategy_advisory.py` |
-| HTTP API、非同步任務與 Demo Web | Bearer 驗證、同步 `/v1/matches`、要項編譯、進程內受限非同步 `/v1/jobs*`、執行期狀態與 `/demo` 介面 | HTTP JSON 請求與 Bearer token | HTTP JSON 回應與 `/demo` HTML | `dme/api.py`, `dme/jobs.py`, `dme/web.py`, `dme/requirement_text.py` |
+| HTTP API、非同步任務與 Demo Web | Bearer 驗證、同步 `/v1/matches`、極簡 `/v1/screen` & `/v1/screen/one`、要項編譯、進程內受限非同步 `/v1/jobs*` & `/v1/screen/jobs*`（含列表）、執行期狀態與 `/demo`、`/demo/simple` 介面 | HTTP JSON 請求與 Bearer token | HTTP JSON 回應（完整或扁平 `matches`）與 `/demo` HTML | `dme/api.py`, `dme/simple_api.py`, `dme/jobs.py`, `dme/web.py`, `dme/requirement_text.py` |
 | 證據稽核與生成研究路徑 | 可選多窗證據定位（shadow / grouped / shared / recovery）、診斷指標與研究性生成方法（B–E，預設關閉） | 匹配結果、切窗文本與基準 gold | 獨立證據區塊、診斷報告與比較指標（不改寫基線判定） | `dme/shadow_evidence.py`, `dme/shared_audit.py`, `dme/shared_grouped_audit.py`, `dme/evidence_*.py`, `dme/generative*.py` |
-| 原生矩陣、續跑、鎖定與 ETA | 多模型多批次探測與品質矩陣、嚴格簽章續跑、異常中斷回收、OS 寫入鎖、worker 狀態快照與歷史 ETA | 模型標籤、合成資料集、既有終態產物與設定檔 | 基準 JSON／checkpoint、彙總報告與進度輸出 | `dme/native_matrix.py`, `dme/native_matrix_summary.py`, `dme/native_resume.py`, `dme/native_eta.py`, `dme/native_output_lock.py`, `dme/native_worker_status.py`, `dme/native_model_contract.py`, `dme/benchmark*.py`, `dme/parallel_benchmark.py`, `dme/acceptance.py`, `dme/compare_models.py`, `dme/preflight.py`, `dme/ollama_capabilities.py`, `dme/stress_scale.py` |
+| 原生矩陣、續跑、鎖定與 ETA | 多模型多批次探測與品質矩陣、循序 Kev/Clef 9B 品質套件、嚴格簽章續跑、異常中斷回收、OS 寫入鎖、worker 狀態快照與歷史 ETA | 模型標籤、合成資料集、既有終態產物與設定檔 | 基準 JSON／checkpoint、彙總報告與進度輸出 | `dme/native_matrix.py`, `dme/h100_text_suite.py`, `dme/native_matrix_summary.py`, `dme/native_resume.py`, `dme/native_eta.py`, `dme/native_output_lock.py`, `dme/native_worker_status.py`, `dme/native_model_contract.py`, `dme/benchmark*.py`, `dme/parallel_benchmark.py`, `dme/acceptance.py`, `dme/compare_models.py`, `dme/preflight.py`, `dme/ollama_capabilities.py`, `dme/stress_scale.py` |
 | D3 海事影像／文本與審閱 UI | 單圖 16 題（與 core8）海事基準、快速驗收、統計診斷（Wilson／bootstrap）、資料集準備與單人本機標註 UI | 合成／外部虛構影像、manifest CSV/JSON、Ollama 端點 | D3 評測 JSON、統計摘要、匿名審查包與標註 CSV | `dme/d3_vision_benchmark.py`, `dme/d3_acceptance.py`, `dme/vision_resume.py`, `dme/vision_statistics.py`, `dme/maritime_*.py` |
-| 模型 Wrapper 與本機 I/O | Clef-Flash 9B BF16 CUDA 本地 SystemOne 服務包裝、模型啟動腳本、Excel 匯入匯出 | 審查後本地模型權重快照或 `.xlsx` 檔案 | `/v1/systemone` 回應或 JSON／`.xlsx` 轉換結果 | `dme/clef_server.py`, `dme/excel_io.py`, `scripts/launch_kev.sh`, `scripts/launch_clef.sh` |
+| 模型 Wrapper 與本機／HTTP I/O | Clef-Flash 9B BF16 CUDA 本地 SystemOne 服務包裝、模型啟動腳本、本機與 HTTP `.xlsx` 匯入／範本／結果匯出 | 審查後本地模型權重快照或 `.xlsx` 二進位檔（HTTP 上限 5 MiB） | `/v1/systemone` 回應或 JSON／`.xlsx` 轉換結果 | `dme/clef_server.py`, `dme/excel_io.py`, `dme/excel_api.py`, `scripts/launch_kev.sh`, `scripts/launch_clef.sh` |
 
 ## 主要資料流
 
 1. **同步／非同步文本決策匹配**：
-   1. 客戶端攜帶 `Authorization: Bearer <DME_API_KEY>` 呼叫 `POST /v1/matches`（或 `POST /v1/jobs`）。
-   2. `dme/api.py` 以 `hmac.compare_digest` 驗證金鑰，經 `ServicePolicy.prepare` 檢核題目批次上限並取得進程內 `Lock`（忙碌回 `429`）。
-   3. `dme/core.py:match` 依 `document_mode`（`whole` 或 `chunked`）切窗，透過 `document_scheduler` 與 `batch_dispatch` 派送問題至 `BudgetedBackend` / `SystemOneBackend`。
+   1. 客戶端攜帶 `Authorization: Bearer <DME_API_KEY>` 呼叫完整端點（`POST /v1/matches`、`POST /v1/jobs`）或對外極簡端點（`POST /v1/screen`、`POST /v1/screen/one`、`POST /v1/screen/jobs`）。
+   2. `dme/api.py`／`dme/simple_api.py` 以 `hmac.compare_digest` 驗證金鑰，經 `ServicePolicy.prepare` 檢核題目批次上限並取得進程內 `Lock`（忙碌回 `429`）；非同步任務與 `/v1/jobs` 共用佇列並依 `result_format`（`match`／`screen`）隔離。
+   3. `dme/core.py:match` 透過共用 `core.document_windows()` 依 `document_mode`（`whole`、`chunked` 或 `auto`，>24,000 字自動切窗）切窗，經 `document_scheduler` 與 `batch_dispatch` 派送問題至 `BudgetedBackend` / `SystemOneBackend`。
    4. `SystemOneBackend` 呼叫上游 `POST /v1/systemone`，嚴格驗證無 `truncated`、回答鍵完整、機率為有限數值 `[0, 1]`；任何失敗整筆 fail-closed（API 回 `502`，不接受部分結果）。
    5. 若啟用可選 `evidence_mode`（與 `recovery_question_budget`），於獨立證據區塊執行切窗稽核與有限補救，不改寫原始分類基線。
 2. **原生／D3 基準與續跑**：
@@ -40,7 +40,7 @@
 
 ## 依賴方向與模組邊界
 
-- `dme/api.py` 依賴 `dme/core.py`、`dme/jobs.py`、`dme/service_budget.py`、`dme/web.py`、`dme/requirement_text.py`；核心邏輯模組不反向依賴 FastAPI。
+- `dme/api.py` 整合 `dme/simple_api.py`、`dme/excel_api.py`、`dme/core.py`、`dme/jobs.py`、`dme/service_budget.py`、`dme/web.py`、`dme/requirement_text.py`；核心邏輯模組（`core.py`, `excel_io.py`）不反向依賴 FastAPI。
 - `dme/native_model_contract.py` 集中定義 provider 題目上限（`QUESTION_CAPS`）與 D3 標籤／端點驗證，供核心與基準模組共用。
 - 研究性生成證據（`dme/generative*.py`）與獨立基準 CLI 不修改正式同步／非同步核心預設路徑。
 - 禁止於非基準服務路徑開啟明文內網 HTTP；禁止在無顯式 `benchmark_d3=True` 與空 API key 檢查下啟用 D3 provider。
@@ -49,16 +49,18 @@
 
 | 名稱 | 意義 | 擁有者 | 儲存／生命週期 | 權威定義 |
 | --- | --- | --- | --- | --- |
-| `Aspect`, `Requirement`, `Document`, `MatchRequest` | 多面向決策匹配輸入契約與資源上限驗證 | `dme/core.py` | 請求期間記憶體內 | `dme/core.py` |
+| `Aspect`, `Requirement`, `Document`, `MatchRequest`, `AsyncMatchRequest` | 多面向決策匹配輸入契約與資源上限驗證（含 `{id, text}` 簡寫與 `auto` 切窗） | `dme/core.py` | 請求期間記憶體內 | `dme/core.py` |
+| `ScreenRequest`, `SingleScreenRequest`, `AsyncScreenRequest` | 對外極簡 4 欄位整合請求契約（`extra="forbid"`） | `dme/simple_api.py` | 請求期間記憶體內 | `dme/simple_api.py` |
 | `CompileRequest` | 原始／顯式章節要項編譯請求 | `dme/api.py` | 請求期間記憶體內 | `dme/api.py`, `dme/requirement_text.py` |
-| `Jobs` 狀態 | 進程內受限非同步任務佇列、進度與合作式取消 | `dme/jobs.py` | 進程記憶體（重啟即失） | `dme/jobs.py` |
+| `Jobs` 狀態 | 進程內受限非同步任務佇列、進度、單調序號列表與合作式取消（依 `result_format` 隔離） | `dme/jobs.py` | 進程記憶體（重啟即失） | `dme/jobs.py` |
 | `ServicePolicy` / `ModelProfile` | YAML 定義之端點、題目批次與並發預算 | `dme/service_budget.py`, `dme/model_profiles.py` | 啟動載入 | `dme/model_profiles.py`, `dme/service_budget.py` |
-| 基準 Matrix / Resume / Lease 產物 | 案例結果、checkpoint、簽章與 OS 寫入鎖 | `dme/native_matrix.py`, `dme/native_resume.py`, `dme/vision_resume.py`, `dme/native_output_lock.py` | 本機輸出目錄檔案 | 對應模組原始碼 |
+| 基準 Matrix / Resume / Lease 產物 | 案例結果、checkpoint、簽章與 OS 寫入鎖 | `dme/native_matrix.py`, `dme/h100_text_suite.py`, `dme/native_resume.py`, `dme/vision_resume.py`, `dme/native_output_lock.py` | 本機輸出目錄檔案 | 對應模組原始碼 |
 
 ## 不變條件
 
 - 任何上游模型回報 `truncated=true`、缺漏／多餘問題 ID 或非法機率值時，一律拒絕（fail-closed），不靜默降級或回傳部分結果。
-- 同步單次請求上限 10,000 個實際 window × aspect 配對；`whole` 模式單文上限 24,000 字元；`shadow` 證據受 `MAX_SHADOW_PAIRS` 限制。
+- 同步單次請求上限 10,000 個實際 window × aspect 配對（非同步上限 1,000 篇／100,000 配對）；`whole` 模式單文上限 24,000 字元，`auto` 模式超過 24,000 字元自動切窗；`shadow` 證據受 `MAX_SHADOW_PAIRS` 限制。
+- HTTP `.xlsx` 上傳串流上限 5 MiB，畸形 ZIP／XML 與非法控制字元統一回傳 HTTP `422`；未安裝 `openpyxl` 回傳 HTTP `501`。
 - 原始未編譯要項（`raw_text`）不可混用 `background`/`scope` 或自訂面向，僅能為單一 `overall` 面向且需人工檢視。
 - 單位分工由程式規則對應，不交由模型自行猜測（見 `specs/mvp.md`）。
 - 續跑（resume）與異常回收只讀取唯讀來源並寫入新輸出目錄，且重用樣本與新實測吞吐量分開記帳。
