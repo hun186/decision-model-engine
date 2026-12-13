@@ -58,6 +58,18 @@ def main():
                 result=json.loads(Path(download.path()).read_text(encoding='utf-8'))
                 assert result['pairs']==4 and result['document_mode']=='chunked'
                 assert result['results'][0]['decisions'][0]['evidence_candidates']
+                # Also verify simplified 4-field /v1/screen/jobs flow with document_mode='auto'.
+                page.locator('#loadsimple').click()
+                expect(page.locator('#status')).to_have_text('已載入極簡虛構資料')
+                assert page.locator('#apimode').input_value()=='screen'
+                assert page.locator('#mode').input_value()=='auto'
+                page.locator('#run').click()
+                expect(page.locator('#status')).to_have_text('已取得實際 API 結果',timeout=30000)
+                expect(page.locator('#rows tr')).to_have_count(6)
+                with page.expect_download() as event2:page.locator('#export').click()
+                simple_result=json.loads(Path(event2.value.path()).read_text(encoding='utf-8'))
+                assert simple_result['pairs']==6 and simple_result['document_mode']=='auto'
+                assert len(simple_result['matches'])==6
                 assert errors==[]
                 print('Browser E2E PASS (loopback test double; no real model)',flush=True)
             finally:browser.close()
