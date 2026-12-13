@@ -7,7 +7,34 @@ See `.ai/status.md`.
 
 ## Recent Outcomes
 
-依 `.ai/CORE.md`，每次專案任務開始固定載入本節，不因當前任務表面相關性而跳過。（以下保留最近 9 筆成果；更早之 PR #1–#75 歷史紀錄已原樣移至 `.ai/archive/memory-2026-12-early.md`。）
+依 `.ai/CORE.md`，每次專案任務開始固定載入本節，不因當前任務表面相關性而跳過。（以下保留最近 9 筆成果；更早之 PR #1–#78 歷史紀錄已原樣移至 `.ai/archive/memory-2026-12-early.md`。）
+
+### 2026-12-13 — PR #90 合併：`/v1/screen/one` 單篇便利端點與任務列表端點
+
+- 目標：提供外部子系統單篇即時比對便利端點與進程內非同步任務列表查詢。
+- 結果：PR #90 併入 `main`（merge commit `1c29515dca3024b8cd302022a1c04a6886f685dc`，自動刪分支）。於 `dme/jobs.py` 新增單調遞增 `seq` 與 `Jobs.list_jobs(expected_format=...)`（依提交新舊排序）；於 `dme/simple_api.py` 新增 `POST /v1/screen/one` 與 `GET /v1/screen/jobs`（`Cache-Control: no-store`、`result_format="screen"`）；於 `dme/api.py` 新增 `GET /v1/jobs`（`Cache-Control: no-store`、`result_format="match"`）；同步更新 `docs/simple-integration-api.md` 與 `.ai/contracts.md`。
+- 重要範圍：`dme/jobs.py`, `dme/simple_api.py`, `dme/api.py`, `tests/test_simple_api.py`, `docs/simple-integration-api.md`, `.ai/contracts.md`。
+- 驗證：精確 HEAD `42bd7037e3d46346723dcce0e0f00453066be7be` Hosted CPU `49091554394`/`49091532297`、Browser E2E `49091554381`/`49091532336` 全綠；官方 Codex Review CLEAN、零未解討論串；合併後 `main` `1c29515d` 本機完整 `pytest -q` 538 passed。
+- 未驗證／限制：任務列表僅涵蓋目前進程內記憶快取，不含重啟持久化或跨租戶隔離；實機模型驗收仍待執行。
+- 後續：見 `.ai/handoff.md`。
+
+### 2026-12-13 — PR #89 合併：`DME-011` HTTP `.xlsx` 匯入／範本／匯出 API 與 `/demo` 整合
+
+- 目標：重用 `dme/excel_io.py` 補齊線上 HTTP `.xlsx` 匯入、範本下載、結果匯出 API 並整合至 `/demo` Web UI。
+- 結果：PR #89 併入 `main`（merge commit `467edddbd97e731b63317ea3219a2337f6f56b0c`，自動刪分支）。新增 `dme/excel_api.py`（`POST /v1/excel/import`、`POST /v1/excel/template`、`GET /v1/jobs/{job_id}/result.xlsx`、`GET /v1/screen/jobs/{job_id}/result.xlsx`），採串流 5 MiB 上限、延遲載入 `openpyxl`（未安裝回 HTTP 501）、`run_in_threadpool` 解析並將畸形 ZIP/XML 與非法控制字元正規化為 HTTP 422；擴充 `dme/excel_io.py:results_workbook` 支援扁平 `matches` 並串接至 `dme/web.py`（`#xlsxin`、`#dltemplate`、`#exportxlsx`）。
+- 重要範圍：`dme/excel_api.py`, `dme/excel_io.py`, `dme/web.py`, `dme/api.py`, `tests/test_excel_api.py`, `tests/browser_demo.py`, `docs/excel-io.md`。
+- 驗證：精確 HEAD `cc39c07d0bb01251ebb76889adc94f551faf02ab` Hosted CPU `49091126186`/`49091121271`、Browser E2E `49091126197`/`49091121264` 全綠；官方 Codex Review 修復 3 項 P2（threadpool、畸形 ZIP/XML 422、`IllegalCharacterError` 422）後複檢 CLEAN、零未解討論串。
+- 未驗證／限制：僅 CPU mock 與 loopback Chromium E2E；尚未以真實大型業務試算表與實機模型壓測。
+- 後續：見 `docs/excel-io.md` 與 `.ai/handoff.md`。
+
+### 2026-12-13 — PR #88 合併：`/demo` Web UI 支援 `auto` 自動切窗與極簡 `/v1/screen/jobs` 模式
+
+- 目標：升級 `/demo` 頁面讓使用者可透過 UI 切換 `document_mode="auto"` 與 4 欄位極簡 `/v1/screen/jobs` 呼叫流程。
+- 結果：PR #88 併入 `main`（merge commit `eed6e12b8f77bbd145d65e8786819aee40981101`，自動刪分支）。於 `dme/web.py` 新增 `auto` 切窗選項、`#apimode` 切換完整 `/v1/jobs` 與極簡 `/v1/screen/jobs`、`GET /demo/simple` 捷徑頁與 `{id, text}` 簡寫要項渲染；同步補齊 `tests/test_web.py` 與 `tests/browser_demo.py` 真實瀏覽器互動測試。
+- 重要範圍：`dme/web.py`, `tests/test_web.py`, `tests/browser_demo.py`。
+- 驗證：精確 HEAD `1e22beaa76a1209d4da4f4eef984267af729c6a3` Hosted CPU `49090031077`/`49090006222`、Browser E2E `49090031062`/`49090006204` 全綠；官方 Codex Review CLEAN、零未解討論串。
+- 未驗證／限制：瀏覽器 E2E 以 loopback mock 後端驗證，實機模型展示仍待執行。
+- 後續：見 `.ai/handoff.md`。
 
 ### 2026-12-13 — PR #84 合併：H100 循序 Kev/Clef 文字品質基準套件與全生命週期中斷修正
 
@@ -36,13 +63,7 @@ See `.ai/status.md`.
 - 未驗證／限制：未建立 `.ai/resource-profile.md` 或 `.ai/logs/framework/`（須另行授權）。
 - 後續：見 `DME-001` 與 `.ai/handoff.md`。
 
-### 歷史近期成果（原 `.ai/memory.md` PR #76–#82 原樣保留）
-
-- #76 merged ac250cb, 479 CPU PASS, both browser scripts PASS, clean review. D3 quick local acceptance candidate covers typed text, contrasting synthetic image pixels and one-image 16-NOUL contract; reports metadata, control mismatch and HTTP/contract failures. No actual GPU/model evidence or automatic production activation. Tests pending.
-
-- #77 merged 86e1178, 486 CPU PASS/both browser PASS/clean review. User explicitly rejects large procedural illustration quality benchmarks; candidate changes default to 20 smoke only with explicit inference flag. SeaDronesSee ODv2 local public photo import candidate (CC0 stated by authors, original files not acquired): positive-only scoped gold, source-group attestation, provenance and no precision/F1/accuracy claims. Actual dataset, source grouping and negative annotation pending; no real inference.
-
-- #78 merged b275e41, 491 CPU PASS/both browser PASS/clean review. ODv2 acquisition references verified; container DNS failure. Source metadata grouping draft and not_used alias candidate only; actual source bytes, verified group count, real inference and negative review not delivered. No auto acceptance of group draft.
+### 歷史近期成果（原 `.ai/memory.md` PR #79–#82 原樣保留）
 
 - #79 merged 33be861 (495 CPU PASS, both browser PASS, clean review). User approved 40-image pilot then 120 conditional on results. 40 actual AI photo-style panels packaged externally, 8 x 5, compatibility 16 and core8 manifest, provisional labels, unknown excluded, mixed generation families, low resolution. Core8 schema candidate only, no real inference or independent annotation. Tests pending.
 
@@ -55,7 +76,7 @@ See `.ai/handoff.md`.
 
 ## Archive Index
 
-- 詳細索引見 `.ai/archive/README.md`（包含 `memory-2026-12-early.md`：2026-12-08 至 2026-12-10 之 PR #1–#75 原樣歷史紀錄）。
+- 詳細索引見 `.ai/archive/README.md`（包含 `memory-2026-12-early.md`：2026-12-08 至 2026-12-10 之 PR #1–#78 原樣歷史紀錄）。
 - 一般任務不讀 archive，除非 Current Focus／Recent Outcomes 明確引用或使用者要求追溯。
 
 ## 記錄準則
