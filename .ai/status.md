@@ -1,12 +1,11 @@
 # Current status
 - Initialization: INITIALIZED
-- Verified base SHA: f1f033e519aecc9c037aa7993bcb4263423e99d1 (main; PR #95 merged)
-- Current task IDs: DME-012 — baseline work observation (candidate branch `feat/job-workload-observation`, CI/Review pending)
+- Verified base SHA: 64005fb83bf43bedb3d62b3900da6c56c5321f9c (main; PR #96 merged)
+- Current task IDs: `DME-011` / CSV result export (`feat/csv-result-export`, CI/Review pending)
 - Focus:
-  - PR #92 merged: demo job reattachment, exact-head Hosted CPU/Browser PASS and official Codex Review CLEAN; see evidence.md. PR #95 merged, exact-head CPU/Browser PASS and Codex CLEAN; candidate adds baseline window-pair work/rate observation. No ETA or durability claim.
-  - 已完成並合併 PR #84–#91，且已依使用者核准刪除剩餘 3 個已完全被 `main` 涵蓋的歷史遠端分支；目前遠端僅保留乾淨的 `main`（`delete_branch_on_merge: true`）。
-  - 已完成 `.ai/backlog.md` 歷史段落保全式歸檔（`.ai/archive/backlog-2026-12-early.md`）、同步 `project.md`/`architecture.md`/`known_issues.md`/`workflows.md`/`decisions.md`（`ADR-0006`），並保存改良前非敏感觀測基準與 AARM 回饋摘要（`docs/aarm-v1-observation-baseline.md`）。
+  - PR #92（`/demo` 既有任務接續查看）、PR #95（任務排隊／執行／總耗時觀測）、PR #96（基礎切窗配對工作量與速率觀測）均已通過精確 HEAD Hosted CI 與官方 Codex Review CLEAN 並併入 `main`；詳見 `.ai/evidence.md`。
+  - 本候選（`feat/csv-result-export`）新增零相依 CSV 結果匯出端點（`GET /v1/jobs/{job_id}/result.csv`、`GET /v1/screen/jobs/{job_id}/result.csv`，UTF-8 BOM + 公式前綴防護）與 `/demo` `#exportcsv` 匯出整合。
   - 已依 `.ai/FRAMEWORK_LOG.md` 於本機以 `NORMAL` 模式啟用 `.ai/logs/framework/`（僅記錄授權、由 `.git/info/exclude` 排除、不提交 Git、不含刪除授權）；暫不初始化 `.ai/resource-profile.md`。
   - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
-- Next action: verify workload candidate exact HEAD CI/Review; H100 P0 remains pending.
-- Updated UTC date: 2026-12-13
+- Next action: 驗證 `feat/csv-result-export` 精確 HEAD Hosted CI 與官方 Codex Code Review；H100 實機 P0 仍待授權環境執行。
+- Updated UTC: 2026-12-13T10:43:00Z

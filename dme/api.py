@@ -57,9 +57,11 @@ def matches(req: MatchRequest, authorization: str=Header(default='')):
 from .web import router as demo_router
 from .simple_api import router as simple_router
 from .excel_api import router as excel_router
+from .csv_api import router as csv_router
 app.include_router(demo_router)
 app.include_router(simple_router)
 app.include_router(excel_router)
+app.include_router(csv_router)
 
 from pydantic import BaseModel, Field
 from datetime import date

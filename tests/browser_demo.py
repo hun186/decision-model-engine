@@ -1,5 +1,5 @@
 """Hosted browser E2E using a loopback model test double, never real inference."""
-import json,os,subprocess,sys,time
+import csv,io,json,os,subprocess,sys,time
 from pathlib import Path
 import httpx
 from playwright.sync_api import sync_playwright,expect
@@ -60,7 +60,14 @@ def main():
                 result=json.loads(Path(download.path()).read_text(encoding='utf-8'))
                 assert result['pairs']==4 and result['document_mode']=='chunked'
                 assert result['results'][0]['decisions'][0]['evidence_candidates']
-                # Verify Excel result download for /v1/jobs + Excel template download & re-import.
+                # Verify CSV & Excel result download for /v1/jobs + Excel template download & re-import.
+                expect(page.locator('#exportcsv')).to_be_enabled()
+                with page.expect_download() as csv_res_ev:page.locator('#exportcsv').click()
+                csv_bytes=Path(csv_res_ev.value.path()).read_bytes()
+                assert csv_bytes.startswith(b'\xef\xbb\xbf')
+                csv_rows=list(csv.reader(io.StringIO(csv_bytes.decode('utf-8-sig'))))
+                assert csv_rows[0]==['document_id','requirement_id','aspect_id','score','status','units','evidence_count','evidence_excerpts']
+                assert len(csv_rows)==5
                 expect(page.locator('#exportxlsx')).to_be_enabled()
                 with page.expect_download() as xlsx_res_ev:page.locator('#exportxlsx').click()
                 assert Path(xlsx_res_ev.value.path()).read_bytes()[:2]==b'PK'
@@ -110,6 +117,10 @@ def main():
                 expect(page.locator('#jobtiming')).to_contain_text('總耗時：')
                 expect(page.locator('#jobwork')).to_contain_text('100%')
                 expect(page.locator('#rows tr')).to_have_count(6)
+                with page.expect_download() as attached_csv_ev:page.locator('#exportcsv').click()
+                scsv_bytes=Path(attached_csv_ev.value.path()).read_bytes()
+                assert scsv_bytes.startswith(b'\xef\xbb\xbf')
+                assert len(list(csv.reader(io.StringIO(scsv_bytes.decode('utf-8-sig')))))==7
                 with page.expect_download() as attached_ev:page.locator('#exportxlsx').click()
                 assert Path(attached_ev.value.path()).read_bytes()[:2]==b'PK'
                 page.locator('#refreshjobs').click()
