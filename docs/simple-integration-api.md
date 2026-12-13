@@ -1,0 +1,89 @@
+# DME 對外極簡整合 API 指南（`/v1/screen` & 擴充 `/v1/matches` / `/v1/jobs`）
+
+本文件說明如何讓其他子系統以最少欄位快速串接 DME，同時支援**長文本自動切窗**與**大批次非同步任務（先送件再查進度）**。
+
+> 注意：DME 目前為本機／受控內網 PoC 服務（預設 loopback，無 TLS 或多租戶隔離），所有 `/v1/*` 端點均須攜帶 `Authorization: Bearer $DME_API_KEY`。
+
+## 1. 最簡同步端點：`POST /v1/screen`
+
+只需提供 4 個核心必填欄位：`documents[].id`、`documents[].text`、`requirements[].id`、`requirements[].text`。預設 `document_mode: "auto"`（單篇 ≤ 24,000 字整篇判定；> 24,000 字自動重疊切窗並附候選證據區段）。
+
+```bash
+curl -X POST http://127.0.0.1:9012/v1/screen \
+  -H "Authorization: Bearer $DME_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "documents": [
+      {"id": "DOC-001", "text": "文件內容..."}
+    ],
+    "requirements": [
+      {"id": "REQ-001", "text": "比對要項內容...", "reference_date": "2026-12-13"}
+    ]
+  }'
+```
+
+### 回應範例（扁平 `matches` 列表）
+
+```json
+{
+  "backend": "kev-systemone",
+  "document_mode": "auto",
+  "question_language": "zh",
+  "threshold": 0.8,
+  "pairs": 1,
+  "requests": 1,
+  "evaluated_window_pairs": 1,
+  "elapsed_seconds": 0.12,
+  "matches": [
+    {
+      "document_id": "DOC-001",
+      "requirement_id": "REQ-001",
+      "score": 0.95,
+      "status": "relevant",
+      "chunked": false,
+      "window_count": 1,
+      "reference_date": "2026-12-13",
+      "evidence_candidates": []
+    }
+  ]
+}
+```
+
+- 同步上限：最多 `100` 篇文件、單篇最長 `120,000` 字元、合計最多 `10,000` 組實際 `window × requirement` 配對。
+- 未知欄位直接回 `422`（`extra="forbid"`），避免欄位打錯字卻靜默忽略。
+
+## 2. 大批次非同步端點：`POST /v1/screen/jobs`
+
+適合超過 100 篇或包含多篇長文的大批次送件（上限 **`1,000` 篇文件**、合計 **`100,000` 組實際 `window × requirement` 配對**，單篇上限 `10,000` 配對）。
+
+```bash
+# 1) 送件（回傳 202 與 job_id）
+curl -X POST http://127.0.0.1:9012/v1/screen/jobs \
+  -H "Authorization: Bearer $DME_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"documents":[...],"requirements":[...]}'
+
+# 2) 查進度（含 processed_documents / total_documents / progress_percent）
+curl -H "Authorization: Bearer $DME_API_KEY" \
+  http://127.0.0.1:9012/v1/screen/jobs/<job_id>
+
+# 3) 完成後取扁平 matches 結果（未完成回 409）
+curl -H "Authorization: Bearer $DME_API_KEY" \
+  http://127.0.0.1:9012/v1/screen/jobs/<job_id>/result
+
+# 4) 必要時合作式取消（202）
+curl -X POST -H "Authorization: Bearer $DME_API_KEY" \
+  http://127.0.0.1:9012/v1/screen/jobs/<job_id>/cancel
+```
+
+## 3. 完整端點同步升級：`POST /v1/matches` 與 `POST /v1/jobs`
+
+既有的完整端點現在也向後相容支援：
+- `requirements[]` 可直接傳極簡 `{"id": "REQ-001", "text": "比對要項內容..."}`（自動對應 `raw_direct` 路徑，不自動推定單位分工），亦可與原本的結構化 `aspects` 要項混用。
+- `document_mode` 新增 `"auto"`（維持預設 `"whole"` 以保持既有相容性）。
+- `POST /v1/jobs` 同步放寬至受控大批次上限（`1,000` 篇文件／`100,000` 實際 `window × aspect` 配對），並與 `/v1/screen/jobs` 共用單一進程內佇列與鎖、但依 `result_format` 隔離查詢路徑。
+
+## 限制
+- 非同步任務佇列仍為進程內記憶體（重啟服務即清除），最多保留有限的進行中與已完成任務（見 `dme/jobs.py`）。
+- 取消為合作式，會等待目前批次模型呼叫完成後停止並捨棄部分結果。
+- 門檻預設 `0.8` 尚未經真實業務語料校準。

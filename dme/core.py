@@ -25,6 +25,17 @@ class Aspect(BaseModel):
     units: list[str] = Field(default_factory=list,max_length=20)
 
 RAW_FOCUS='Overall collection relevance (uncompiled)'
+WHOLE_DOC_MAX_CHARS=24000
+MAX_SYNC_DOCUMENTS=100
+MAX_SYNC_WINDOW_PAIRS=10000
+MAX_ASYNC_DOCUMENTS=1000
+MAX_ASYNC_WINDOW_PAIRS=100000
+
+def document_windows(doc: Document, document_mode: str, chunk_chars: int, chunk_overlap: int) -> tuple[list[Chunk], bool]:
+    use_chunked=document_mode=='chunked' or (document_mode=='auto' and len(doc.text)>WHOLE_DOC_MAX_CHARS)
+    if use_chunked:
+        return split_text(doc.text,chunk_chars,chunk_overlap), True
+    return [Chunk(0,len(doc.text),doc.text)], False
 
 class Requirement(BaseModel):
     id: str = Field(min_length=1,max_length=100)
@@ -34,6 +45,20 @@ class Requirement(BaseModel):
     aspects: list[Aspect] = Field(min_length=1,max_length=100)
     raw_text: str | None = Field(default=None,min_length=1,max_length=10000)
     reference_date: date | None = None
+    @model_validator(mode='before')
+    @classmethod
+    def normalize_simple_text(cls,data):
+        if isinstance(data,dict) and 'text' in data:
+            if any(k in data for k in ('raw_text','background','scope','aspects')):
+                raise ValueError('shorthand requirement text cannot be combined with raw_text, background, scope, or aspects')
+            normalized=dict(data)
+            normalized['raw_text']=normalized.pop('text')
+            if 'title' not in normalized or normalized['title'] is None:
+                ident=normalized.get('id')
+                normalized['title']=ident if isinstance(ident,str) and ident.strip() else '原始蒐集要項'
+            normalized['aspects']=[{'id':'overall','focus':RAW_FOCUS}]
+            return normalized
+        return data
     @model_validator(mode='after')
     def validate_raw(self):
         if self.raw_text is not None:
@@ -48,13 +73,13 @@ class Document(BaseModel):
     text: str = Field(min_length=1,max_length=120000)
 
 class MatchRequest(BaseModel):
-    documents: list[Document] = Field(min_length=1,max_length=100)
+    documents: list[Document] = Field(min_length=1,max_length=MAX_SYNC_DOCUMENTS)
     requirements: list[Requirement] = Field(min_length=1,max_length=100)
     question_language: Literal['zh','en'] = 'zh'
     question_batch: int = Field(default=10,ge=1,le=100)
     batch_payload_budget_bytes: int | None = Field(default=None,ge=256,le=MAX_CONTEXT,strict=True)
     threshold: float = Field(default=.8,gt=.5,le=1)
-    document_mode: Literal['whole','chunked'] = 'whole'
+    document_mode: Literal['whole','chunked','auto'] = 'whole'
     evidence_mode: Literal['off','shadow','shadow_audit','shadow_grouped','shadow_shared','shadow_shared_grouped'] = 'off'
     audit_max_windows: int = Field(default=2,ge=1,le=4,strict=True)
     audit_question_budget: int = Field(default=54,ge=1,le=108,strict=True)
@@ -63,6 +88,9 @@ class MatchRequest(BaseModel):
     collect_model_usage: bool = Field(default=False,strict=True)
     chunk_chars: int = Field(default=4000,ge=1000,le=8000)
     chunk_overlap: int = Field(default=400,ge=0,le=999)
+    @classmethod
+    def _max_window_pairs(cls) -> int:
+        return MAX_SYNC_WINDOW_PAIRS
     @model_validator(mode='after')
     def check(self):
         if self.recovery_question_budget and self.evidence_mode not in ('shadow_audit','shadow_grouped','shadow_shared','shadow_shared_grouped'):
@@ -72,14 +100,31 @@ class MatchRequest(BaseModel):
         for r in self.requirements:
             ids=[a.id for a in r.aspects]
             if len(ids)!=len(set(ids)): raise ValueError('duplicate aspect IDs')
-        if self.document_mode=='whole' and any(len(d.text)>24000 for d in self.documents):
+        if self.document_mode=='whole' and any(len(d.text)>WHOLE_DOC_MAX_CHARS for d in self.documents):
             raise ValueError('whole document length exceeds 24000 characters; use explicit chunked mode')
         if self.chunk_overlap>self.chunk_chars//2: raise ValueError('chunk overlap must not exceed half the window')
-        windows=sum(len(split_text(d.text,self.chunk_chars,self.chunk_overlap)) if self.document_mode=='chunked' else 1 for d in self.documents)
-        if windows*sum(len(r.aspects) for r in self.requirements)>10000:
-            raise ValueError('maximum 10000 actual window/aspect pairs per synchronous request')
-        if self.evidence_mode!='off' and len(self.documents)*sum(len(r.aspects) for r in self.requirements)>MAX_SHADOW_PAIRS:
+        aspect_count=sum(len(r.aspects) for r in self.requirements)
+        windows=sum(len(document_windows(d,self.document_mode,self.chunk_chars,self.chunk_overlap)[0]) for d in self.documents)
+        limit=self._max_window_pairs()
+        if windows*aspect_count>limit:
+            scope='synchronous' if limit==MAX_SYNC_WINDOW_PAIRS else 'asynchronous'
+            raise ValueError(f'maximum {limit} actual window/aspect pairs per {scope} request')
+        if self.evidence_mode!='off' and len(self.documents)*aspect_count>MAX_SHADOW_PAIRS:
             raise ValueError('shadow evidence pair budget exceeded')
+        return self
+
+class AsyncMatchRequest(MatchRequest):
+    documents: list[Document] = Field(min_length=1,max_length=MAX_ASYNC_DOCUMENTS)
+    @classmethod
+    def _max_window_pairs(cls) -> int:
+        return MAX_ASYNC_WINDOW_PAIRS
+    @model_validator(mode='after')
+    def check_per_document_budget(self):
+        aspect_count=sum(len(r.aspects) for r in self.requirements)
+        for d in self.documents:
+            w=len(document_windows(d,self.document_mode,self.chunk_chars,self.chunk_overlap)[0])
+            if w*aspect_count>MAX_SYNC_WINDOW_PAIRS:
+                raise ValueError('single document exceeds 10000 actual window/aspect pairs')
         return self
 
 class Backend(Protocol):
@@ -242,7 +287,7 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
     def process_document(doc):
         doc_start=time.perf_counter()
         calls=0; evaluated=0; evidence_calls=0; evidence_questions=0; evidence_failed=0; negative_audited=0; negative_candidates=0; incomplete_pairs=0
-        windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=='chunked' else [Chunk(0,len(doc.text),doc.text)]
+        windows,use_chunked=document_windows(doc,req.document_mode,req.chunk_chars,req.chunk_overlap)
         scored={qid:[] for qid,_,_,_ in rows}
         for window in windows:
             all_questions={qid:question for qid,_,_,question in rows}
@@ -266,7 +311,7 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
                 decision['requirement_mode']='raw_direct'
                 decision['routing_status']='not_compiled'
                 decision['reference_date']=r.reference_date.isoformat() if r.reference_date else None
-            if req.document_mode=='chunked':
+            if use_chunked:
                 decision['score_aggregation']='max_window'
                 decision['evidence_candidates']=[{'char_start':w.start,'char_end':w.end,'text':w.text,'score':s}
                                                   for s,w in ranked[:3] if s>=req.threshold]
@@ -327,6 +372,9 @@ def match(req: MatchRequest, backend: Backend, *, reverse_questions=False, docum
         hits=sorted({d['requirement_id'] for d in decisions if d['status']=='relevant'})
         result={'document_id':doc.id,'matched_requirements':hits,'decisions':decisions}
         if req.document_mode=='chunked': result['window_count']=len(windows)
+        elif req.document_mode=='auto':
+            result['window_count']=len(windows)
+            result['chunked']=use_chunked
         return result,calls,evaluated,time.perf_counter()-doc_start,evidence_calls,evidence_questions,evidence_failed,negative_audited,negative_candidates,incomplete_pairs
     usage=UsageCollector() if req.collect_model_usage else None
     def observed_document(doc):

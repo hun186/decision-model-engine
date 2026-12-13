@@ -6,8 +6,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .benchmark import write_report
-from .chunks import Chunk, split_text
-from .core import MatchRequest, compile_questions
+from .core import MatchRequest, compile_questions, document_windows
 from .generative import ChatDecisionBackend, MAX_BATCH, unique
 
 
@@ -26,8 +25,7 @@ def run(req,backend,*,baseline_only=False):
     started=perf_counter()
     evaluated=0
     for doc in req.documents:
-        windows=(split_text(doc.text,req.chunk_chars,req.chunk_overlap)
-                 if req.document_mode=="chunked" else [Chunk(0,len(doc.text),doc.text)])
+        windows,_=document_windows(doc,req.document_mode,req.chunk_chars,req.chunk_overlap)
         hits={qid:[] for qid in keys}
         for window in windows:
             for i in range(0,len(keys),req.question_batch):

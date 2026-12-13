@@ -10,8 +10,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .benchmark import write_report
-from .chunks import Chunk, split_text
-from .core import MatchRequest, compile_questions
+from .core import MatchRequest, compile_questions, document_windows
 from .evidence_probe import MAX_CANDIDATES, source_passages
 from .generative import ChatDecisionBackend, MAX_BATCH, unique
 from .generative_benchmark import run as run_baseline
@@ -130,7 +129,7 @@ def run(req,backend,*,method="adaptive",scope="positive-windows",evidence_batch=
     keys=list(questions)
     planned=[]
     for doc in req.documents:
-        windows=split_text(doc.text,req.chunk_chars,req.chunk_overlap) if req.document_mode=="chunked" else [Chunk(0,len(doc.text),doc.text)]
+        windows,_=document_windows(doc,req.document_mode,req.chunk_chars,req.chunk_overlap)
         parts=[]
         for w in windows:
             spans=source_passages(w.text)
