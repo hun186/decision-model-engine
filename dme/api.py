@@ -95,6 +95,12 @@ def require_job_key(authorization):
     if not hmac.compare_digest(authorization.encode(),('Bearer '+app.state.key).encode()):
         raise HTTPException(401,'Unauthorized')
 
+@app.get('/v1/jobs')
+def list_jobs(response: Response, authorization: str=Header(default='')):
+    require_job_key(authorization)
+    response.headers['Cache-Control']='no-store'
+    return {'scope':'process_local_in_memory','jobs':app.state.jobs.list_jobs(expected_format='match')}
+
 @app.post('/v1/jobs',status_code=202)
 def submit_job(req: AsyncMatchRequest, authorization: str=Header(default='')):
     require_job_key(authorization)

@@ -22,13 +22,14 @@ class Job:
     finished: float|None=None
     result_format: str='match'
     result_formatter: Callable[[dict],dict]|None=None
+    seq: int=0
 
 class Jobs:
     def __init__(self,backend,backend_lock,max_active=3,max_finished=5,ttl=1800,*,policy=None):
         self.backend=backend;self.backend_lock=backend_lock
         self.policy=policy or ServicePolicy()
         self.max_active=max_active;self.max_finished=max_finished;self.ttl=ttl
-        self.lock=Lock();self.jobs={};self.closed=False
+        self.lock=Lock();self.jobs={};self.closed=False;self._seq=0
         self.pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='dme-job')
 
     def _prune(self):
@@ -46,7 +47,8 @@ class Jobs:
             if self.closed or sum(j.status not in TERMINAL for j in self.jobs.values())>=self.max_active:
                 raise OverflowError('queue full or unavailable')
             req=self.policy.prepare(req,self.backend)
-            j=Job(uuid4().hex,len(req.documents),result_format=result_format,result_formatter=result_formatter)
+            self._seq+=1
+            j=Job(uuid4().hex,len(req.documents),result_format=result_format,result_formatter=result_formatter,seq=self._seq)
             self.jobs[j.id]=j
             try: self.pool.submit(self._work,j,req)
             except Exception:
@@ -59,6 +61,13 @@ class Jobs:
                 'total_documents':j.total_documents,'progress_percent':pct,
                 'result_available':j.status=='completed','result_format':j.result_format,
                 'cancellation_requested':j.cancel.is_set()}
+
+    def list_jobs(self,*,expected_format=None):
+        with self.lock:
+            self._prune()
+            items=[j for j in self.jobs.values() if expected_format is None or j.result_format==expected_format]
+            items.sort(key=lambda j:j.seq,reverse=True)
+            return [self._snapshot(j) for j in items]
 
     def _get(self,key,expected_format=None):
         j=self.jobs[key]

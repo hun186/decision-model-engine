@@ -333,3 +333,61 @@ def test_auto_windowing_across_other_match_request_consumers():
     assert len(bank) == 100
     assert len(state) <= 25 and sum(len(v) for v in state.values()) <= 4000
 
+
+def test_screen_one_and_job_listing_endpoints(monkeypatch):
+    monkeypatch.setenv('DME_API_KEY', 'test-secret')
+    monkeypatch.setenv('DME_BACKEND', 'kev')
+    auth = {'Authorization': 'Bearer test-secret'}
+
+    with TestClient(app) as c:
+        stub = KeywordStub()
+        app.state.backend = stub
+        app.state.jobs.backend = stub
+        app.state.policy = ServicePolicy(document_concurrency=1, question_batch=2, execution_budget_capacity=1, endpoint_capacity=1)
+
+        # POST /v1/screen/one: auth, minimal fields, auto chunking, ServicePolicy default batch, extra='forbid'.
+        one_body = {
+            'document_id': 'SINGLE-1',
+            'document_text': ('甲' * 15000) + '命中關鍵訊號' + ('乙' * 15000),
+            'requirements': [
+                {'id': 'R1', 'text': '追蹤關鍵訊號'},
+                {'id': 'R2', 'text': '第二條'},
+                {'id': 'R3', 'text': '第三條'},
+            ],
+        }
+        assert c.post('/v1/screen/one', json=one_body).status_code == 401
+        r = c.post('/v1/screen/one', json=one_body, headers=auth)
+        assert r.status_code == 200
+        out = r.json()
+        assert out['pairs'] == 3 and len(out['matches']) == 3
+        assert out['matches'][0]['document_id'] == 'SINGLE-1'
+        assert out['matches'][0]['chunked'] is True and out['matches'][0]['status'] == 'relevant'
+        # Policy default batch=2 honored when question_batch omitted (3 questions -> 2 + 1).
+        assert max(stub.seen_batches) == 2
+
+        # Reject unknown field typo.
+        assert c.post('/v1/screen/one', json={**one_body, 'doc_id': 'bad'}, headers=auth).status_code == 422
+
+        # GET /v1/screen/jobs and GET /v1/jobs: auth, no-store, newest-first order, format isolation.
+        assert c.get('/v1/screen/jobs').status_code == 401
+        assert c.get('/v1/jobs').status_code == 401
+
+        s1 = c.post('/v1/screen/jobs', json={'documents': [{'id': 'D1', 'text': 'x'}], 'requirements': [{'id': 'R1', 'text': 'y'}]}, headers=auth).json()['job_id']
+        m1 = c.post('/v1/jobs', json={'documents': [{'id': 'D1', 'text': 'x'}], 'requirements': [{'id': 'R1', 'text': 'y'}]}, headers=auth).json()['job_id']
+        s2 = c.post('/v1/screen/jobs', json={'documents': [{'id': 'D2', 'text': 'x'}], 'requirements': [{'id': 'R1', 'text': 'y'}]}, headers=auth).json()['job_id']
+
+        await_terminal(c, f'/v1/screen/jobs/{s1}', auth)
+        await_terminal(c, f'/v1/jobs/{m1}', auth)
+        await_terminal(c, f'/v1/screen/jobs/{s2}', auth)
+
+        sl = c.get('/v1/screen/jobs', headers=auth)
+        assert sl.status_code == 200 and sl.headers['cache-control'] == 'no-store'
+        s_ids = [j['job_id'] for j in sl.json()['jobs']]
+        assert s_ids == [s2, s1] and m1 not in s_ids
+
+        ml = c.get('/v1/jobs', headers=auth)
+        assert ml.status_code == 200 and ml.headers['cache-control'] == 'no-store'
+        m_ids = [j['job_id'] for j in ml.json()['jobs']]
+        assert m_ids == [m1] and s1 not in m_ids and s2 not in m_ids
+
+
