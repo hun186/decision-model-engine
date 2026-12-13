@@ -12,23 +12,27 @@ body{font:16px system-ui,sans-serif;color:#192b3d;background:#f4f6f9;margin:0}ma
 <section><strong>本地服務</strong><p id="health">尚未確認服務狀態</p><small>健康端點只表示程序狀態，不保證模型可用。結果必須由實際 API 回傳，沒有預設假分數。</small>
 <label for="key">DME API Key（僅本次頁面使用，不持久化）</label><input id="key" type="password" autocomplete="off" size="35">
 <label for="source">上傳 JSON 或載入示範資料</label><input type="file" id="source" accept=".json,application/json"><button id="load">載入 32 篇示範文本</button><button id="scale">載入 44 篇／100 面向</button><button id="loadsimple">載入極簡 4 欄位範例</button>
+<label for="xlsxin">匯入／匯出 Excel 工作簿（.xlsx，上限 5 MB，需先填 API Key）</label><input type="file" id="xlsxin" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button id="dltemplate">匯出 Excel 範本</button>
 <label for="apimode">呼叫 API 介面</label><select id="apimode"><option value="jobs" selected>完整比對（/v1/jobs，支援多面向與簡寫要項）</option><option value="screen">極簡對外介面（/v1/screen/jobs，扁平結果）</option></select>
 <label for="input">輸入內容（可修改）</label><textarea id="input" spellcheck="false"></textarea>
 <details><summary>長篇要項文字匯入（需確認）</summary><p><small>可直接貼上原始長篇文字進行整體相關性判定，不必加標記。原文直判不會自動拆解面向或分工；若已有標記，可選結構化解析。</small></p><label for="reqmode">要項處理方式</label><select id="reqmode"><option value="raw_direct" selected>原文直判（僅整體相關性）</option><option value="explicit_sections">已分段要項解析</option></select><label for="refdate">要項參考日期（原文直判選填）</label><input type="date" id="refdate"><button id="loadreq">載入長篇要項範例</button><textarea id="rawreq" placeholder="貼上原始要項或已分段文字"></textarea><button id="compile">解析預覽</button><button id="apply" disabled>確認並取代目前要項</button><pre id="preview"></pre></details><label for="batch">每批問題數</label><input id="batch" type="number" min="1" max="100" value="10">
 <label for="threshold">接受門檻（尚未校準）</label><input id="threshold" type="number" min="0.51" max="1" step="0.01" value="0.8">
 <label for="mode">文本處理模式</label><select id="mode"><option value="whole">完整原文（預設）</option><option value="auto">長文自動切窗（超過 24,000 字自動切）</option><option value="chunked">長文切片（候選證據）</option></select><label for="chunk">切片字元數</label><input id="chunk" type="number" min="1000" max="8000" value="4000"><label for="overlap">重疊字元數</label><input id="overlap" type="number" min="0" max="999" value="400"><p><button id="run">執行真實比對</button><button id="cancel" disabled>取消任務</button></p><progress id="progress" value="0" max="1"></progress> <span id="status" role="status"></span><p><small>本地非同步任務，重新啟動服務即遺失；取消為合作式，不強制中斷正在執行的模型請求。勿提交敏感資料。</small></p></section>
-<section><h2>比對結果</h2><div class="stats" id="stats"></div><label for="filter">顯示結果</label><select id="filter"><option value="all">全部</option><option value="relevant">相關</option><option value="uncertain">不確定</option><option value="not_relevant">不相關</option></select><button id="export" disabled>匯出實際結果 JSON</button><div id="tablewrap"><table><thead><tr><th>文件</th><th>要項</th><th>面向</th><th>分數</th><th>狀態</th><th>建議單位</th><th>候選證據區段</th></tr></thead><tbody id="rows"></tbody></table></div><details><summary>原始文件（非模型證據定位）</summary><div id="docs"></div></details></section></main><script>
+<section><h2>比對結果</h2><div class="stats" id="stats"></div><label for="filter">顯示結果</label><select id="filter"><option value="all">全部</option><option value="relevant">相關</option><option value="uncertain">不確定</option><option value="not_relevant">不相關</option></select><button id="export" disabled>匯出實際結果 JSON</button><button id="exportxlsx" disabled>匯出實際結果 Excel</button><div id="tablewrap"><table><thead><tr><th>文件</th><th>要項</th><th>面向</th><th>分數</th><th>狀態</th><th>建議單位</th><th>候選證據區段</th></tr></thead><tbody id="rows"></tbody></table></div><details><summary>原始文件（非模型證據定位）</summary><div id="docs"></div></details></section></main><script>
 "use strict";
 const el=id=>document.getElementById(id);
-let result=null, submitted=null, draft=null, activeJob=null, activeBasePath=null, activeKey=null, busy=false;
-const controls=["run","load","scale","loadsimple","apimode","source","input","key","batch","threshold","mode","chunk","overlap","loadreq","rawreq","compile","reqmode","refdate"];
-function lockControls(value){busy=value;for(const id of controls)el(id).disabled=value;el("apply").disabled=value||!draft;}
+let result=null, submitted=null, draft=null, activeJob=null, activeBasePath=null, activeKey=null, completedJobPath=null, busy=false;
+const controls=["run","load","scale","loadsimple","xlsxin","dltemplate","apimode","source","input","key","batch","threshold","mode","chunk","overlap","loadreq","rawreq","compile","reqmode","refdate"];
+function lockControls(value){busy=value;for(const id of controls)el(id).disabled=value;el("apply").disabled=value||!draft;el("export").disabled=value||!result;el("exportxlsx").disabled=value||!completedJobPath;}
 function resetDraft(){draft=null;el("preview").textContent="";el("apply").disabled=true;}
 function keyHeaders(key){if(!key)throw Error("請輸入 API Key");return {"Content-Type":"application/json","Authorization":"Bearer "+key};}
+function authHeader(key){if(!key)throw Error("請輸入 API Key");return {"Authorization":"Bearer "+key};}
 async function request(path,options={}){const r=await fetch(path,{...options,cache:"no-store"});if(!r.ok)throw Error("API 回傳 HTTP "+r.status+"；請確認服務及輸入格式。");return r.json();}
+async function requestBlob(path,options={}){const r=await fetch(path,{...options,cache:"no-store"});if(!r.ok)throw Error("API 回傳 HTTP "+r.status+"；請確認服務、API Key 與工作簿格式。");return r.blob();}
+function triggerDownload(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function loadBody(body){el("input").value=JSON.stringify(body,null,2);el("batch").value=body.question_batch??10;el("threshold").value=body.threshold??.8;el("mode").value=body.document_mode??"whole";el("chunk").value=body.chunk_chars??4000;el("overlap").value=body.chunk_overlap??400;clear();resetDraft();}
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
-function clear(){result=null;submitted=null;el("stats").replaceChildren();el("rows").replaceChildren();el("docs").replaceChildren();el("export").disabled=true;}
+function clear(){result=null;submitted=null;completedJobPath=null;el("stats").replaceChildren();el("rows").replaceChildren();el("docs").replaceChildren();el("export").disabled=true;el("exportxlsx").disabled=true;}
 function status(s){el("status").textContent=s;}
 function normalizedRows(res){
  if(Array.isArray(res.matches)){
@@ -57,12 +61,15 @@ function render(){
  rows.append(frag);
  for(const d of submitted.documents??[]){const det=document.createElement("details"),s=document.createElement("summary"),p=document.createElement("pre");s.textContent=d.id;p.textContent=d.text;det.append(s,p);docs.append(det);}
  el("export").disabled=false;
+ el("exportxlsx").disabled=!completedJobPath;
 }
 el("filter").onchange=render;
 async function loadDemo(path,apiMode,msg){if(busy)return;lockControls(true);try{const data=await request(path);el("apimode").value=apiMode;loadBody(data);status(msg);}catch(e){status(e.message);}finally{lockControls(false);}}
 el("load").onclick=()=>loadDemo("/demo/input","jobs","已載入虛構資料");
 el("scale").onclick=()=>loadDemo("/demo/scale","jobs","已載入虛構資料");
 el("loadsimple").onclick=()=>loadDemo("/demo/simple","screen","已載入極簡虛構資料");
+el("xlsxin").onchange=async()=>{if(busy)return;lockControls(true);try{const f=el("xlsxin").files[0];if(!f)return;if(f.size>5*1024*1024)throw Error("檔案上限 5 MB");const qs=new URLSearchParams({question_batch:el("batch").value,threshold:el("threshold").value,document_mode:el("mode").value});const data=await request("/v1/excel/import?"+qs.toString(),{method:"POST",headers:{...authHeader(el("key").value),"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},body:f});el("apimode").value="jobs";loadBody(data);status("已匯入 Excel 工作簿");}catch(e){status(e.message);}finally{el("xlsxin").value="";lockControls(false);}};
+el("dltemplate").onclick=async()=>{if(busy)return;lockControls(true);try{const body=JSON.parse(el("input").value);const blob=await requestBlob("/v1/excel/template",{method:"POST",headers:keyHeaders(el("key").value),body:JSON.stringify(body)});triggerDownload(blob,"dme-template.xlsx");status("已匯出 Excel 範本");}catch(e){status(e.message);}finally{lockControls(false);}};
 el("loadreq").onclick=async()=>{if(busy)return;lockControls(true);try{const obj=await request("/demo/requirements-text");el("rawreq").value=obj.text;el("reqmode").value="explicit_sections";resetDraft();status("已載入虛構長篇要項");}catch(e){status(e.message);}finally{lockControls(false);}};
 el("rawreq").oninput=resetDraft;
 el("reqmode").onchange=resetDraft;
@@ -90,14 +97,15 @@ el("run").onclick=async()=>{if(busy)return;clear();lockControls(true);el("progre
    const s=await request(path,{headers});el("progress").value=s.processed_documents;
    const pct=s.progress_percent!=null?"（"+s.progress_percent+"%）":"";
    status("任務 "+accepted+"｜"+s.status+"｜"+s.processed_documents+"/"+s.total_documents+pct+(s.cancellation_requested?"（取消已請求）":""));
-   if(s.status==="completed"){submitted=body;result=await request(path+"/result",{headers});render();status("已取得實際 API 結果");break;}
+   if(s.status==="completed"){submitted=body;completedJobPath=path;result=await request(path+"/result",{headers});render();status("已取得實際 API 結果");break;}
    if(s.status==="failed"||s.status==="cancelled")break;
    await wait(800);
   }
  }catch(e){clear();status(e.message+(accepted?"；已受理任務 ID："+accepted+"（可透過 API 查詢／取消；不代表任務已終止）":""));}
  finally{activeJob=null;activeBasePath=null;activeKey=null;el("cancel").disabled=true;lockControls(false);}
 };
-el("export").onclick=()=>{if(!result)return;const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="dme-results.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+el("export").onclick=()=>{if(!result)return;triggerDownload(new Blob([JSON.stringify(result,null,2)],{type:"application/json"}),"dme-results.json");};
+el("exportxlsx").onclick=async()=>{if(busy||!completedJobPath)return;lockControls(true);try{const blob=await requestBlob(completedJobPath+"/result.xlsx",{headers:authHeader(el("key").value)});triggerDownload(blob,"dme-results.xlsx");}catch(e){status(e.message);}finally{lockControls(false);}};
 fetch("/health",{cache:"no-store"}).then(r=>r.json()).then(h=>{el("health").textContent=h.status+" / "+h.model_readiness;}).catch(()=>{el("health").textContent="服務狀態無法取得";});
 </script></body></html>"""
 

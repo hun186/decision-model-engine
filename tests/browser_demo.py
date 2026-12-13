@@ -58,7 +58,16 @@ def main():
                 result=json.loads(Path(download.path()).read_text(encoding='utf-8'))
                 assert result['pairs']==4 and result['document_mode']=='chunked'
                 assert result['results'][0]['decisions'][0]['evidence_candidates']
-                # Also verify simplified 4-field /v1/screen/jobs flow with document_mode='auto'.
+                # Verify Excel result download for /v1/jobs + Excel template download & re-import.
+                expect(page.locator('#exportxlsx')).to_be_enabled()
+                with page.expect_download() as xlsx_res_ev:page.locator('#exportxlsx').click()
+                assert Path(xlsx_res_ev.value.path()).read_bytes()[:2]==b'PK'
+                with page.expect_download() as tpl_ev:page.locator('#dltemplate').click()
+                tpl_path=Path(tpl_ev.value.path())
+                assert tpl_path.read_bytes()[:2]==b'PK'
+                page.locator('#xlsxin').set_input_files(str(tpl_path))
+                expect(page.locator('#status')).to_have_text('已匯入 Excel 工作簿',timeout=10000)
+                # Also verify simplified 4-field /v1/screen/jobs flow with document_mode='auto' & Excel export.
                 page.locator('#loadsimple').click()
                 expect(page.locator('#status')).to_have_text('已載入極簡虛構資料')
                 assert page.locator('#apimode').input_value()=='screen'
@@ -70,6 +79,8 @@ def main():
                 simple_result=json.loads(Path(event2.value.path()).read_text(encoding='utf-8'))
                 assert simple_result['pairs']==6 and simple_result['document_mode']=='auto'
                 assert len(simple_result['matches'])==6
+                with page.expect_download() as sxlsx_ev:page.locator('#exportxlsx').click()
+                assert Path(sxlsx_ev.value.path()).read_bytes()[:2]==b'PK'
                 assert errors==[]
                 print('Browser E2E PASS (loopback test double; no real model)',flush=True)
             finally:browser.close()
