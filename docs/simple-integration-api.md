@@ -116,3 +116,7 @@ After reopening `/demo`, enter the API key again, select the original API mode, 
 ## 非同步任務耗時觀測
 
 任務送件、狀態、列表及取消回應共用 additive 欄位 `queue_seconds`、`execution_seconds`、`age_seconds`（秒，使用程序內 monotonic clock，四捨五入至毫秒）。排隊包括等待 worker 與 backend lock；執行時間自取得 lock 並標記 running 起，包含比對、彙整與格式化，而非 GPU 純推論時間。尚未開始的任務 execution_seconds 為 null；終態固定在完成／失敗／取消時，不包含結果保留時間。/demo 顯示同一份觀測值。欄位可能因四捨五入有微小差異；不推估 ETA、不儲存歷史、不變更佇列策略。舊客戶端可忽略新增欄位。
+
+## 非同步工作量觀測
+
+共用任務快照新增 `total_window_pairs`（依原始切窗規則計算的基礎 window×aspect 配對數）、`completed_window_pairs`（已完整處理並接收之文件群組的基礎配對）、`window_pair_progress_percent` 與 `window_pairs_per_second`（累計完成配對／自 running 起的實際牆鐘秒數，非瞬時速率；未滿一秒或尚無完成工作時為 null）。終態固定，取消／失敗不計未接收的部分群組。此計數不含 shadow evidence、recovery 額外題目，不代表 token 數、GPU 時間或等成本工作，不能直接當 ETA。原有文件進度維持不變；兩種 API 格式共用計數定義。
