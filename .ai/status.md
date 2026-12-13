@@ -1,0 +1,11 @@
+# Current status
+- Initialization: INITIALIZED
+- Verified base SHA: 670b0fb1cbcb4c432bb8992cc2ef743d7b8e15c1 (repo `hun186/decision-model-engine`, branch `main`; AARM v1.0.0 from `hun186/ai-project-md-template` @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03` delivered via `chore/install-aarm`)
+- Current task IDs: DME-001 (AARM installation); open PR #84 (`feat/h100-text-sequential-suite`, head `cccc491dd201daa18eeac4012fbfab0bc3ba3014`)
+- Focus:
+  - 透過 `chore/install-aarm` 導入官方 AARM v1.0.0 跨平台框架並初始化專案知識，100% 保全原 `.ai/{decisions,backlog,memory}.md` 內容與專案專屬閘門。
+  - 遠端 PR #84（`DME: sequential Kev/Clef text benchmark suite`）目前為 OPEN，涉及 `.ai/backlog.md`，合併時需留意衝突調解。
+  - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
+  - 歷史設計原件移轉與 Pilot40 原始 DOCX 二進位歸檔仍待處理。
+- Next action: 完成 `chore/install-aarm` 精確 HEAD Hosted CI 與官方 Codex Code Review 並併入 `main`；後續依使用者優先序處理 PR #84、H100 評測或 D3 研究項目。
+- Updated UTC: 2026-12-13T07:13:00Z
