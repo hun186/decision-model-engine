@@ -135,3 +135,78 @@ def test_cancel_before_model_execution_has_no_execution_time():
     finally:
         lock.release()
         q.close()
+
+
+def test_window_pair_workload_tracks_complete_groups_not_document_percentage():
+    from dme.core import document_windows
+    entered=Event()
+    release=Event()
+    class Mixed(Backend):
+        def predict(self,state,questions):
+            if state.startswith('長'):
+                entered.set()
+                if not release.wait(4): raise RuntimeError('fixture timeout')
+            return super().predict(state,questions)
+    req=MatchRequest.model_validate({
+        'documents':[{'id':'short','text':'短文'},{'id':'long','text':'長'*25000}],
+        'requirements':[{'id':'r','text':'要項'},{'id':'r2','text':'第二要項'}],
+        'document_mode':'auto','chunk_chars':4000,'chunk_overlap':400})
+    expected=sum(len(document_windows(d,req.document_mode,req.chunk_chars,req.chunk_overlap)[0])
+                 for d in req.documents)*2
+    lock=Lock()
+    lock.acquire()
+    held=True
+    q=Jobs(Mixed(),lock)
+    try:
+        initial=q.submit(req)
+        key=initial['job_id']
+        assert initial['total_window_pairs']==expected>4
+        assert initial['completed_window_pairs']==0
+        assert initial['window_pairs_per_second'] is None
+        lock.release()
+        held=False
+        assert entered.wait(2)
+        time.sleep(1.05)
+        running=q.status(key)
+        assert running['progress_percent']==50
+        assert running['completed_window_pairs']==2
+        assert running['window_pair_progress_percent']==round(200/expected,2)
+        assert running['window_pairs_per_second']>0
+        release.set()
+        done=await_terminal(q,key)
+        assert done['status']=='completed'
+        assert done['completed_window_pairs']==done['total_window_pairs']==expected
+        assert done['window_pair_progress_percent']==100
+        assert q.result(key)['evaluated_window_pairs']==expected
+        assert done['window_pairs_per_second']>0
+        assert q.status(key)==done
+    finally:
+        release.set()
+        if held:
+            lock.release()
+        q.close()
+
+
+def test_cancelled_inflight_group_does_not_credit_baseline_work():
+    entered=Event()
+    release=Event()
+    class Slow(Backend):
+        def predict(self,state,questions):
+            entered.set()
+            if not release.wait(2): raise RuntimeError('fixture timeout')
+            return super().predict(state,questions)
+    q=Jobs(Slow(),Lock())
+    try:
+        key=q.submit(data())['job_id']
+        assert entered.wait(2)
+        q.cancel_job(key)
+        release.set()
+        done=await_terminal(q,key)
+        assert done['status']=='cancelled'
+        assert done['completed_window_pairs']==0
+        assert done['total_window_pairs']==3
+        assert done['window_pair_progress_percent']==0
+        assert done['window_pairs_per_second'] is None
+    finally:
+        release.set()
+        q.close()
