@@ -3,7 +3,7 @@ from __future__ import annotations
 import hmac
 from datetime import date
 from typing import Literal
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Header, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 from .batch_dispatch import PayloadLimitError
 from .core import (
@@ -76,6 +76,49 @@ class ScreenRequest(BaseModel):
         return self._match_request if self._match_request is not None else self._build_match_request()
 
 
+class SingleScreenRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    document_id: str = Field(min_length=1, max_length=100)
+    document_text: str = Field(min_length=1, max_length=120000)
+    requirements: list[SimpleRequirement] = Field(min_length=1, max_length=100)
+    threshold: float = Field(default=0.8, gt=0.5, le=1.0)
+    document_mode: Literal['auto', 'whole', 'chunked'] = 'auto'
+    chunk_chars: int = Field(default=4000, ge=1000, le=8000)
+    chunk_overlap: int = Field(default=400, ge=0, le=999)
+    question_language: Literal['zh', 'en'] = 'zh'
+    question_batch: int = Field(default=10, ge=1, le=100)
+    _screen_request: ScreenRequest | None = PrivateAttr(default=None)
+
+    def _build_screen_request(self) -> ScreenRequest:
+        payload = {
+            'documents': [{'id': self.document_id, 'text': self.document_text}],
+            'requirements': [
+                {
+                    'id': r.id,
+                    'text': r.text,
+                    **({'reference_date': r.reference_date} if r.reference_date is not None else {}),
+                }
+                for r in self.requirements
+            ],
+            'threshold': self.threshold,
+            'document_mode': self.document_mode,
+            'chunk_chars': self.chunk_chars,
+            'chunk_overlap': self.chunk_overlap,
+            'question_language': self.question_language,
+        }
+        if 'question_batch' in self.model_fields_set:
+            payload['question_batch'] = self.question_batch
+        return ScreenRequest.model_validate(payload)
+
+    @model_validator(mode='after')
+    def validate_screen_contract(self):
+        self._screen_request = self._build_screen_request()
+        return self
+
+    def to_screen_request(self) -> ScreenRequest:
+        return self._screen_request if self._screen_request is not None else self._build_screen_request()
+
+
 class AsyncScreenRequest(ScreenRequest):
     documents: list[SimpleDocument] = Field(min_length=1, max_length=MAX_ASYNC_DOCUMENTS)
 
@@ -137,6 +180,21 @@ def screen_sync(req: ScreenRequest, request: Request, authorization: str = Heade
         raise HTTPException(502, 'Decision backend failed; no partial results accepted') from None
     finally:
         state.lock.release()
+
+
+@router.post('/v1/screen/one')
+def screen_single_document(req: SingleScreenRequest, request: Request, authorization: str = Header(default='')):
+    return screen_sync(req.to_screen_request(), request, authorization)
+
+
+@router.get('/v1/screen/jobs')
+def list_screen_jobs(response: Response, request: Request, authorization: str = Header(default='')):
+    _require_key(request, authorization)
+    response.headers['Cache-Control'] = 'no-store'
+    return {
+        'scope': 'process_local_in_memory',
+        'jobs': request.app.state.jobs.list_jobs(expected_format='screen'),
+    }
 
 
 @router.post('/v1/screen/jobs', status_code=202)

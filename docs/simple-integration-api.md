@@ -63,11 +63,15 @@ curl -X POST http://127.0.0.1:9012/v1/screen/jobs \
   -H "Content-Type: application/json" \
   -d '{"documents":[...],"requirements":[...]}'
 
-# 2) 查進度（含 processed_documents / total_documents / progress_percent）
+# 2) 查單筆進度（含 processed_documents / total_documents / progress_percent）
 curl -H "Authorization: Bearer $DME_API_KEY" \
   http://127.0.0.1:9012/v1/screen/jobs/<job_id>
 
-# 3) 完成後取扁平 matches 結果（未完成回 409）
+# 2b) 列出目前記憶體內之 screen 任務（依建立順序由新到舊）
+curl -H "Authorization: Bearer $DME_API_KEY" \
+  http://127.0.0.1:9012/v1/screen/jobs
+
+# 3) 完成後取扁平 matches 結果（未完成回 409；亦可改取 /result.xlsx 下載 Excel）
 curl -H "Authorization: Bearer $DME_API_KEY" \
   http://127.0.0.1:9012/v1/screen/jobs/<job_id>/result
 
@@ -76,12 +80,29 @@ curl -X POST -H "Authorization: Bearer $DME_API_KEY" \
   http://127.0.0.1:9012/v1/screen/jobs/<job_id>/cancel
 ```
 
+## 2b. 單篇便利端點：`POST /v1/screen/one`
+
+若呼叫端每次只送單篇文件對多條要項，可直接使用扁平欄位 `document_id` + `document_text`（無須外層 `documents[]` 陣列，其餘驗證、長文自動切窗與扁平 `matches` 回應與 `/v1/screen` 完全一致）：
+
+```bash
+curl -X POST http://127.0.0.1:9012/v1/screen/one \
+  -H "Authorization: Bearer $DME_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "document_id": "DOC-001",
+    "document_text": "單篇文件內容...",
+    "requirements": [
+      {"id": "REQ-001", "text": "比對要項內容..."}
+    ]
+  }'
+```
+
 ## 3. 完整端點同步升級：`POST /v1/matches` 與 `POST /v1/jobs`
 
 既有的完整端點現在也向後相容支援：
 - `requirements[]` 可直接傳極簡 `{"id": "REQ-001", "text": "比對要項內容..."}`（自動對應 `raw_direct` 路徑，不自動推定單位分工），亦可與原本的結構化 `aspects` 要項混用。
 - `document_mode` 新增 `"auto"`（維持預設 `"whole"` 以保持既有相容性）。
-- `POST /v1/jobs` 同步放寬至受控大批次上限（`1,000` 篇文件／`100,000` 實際 `window × aspect` 配對），並與 `/v1/screen/jobs` 共用單一進程內佇列與鎖、但依 `result_format` 隔離查詢路徑。
+- `POST /v1/jobs` 同步放寬至受控大批次上限（`1,000` 篇文件／`100,000` 實際 `window × aspect` 配對），新增 `GET /v1/jobs` 列出進行中與近期任務、以及 `GET /v1/jobs/{job_id}/result.xlsx` 匯出 Excel；與 `/v1/screen/jobs` 共用單一進程內佇列與鎖、但依 `result_format` 隔離查詢路徑。
 
 ## 限制
 - 非同步任務佇列仍為進程內記憶體（重啟服務即清除），最多保留有限的進行中與已完成任務（見 `dme/jobs.py`）。
