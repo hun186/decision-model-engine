@@ -79,19 +79,32 @@ def read_workbook(path,question_batch=10,threshold=.8,question_language='zh',doc
     finally: wb.close()
 
 def results_workbook(result):
+    if not isinstance(result,dict) or ('results' not in result and 'matches' not in result):
+        raise ValueError('expected results or matches in result payload')
     wb=Workbook();wb.remove(wb.active)
-    def decisions():
-        for d in result['results']:
-            for a in d['decisions']:
-                yield (d['document_id'],a['requirement_id'],a['aspect_id'],a['score'],a['status'],json.dumps(a['units'],ensure_ascii=False))
+    if 'matches' in result:
+        def decisions():
+            for m in result['matches']:
+                yield (m['document_id'],m['requirement_id'],'overall',m['score'],m['status'],'[]')
+        def evidence():
+            for m in result['matches']:
+                for e in m.get('evidence_candidates',[]):
+                    yield (m['document_id'],m['requirement_id'],'overall',e['char_start'],e['char_end'],e['score'],e['text'])
+        skip_key='matches'
+    else:
+        def decisions():
+            for d in result['results']:
+                for a in d['decisions']:
+                    yield (d['document_id'],a['requirement_id'],a['aspect_id'],a['score'],a['status'],json.dumps(a['units'],ensure_ascii=False))
+        def evidence():
+            for d in result['results']:
+                for a in d['decisions']:
+                    for e in a.get('evidence_candidates',[]):
+                        yield (d['document_id'],a['requirement_id'],a['aspect_id'],e['char_start'],e['char_end'],e['score'],e['text'])
+        skip_key='results'
     write_sheet(wb,'Decisions',('document_id','requirement_id','aspect_id','score','status','units'),decisions())
-    def evidence():
-        for d in result['results']:
-            for a in d['decisions']:
-                for e in a.get('evidence_candidates',[]):
-                    yield (d['document_id'],a['requirement_id'],a['aspect_id'],e['char_start'],e['char_end'],e['score'],e['text'])
     write_sheet(wb,'CandidateEvidence',('document_id','requirement_id','aspect_id','char_start','char_end','score','text'),evidence())
-    write_sheet(wb,'Metadata',('field','value'),((k,json.dumps(v,ensure_ascii=False)) for k,v in result.items() if k!='results'))
+    write_sheet(wb,'Metadata',('field','value'),((k,json.dumps(v,ensure_ascii=False)) for k,v in result.items() if k!=skip_key))
     return wb
 
 def main():
