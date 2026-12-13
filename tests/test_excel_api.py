@@ -148,3 +148,16 @@ def test_job_and_screen_job_result_excel_export(monkeypatch):
         srows = list(swb['Decisions'].iter_rows(values_only=True))
         assert srows[1][0] == 'S-DOC' and srows[1][1] == 'S-REQ' and srows[1][2] == 'overall'
         swb.close()
+
+        # 3) XML-illegal control characters (e.g. form-feed '\x0c') must return 422, not 500.
+        illegal_req = sample_structured_request()
+        illegal_req['documents'][0]['text'] = 'PDF copied text\x0cpage 2'
+        assert c.post('/v1/excel/template', json=illegal_req, headers=auth).status_code == 422
+
+        illegal_job = c.post(
+            '/v1/jobs',
+            json={**illegal_req, 'document_mode': 'chunked', 'chunk_chars': 1000, 'chunk_overlap': 100},
+            headers=auth,
+        ).json()['job_id']
+        assert await_terminal(c, f'/v1/jobs/{illegal_job}', auth)['status'] == 'completed'
+        assert c.get(f'/v1/jobs/{illegal_job}/result.xlsx', headers=auth).status_code == 422

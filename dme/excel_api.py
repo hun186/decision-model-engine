@@ -112,12 +112,13 @@ async def import_excel(
 def export_template_excel(req: MatchRequest, request: Request, authorization: str = Header(default='')):
     _require_key(request, authorization)
     excel_io = _excel_io()
+    from openpyxl.utils.exceptions import IllegalCharacterError
     try:
         wb = excel_io.workbook_from_request(req)
-    except ValueError:
+    except (ValueError, IllegalCharacterError):
         raise HTTPException(
             422,
-            'Request cannot be represented as structured Excel template (raw requirements or cell > 32767 chars)',
+            'Request cannot be represented as structured Excel template (raw requirements, illegal XML control characters, or cell > 32767 chars)',
         ) from None
     return _workbook_response(wb, 'dme-template.xlsx')
 
@@ -125,6 +126,7 @@ def export_template_excel(req: MatchRequest, request: Request, authorization: st
 def _job_result_excel(job_id: str, expected_format: str, request: Request, authorization: str) -> Response:
     _require_key(request, authorization)
     excel_io = _excel_io()
+    from openpyxl.utils.exceptions import IllegalCharacterError
     try:
         result = request.app.state.jobs.result(job_id, expected_format=expected_format)
     except KeyError:
@@ -133,8 +135,8 @@ def _job_result_excel(job_id: str, expected_format: str, request: Request, autho
         raise HTTPException(409, 'Complete result unavailable') from None
     try:
         wb = excel_io.results_workbook(result)
-    except ValueError:
-        raise HTTPException(422, 'Result exceeds Excel cell limit; export JSON instead') from None
+    except (ValueError, IllegalCharacterError):
+        raise HTTPException(422, 'Result cannot be represented in Excel (cell limit or illegal XML control characters); export JSON instead') from None
     return _workbook_response(wb, 'dme-results.xlsx')
 
 
