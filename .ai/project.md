@@ -9,7 +9,7 @@
 - 已導入框架 Commit SHA：`7962d0b099e00fa29cb7b9a5f11273fed5d28c03`（tag `v1.0.0`）
 - 初始化狀態：`INITIALIZED`
 - 最後查證日期：`2026-12-13` (UTC)
-- 查證基準：repo `hun186/decision-model-engine`，branch `main`，base HEAD `670b0fb1cbcb4c432bb8992cc2ef743d7b8e15c1`（於 `chore/install-aarm` PR 交付並併入 `main`）
+- 查證基準：repo `hun186/decision-model-engine`，branch `main`，安裝基準 HEAD `670b0fb1cbcb4c432bb8992cc2ef743d7b8e15c1`（PR #85 已合併）；主要入口更新查證基準 `1e8564dd4dea0692f8d85fb64689186552504495`
 - 維護責任：`待確認`
 
 ## 一句話目的
@@ -70,7 +70,7 @@ Decision Model Engine (DME) 是一個獨立、API-first 且 local-first 的多�
 
 | 入口類型 | 路徑／命令 | 用途 | 狀態 |
 | --- | --- | --- | --- |
-| HTTP API + Demo UI | `uvicorn dme.api:app --host 127.0.0.1 --port 9012` | DME 主服務（`/health`, `/v1/runtime`, `/v1/matches`, `/v1/requirements/compile`, `/v1/jobs*`, `/demo*`） | Active（需 `DME_API_KEY`） |
+| HTTP API + Demo UI | `uvicorn dme.api:app --host 127.0.0.1 --port 9012` | DME 主服務（`/health`, `/v1/runtime`, `/v1/matches`, `/v1/requirements/compile`, `/v1/jobs*`, `/v1/screen*`, `/v1/excel/*`, `/demo*`） | Active（需 `DME_API_KEY`） |
 | 模型 Wrapper API | `dme/clef_server.py`（由 `scripts/launch_clef.sh` 啟動） | Clef-Flash 9B BF16 CUDA SystemOne `/v1/systemone` wrapper | Active（真實 GPU 驗收待補） |
 | 基礎與配對基準 CLI | `python -m dme.benchmark`, `dme.acceptance`, `dme.compare_models`, `dme.preflight` | Kev／Clef 單機與配對基準及身分預檢 | Active |
 | H100 原生矩陣 CLI | `python -m dme.native_matrix`, `dme.native_matrix_summary`, `dme.ollama_capabilities` | 多模型原生矩陣、續跑、ETA、彙總與 Ollama 能力探測 | Active |
@@ -106,7 +106,7 @@ Decision Model Engine (DME) 是一個獨立、API-first 且 local-first 的多�
 - **專案專屬交付閘門（源自 `.ai/decisions.md`）**：每輪自主開發上限 10 PR；合併前須確認精確當前 PR HEAD SHA、Hosted CI（CPU + Browser E2E）成功、該精確 SHA 的官方 Codex Code Review 完成且無未解 finding／thread、無衝突並以 expected HEAD SHA 合併。禁止繞過閘門或捏造測試結果。
 - **證據誠實原則**：絕不將 CPU mock、合成標籤或測試替身（test double）當成真實 GPU／模型推論品質或正式業務準確率。
 - **安全與範圍邊界**：未另行授權前，禁止正式環境部署、正式敏感資料存取、外部教師模型傳輸或模型訓練；遠端一般服務端點強制 HTTPS，禁止經由基準內網 HTTP 傳送 API key。
-- **既有 PR 協調**：查證當下遠端已有 OPEN PR #84（`feat/h100-text-sequential-suite`），涉及 `.ai/backlog.md`，後續合併須留意衝突調解。
+- **PR 協調**：開工及寫入前依 `.ai/COLLABORATION.md` 核對實際 refs、OPEN PR 與變更範圍；即時狀態見 `status.md`／`handoff.md`（以 GitHub 實際狀態為準）。
 
 ## 待確認事項
 
