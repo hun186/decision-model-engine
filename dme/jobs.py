@@ -23,6 +23,8 @@ class Job:
     result_format: str='match'
     result_formatter: Callable[[dict],dict]|None=None
     seq: int=0
+    submitted_at: float=field(default_factory=monotonic)
+    started_at: float|None=None
 
 class Jobs:
     def __init__(self,backend,backend_lock,max_active=3,max_finished=5,ttl=1800,*,policy=None):
@@ -56,11 +58,17 @@ class Jobs:
             return self._snapshot(j)
 
     def _snapshot(self,j):
+        now=j.finished if j.finished is not None else monotonic()
+        queue_end=j.started_at if j.started_at is not None else now
+        queue_seconds=round(max(0.0,queue_end-j.submitted_at),3)
+        execution_seconds=round(max(0.0,now-j.started_at),3) if j.started_at is not None else None
         pct=round(j.processed_documents*100.0/j.total_documents,2) if j.total_documents else 0.0
         return {'job_id':j.id,'status':j.status,'processed_documents':j.processed_documents,
                 'total_documents':j.total_documents,'progress_percent':pct,
                 'result_available':j.status=='completed','result_format':j.result_format,
-                'cancellation_requested':j.cancel.is_set()}
+                'cancellation_requested':j.cancel.is_set(),
+                'queue_seconds':queue_seconds,'execution_seconds':execution_seconds,
+                'age_seconds':round(max(0.0,now-j.submitted_at),3)}
 
     def list_jobs(self,*,expected_format=None):
         with self.lock:
@@ -108,8 +116,9 @@ class Jobs:
                     acquired=True;break
             if not acquired or j.cancel.is_set():
                 self._finish(j,'cancelled');return
-            with self.lock: j.status='running'
-            start=monotonic();combined=None
+            with self.lock:
+                j.started_at=monotonic();j.status='running'
+            start=j.started_at;combined=None
             width=self.policy.effective_width
             for i in range(0,len(req.documents),width):
                 if j.cancel.is_set(): break

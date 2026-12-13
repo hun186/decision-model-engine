@@ -21,7 +21,7 @@
 | `DME-008` | P1 | Partial / Open | 整合 `/demo` UI、`auto` 切窗與 `/v1/screen/jobs` 模式（PR #12/#88 `eed6e12b`）、瀏覽器 E2E PASS（test double） | 真實模型接線之 demo 展示待驗收 |
 | `DME-009` | P1 | Partial / Open | 顯式章節編譯器（PR #8）與 raw-direct 整體相關性（PR #16）已併入 | 非受限語意編譯器與經審查之教師 LLM 整合仍待規劃（禁止未授權外部傳輸） |
 | `DME-010` | P1 | Partial / Open | 字元切窗、`auto` 切窗、可選證據稽核／分組／共用／補救（PR #9/#19/#21/#28–#37/#86）已併入 | 經校準之語意證據、token-aware 自適應切分與真實語料診斷重跑待驗證 |
-| `DME-012` | P1 | Partial / Open | 進程內受限非同步任務、進度、合作式取消與列表查詢（PR #11/#86/#90）已併入 | 重啟可恢復持久化與多使用者隔離待另行授權（`KI-002`） |
+| `DME-012` | P1 | Partial / Open | 進程內受限非同步任務、進度、合作式取消與列表查詢（PR #11/#86/#90）與 Web 既有任務接續（PR #92）已併入 | 候選：排隊／執行／總耗時觀測（`feat/job-timing-observation`），待 CI/Review；ETA 尚未實測。重啟可恢復持久化與多使用者隔離待另行授權（`KI-002`） |
 | `DME-013` | P1 | Partial / Open | YAML 模型設定檔、離線 GLM 清冊、服務執行預算、端點池、身分預檢與觀測（PR #20/#23/#24/#26/#27）已併入 | 跨進程／跨專案 GPU 準入控管、自適應派送與內網 HTTP 安全審查仍待完成 |
 | `DME-015` | P1 | Partial / Open | 共用切窗批次、離線校準、結構建議與生成研究基線 B–E（PR #32–#55，research-only）已併入 | 經獨立驗收的自適應級聯策略；未校準低分禁止自動永久拒絕或自動啟用 |
 | `DME-016` | P2 | Partial / Open | 根路徑 `/demo` 導向與 `/health`、`/v1/runtime` 已實作 | 操作員便利 Conda 啟動腳本待實作（不放寬遠端 HTTP 安全策略） |

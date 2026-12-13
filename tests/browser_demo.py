@@ -50,6 +50,7 @@ def main():
                 page.locator('#mode').select_option('chunked')
                 page.locator('#run').click()
                 expect(page.locator('#status')).to_have_text('已取得實際 API 結果',timeout=30000)
+                expect(page.locator('#jobtiming')).to_contain_text('總耗時：')
                 expect(page.locator('#rows tr')).to_have_count(4)
                 assert '候選' in page.locator('#rows').inner_text()
                 expect(page.locator('#export')).to_be_enabled()
@@ -74,6 +75,7 @@ def main():
                 assert page.locator('#mode').input_value()=='auto'
                 page.locator('#run').click()
                 expect(page.locator('#status')).to_have_text('已取得實際 API 結果',timeout=30000)
+                expect(page.locator('#jobtiming')).to_contain_text('總耗時：')
                 expect(page.locator('#rows tr')).to_have_count(6)
                 with page.expect_download() as event2:page.locator('#export').click()
                 simple_result=json.loads(Path(event2.value.path()).read_text(encoding='utf-8'))
@@ -90,6 +92,7 @@ def main():
                 page.locator('#jobpick').select_option(match_id)
                 page.locator('#attachjob').click()
                 expect(page.locator('#status')).to_have_text('已取得實際 API 結果',timeout=30000)
+                expect(page.locator('#jobtiming')).to_contain_text('總耗時：')
                 expect(page.locator('#rows tr')).to_have_count(4)
                 assert '原始提交內容未取回' in page.locator('#docs').text_content()
                 page.locator('#apimode').select_option('screen')
@@ -101,6 +104,7 @@ def main():
                 page.locator('#jobpick').select_option(screen_id)
                 page.locator('#attachjob').click()
                 expect(page.locator('#status')).to_have_text('已取得實際 API 結果',timeout=30000)
+                expect(page.locator('#jobtiming')).to_contain_text('總耗時：')
                 expect(page.locator('#rows tr')).to_have_count(6)
                 with page.expect_download() as attached_ev:page.locator('#exportxlsx').click()
                 assert Path(attached_ev.value.path()).read_bytes()[:2]==b'PK'

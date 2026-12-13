@@ -1,11 +1,11 @@
 # Active handoff
 
-- **Task ID**: none active（本輪已完成 PR #84–#91 與本維護 PR `docs/aarm-knowledge-maintenance`）
+- **Task ID**: DME-012 timing observation candidate (session: chat connector; branch `feat/job-timing-observation`; review pending)
 - **Target repo**: `hun186/decision-model-engine`
-- **Target branch / Verified `main` HEAD SHA**: `main` @ `1e8564dd4dea0692f8d85fb64689186552504495`（維護更新透過 `docs/aarm-knowledge-maintenance` PR 持久化）
+- **Target branch / Verified `main` HEAD SHA**: `main` @ `2956c0a6e3185e75767b65c8a536872ad3854aae` (PR #92 merged)
 - **Framework source**: `hun186/ai-project-md-template` @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`（tag `v1.0.0`）
-- **Updated UTC**: `2026-12-13T09:50:00Z`
-- **Open PRs**: 僅本維護 PR 待合併
+- **Updated UTC date**: 2026-12-13
+- **Open PRs**: timing candidate to be submitted; exact PR/head in GitHub. Other open PRs absent at start.
 - **Remote branch hygiene**: `delete_branch_on_merge: true` 已啟用；3 個經唯讀稽核且獲使用者核准之歷史分支（`feat/request-model-usage` `619ce2ad`、`feat/native-quality-dual-worker` `91bd4be3`、`data/d3-maritime-pilot40` `b6985cb3`）皆已刪除，遠端僅剩 `main`。
 - **Local Framework Log status**: 已依使用者核准與 `.ai/FRAMEWORK_LOG.md` 於本機以 `NORMAL` 模式啟用 `.ai/logs/framework/`（僅記錄授權、不含刪除授權），透過 repo-local `.git/info/exclude` 排除，不提交 Git、不自動上傳、不建外部服務；暫不初始化 `.ai/resource-profile.md`。
 - **Observation baseline & AARM feedback**: 見 `docs/aarm-v1-observation-baseline.md`（保存改良前非敏感觀測基準與 4 類中央回饋摘要；未實測 Token／時間／成本一律標 `UNKNOWN`）。
@@ -19,6 +19,7 @@
   7. **PR #90**（merged `1c29515d`）：新增 `POST /v1/screen/one`、`GET /v1/screen/jobs`、`GET /v1/jobs`（538 CPU tests PASS）。
   8. **AARM Knowledge Maintenance PR (`docs/aarm-knowledge-maintenance`)**：保全式歸檔 `.ai/backlog.md` 歷史段落、同步現況文件、新增 `ADR-0006`、啟用本地 `NORMAL` Framework Log 並保存非敏感觀測基準與中央回饋摘要。
 - **Next options**:
+  - Check exact-head CPU and Browser CI and official review for job timing candidate; new tests authored but not locally executed. No local framework log access in connector session. See evidence.md for verified PR #92.
   - 待授權 H100 主機就緒時執行 `python -m dme.h100_text_suite` 實機評測與 D3 Pilot40 後續高解析度雙審研究。
   - 依實際外部串接需求擴充 API（如持久佇列、認證／多租戶、歷史設計原件 `KI-004` 移轉）。
 - **Authorization & operating boundary**:
