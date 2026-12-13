@@ -7,6 +7,7 @@
 | 檔案 | 內容範圍 | 歸檔日期 | 來源 active 文件 | 讀取時機 |
 | --- | --- | --- | --- | --- |
 | `memory-2026-12-early.md` | 2026-12-08 至 2026-12-10 之 PR #1–#78 歷史 checkpoint、操作員 PoC／Stress40／Magnitude B–D／H100 探測與早期 D3 紀錄（原暫行 `.ai/memory.md` 原樣搬移） | 2026-12-13 | `.ai/memory.md` | 需追溯 PR #1–#78 歷史 SHA、早期 CI run ID 或早期實測數據時 |
+| `backlog-2026-12-early.md` | 2026-12-08 至 2026-12-11 之 PR #1–#84 階段性 backlog 進度段落（原 `.ai/backlog.md` 第 22–96 行原樣搬移） | 2026-12-13 | `.ai/backlog.md` | 需追溯早期 PR #1–#84 各階段候選與收斂脈絡時 |
 
 ## 歸檔原則
 
