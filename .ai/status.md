@@ -1,12 +1,12 @@
 # Current status
 - Initialization: INITIALIZED
-- Verified base SHA: 2956c0a6e3185e75767b65c8a536872ad3854aae (main; PR #92 merged)
-- Current task IDs: DME-012 — job timing observation (candidate branch `feat/job-timing-observation`, CI/Review pending)
+- Verified base SHA: f1f033e519aecc9c037aa7993bcb4263423e99d1 (main; PR #95 merged)
+- Current task IDs: DME-012 — baseline work observation (candidate branch `feat/job-workload-observation`, CI/Review pending)
 - Focus:
-  - PR #92 merged: demo job reattachment, exact-head Hosted CPU/Browser PASS and official Codex Review CLEAN; see evidence.md. New candidate separates queue, execution and total elapsed durations; no ETA or durability claim.
+  - PR #92 merged: demo job reattachment, exact-head Hosted CPU/Browser PASS and official Codex Review CLEAN; see evidence.md. PR #95 merged, exact-head CPU/Browser PASS and Codex CLEAN; candidate adds baseline window-pair work/rate observation. No ETA or durability claim.
   - 已完成並合併 PR #84–#91，且已依使用者核准刪除剩餘 3 個已完全被 `main` 涵蓋的歷史遠端分支；目前遠端僅保留乾淨的 `main`（`delete_branch_on_merge: true`）。
   - 已完成 `.ai/backlog.md` 歷史段落保全式歸檔（`.ai/archive/backlog-2026-12-early.md`）、同步 `project.md`/`architecture.md`/`known_issues.md`/`workflows.md`/`decisions.md`（`ADR-0006`），並保存改良前非敏感觀測基準與 AARM 回饋摘要（`docs/aarm-v1-observation-baseline.md`）。
   - 已依 `.ai/FRAMEWORK_LOG.md` 於本機以 `NORMAL` 模式啟用 `.ai/logs/framework/`（僅記錄授權、由 `.git/info/exclude` 排除、不提交 Git、不含刪除授權）；暫不初始化 `.ai/resource-profile.md`。
   - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
-- Next action: verify timing candidate exact HEAD CI/Review; H100 P0 remains pending.
+- Next action: verify workload candidate exact HEAD CI/Review; H100 P0 remains pending.
 - Updated UTC date: 2026-12-13
