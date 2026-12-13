@@ -3,7 +3,7 @@ import hmac
 from contextlib import asynccontextmanager
 from threading import Lock
 from fastapi import FastAPI, HTTPException, Header, Response
-from .core import configured_backend, MatchRequest, match
+from .core import configured_backend, AsyncMatchRequest, MatchRequest, match
 from .batch_dispatch import PayloadLimitError
 from .jobs import Jobs
 from .service_budget import ServicePolicy, BudgetedBackend
@@ -55,7 +55,9 @@ def matches(req: MatchRequest, authorization: str=Header(default='')):
     finally: app.state.lock.release()
 
 from .web import router as demo_router
+from .simple_api import router as simple_router
 app.include_router(demo_router)
+app.include_router(simple_router)
 
 from pydantic import BaseModel, Field
 from datetime import date
@@ -92,27 +94,27 @@ def require_job_key(authorization):
         raise HTTPException(401,'Unauthorized')
 
 @app.post('/v1/jobs',status_code=202)
-def submit_job(req: MatchRequest, authorization: str=Header(default='')):
+def submit_job(req: AsyncMatchRequest, authorization: str=Header(default='')):
     require_job_key(authorization)
-    try:return app.state.jobs.submit(req)
+    try:return app.state.jobs.submit(req,result_format='match')
     except OverflowError:raise HTTPException(429,'Job queue full') from None
     except ValueError:raise HTTPException(422,'Question batch exceeds backend limit') from None
 
 @app.get('/v1/jobs/{job_id}')
 def job_status(job_id: str, authorization: str=Header(default='')):
     require_job_key(authorization)
-    try:return app.state.jobs.status(job_id)
+    try:return app.state.jobs.status(job_id,expected_format='match')
     except KeyError:raise HTTPException(404,'Job not found') from None
 
 @app.get('/v1/jobs/{job_id}/result')
 def job_result(job_id: str, authorization: str=Header(default='')):
     require_job_key(authorization)
-    try:return app.state.jobs.result(job_id)
+    try:return app.state.jobs.result(job_id,expected_format='match')
     except KeyError:raise HTTPException(404,'Job not found') from None
     except RuntimeError:raise HTTPException(409,'Complete result unavailable') from None
 
 @app.post('/v1/jobs/{job_id}/cancel',status_code=202)
 def cancel_job(job_id: str, authorization: str=Header(default='')):
     require_job_key(authorization)
-    try:return app.state.jobs.cancel_job(job_id)
+    try:return app.state.jobs.cancel_job(job_id,expected_format='match')
     except KeyError:raise HTTPException(404,'Job not found') from None

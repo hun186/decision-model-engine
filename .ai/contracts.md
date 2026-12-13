@@ -32,19 +32,21 @@
 
 - 類型：HTTP REST API（FastAPI）+ HTML Demo
 - 狀態：`Stable`（PoC `0.1.0`）
-- 權威定義：`dme/api.py`, `dme/core.py`, `dme/jobs.py`, `dme/web.py`
-- Producer／Owner：`dme/api.py`
-- Consumer：本機測試、`/demo` 瀏覽器前端、操作員 curl／腳本
+- 權威定義：`dme/api.py`, `dme/simple_api.py`, `dme/core.py`, `dme/jobs.py`, `dme/web.py`
+- Producer／Owner：`dme/api.py`, `dme/simple_api.py`
+- Consumer：本機測試、`/demo` 瀏覽器前端、操作員與外部子系統服務串接
 - 端點一覽：
   - `GET /health`：不需認證，回傳 `{"status": "process_alive", "model_readiness": "not_checked"}`。
   - `GET /v1/runtime`：需 Bearer 認證，回傳進程內並發寬度、預設批次、題目上限、忙碌狀態與呼叫觀測。
-  - `POST /v1/matches`：需 Bearer 認證，輸入 `MatchRequest`，回傳同步多面向匹配結果（與可選證據／用量區塊）。
+  - `POST /v1/matches`：需 Bearer 認證，輸入 `MatchRequest`（支援結構化要項與 `{"id", "text"}` 簡寫、支援 `document_mode: whole | chunked | auto`），回傳同步多面向匹配結果。
+  - `POST /v1/screen`：需 Bearer 認證，對外極簡同步篩選端點（僅需 `documents[].{id,text}` 與 `requirements[].{id,text}`，預設 `document_mode: "auto"`，禁止未知欄位，回傳扁平 `matches` 列表）。
   - `POST /v1/requirements/compile`：需 Bearer 認證，輸入 `CompileRequest`（`mode: explicit_sections | raw_direct`），回傳編譯後要項與 `source_spans`。
-  - `POST /v1/jobs`（202）、`GET /v1/jobs/{job_id}`、`GET /v1/jobs/{job_id}/result`、`POST /v1/jobs/{job_id}/cancel`（202）：需 Bearer 認證，進程內受限非同步匹配。
+  - `POST /v1/jobs`（202）、`GET /v1/jobs/{job_id}`、`GET /v1/jobs/{job_id}/result`、`POST /v1/jobs/{job_id}/cancel`（202）：需 Bearer 認證，進程內受控大批次非同步匹配（`AsyncMatchRequest`，上限 1,000 篇／100,000 實際配對；查詢回傳 `progress_percent` 與 `result_format: "match"`）。
+  - `POST /v1/screen/jobs`（202）、`GET /v1/screen/jobs/{job_id}`、`GET /v1/screen/jobs/{job_id}/result`、`POST /v1/screen/jobs/{job_id}/cancel`（202）：需 Bearer 認證，對外極簡大批次非同步篩選（上限 1,000 篇／100,000 實際配對，與 `/v1/jobs` 共用佇列／鎖但依 `result_format: "screen"` 隔離，完成後回傳扁平 `matches`）。
   - `GET /demo`, `/demo/input`, `/demo/scale`, `/demo/requirements-text`：示範介面與合成範例載入。
-- 驗證與約束：`documents` 1–100 篇（`whole` 模式單文 ≤24,000 字元，最大 120,000 字元需切窗）、`requirements` 1–100 條、每條 `aspects` 1–100 個、單次同步 ≤10,000 實際 window×aspect 配對、`threshold` `(0.5, 1.0]`。
-- 錯誤語意：`401` 未授權、`404` 任務不存在、`409` 結果未就緒、`422` 驗證／批次／payload 超限、`429` worker 忙碌或佇列滿、`502` 上游後端失敗。
-- 契約測試：`tests/test_poc.py`, `tests/test_jobs.py`, `tests/test_web.py`, `tests/test_raw_requirement.py`, `tests/test_requirement_text.py`, `tests/test_service_budget.py`, `tests/browser_demo.py`。
+- 驗證與約束：同步上限 1–100 篇文件、≤10,000 實際 window×aspect 配對；非同步上限 1–1,000 篇文件、≤100,000 實際配對且單篇 ≤10,000 配對；`whole` 模式單文 ≤24,000 字元（`auto` 超過 24,000 字自動切窗，最大 120,000 字元）；`requirements` 1–100 條、`threshold` `(0.5, 1.0]`。
+- 錯誤語意：`401` 未授權、`404` 任務不存在（含跨格式隔離查詢）、`409` 結果未就緒、`422` 驗證／批次／payload 超限、`429` worker 忙碌或佇列滿、`502` 上游後端失敗。
+- 契約測試：`tests/test_poc.py`, `tests/test_jobs.py`, `tests/test_simple_api.py`, `tests/test_web.py`, `tests/test_raw_requirement.py`, `tests/test_requirement_text.py`, `tests/test_service_budget.py`, `tests/browser_demo.py`。
 
 ### `CONTRACT-002` — SystemOne 上游推論契約
 

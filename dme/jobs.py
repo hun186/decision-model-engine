@@ -1,4 +1,5 @@
 """Bounded process-local job queue for the demonstration service."""
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass,field
 from threading import Event,Lock
@@ -19,6 +20,8 @@ class Job:
     cancel: Event=field(default_factory=Event)
     result: dict|None=None
     finished: float|None=None
+    result_format: str='match'
+    result_formatter: Callable[[dict],dict]|None=None
 
 class Jobs:
     def __init__(self,backend,backend_lock,max_active=3,max_finished=5,ttl=1800,*,policy=None):
@@ -37,39 +40,48 @@ class Jobs:
         for j in remaining[:max(0,len(remaining)-self.max_finished)]:
             self.jobs.pop(j.id,None)
 
-    def submit(self,req):
+    def submit(self,req,*,result_format='match',result_formatter=None):
         with self.lock:
             self._prune()
             if self.closed or sum(j.status not in TERMINAL for j in self.jobs.values())>=self.max_active:
                 raise OverflowError('queue full or unavailable')
             req=self.policy.prepare(req,self.backend)
-            j=Job(uuid4().hex,len(req.documents));self.jobs[j.id]=j
+            j=Job(uuid4().hex,len(req.documents),result_format=result_format,result_formatter=result_formatter)
+            self.jobs[j.id]=j
             try: self.pool.submit(self._work,j,req)
             except Exception:
                 self.jobs.pop(j.id,None);raise
             return self._snapshot(j)
 
     def _snapshot(self,j):
+        pct=round(j.processed_documents*100.0/j.total_documents,2) if j.total_documents else 0.0
         return {'job_id':j.id,'status':j.status,'processed_documents':j.processed_documents,
-                'total_documents':j.total_documents,'result_available':j.status=='completed',
+                'total_documents':j.total_documents,'progress_percent':pct,
+                'result_available':j.status=='completed','result_format':j.result_format,
                 'cancellation_requested':j.cancel.is_set()}
 
-    def status(self,key):
-        with self.lock:
-            self._prune()
-            return self._snapshot(self.jobs[key])
+    def _get(self,key,expected_format=None):
+        j=self.jobs[key]
+        if expected_format is not None and j.result_format!=expected_format:
+            raise KeyError(key)
+        return j
 
-    def result(self,key):
+    def status(self,key,*,expected_format=None):
         with self.lock:
             self._prune()
-            j=self.jobs[key]
+            return self._snapshot(self._get(key,expected_format))
+
+    def result(self,key,*,expected_format=None):
+        with self.lock:
+            self._prune()
+            j=self._get(key,expected_format)
             if j.status!='completed': raise RuntimeError('result unavailable')
             return j.result
 
-    def cancel_job(self,key):
+    def cancel_job(self,key,*,expected_format=None):
         with self.lock:
             self._prune()
-            j=self.jobs[key]
+            j=self._get(key,expected_format)
             if j.status not in TERMINAL: j.cancel.set()
             return self._snapshot(j)
 
@@ -109,7 +121,8 @@ class Jobs:
             if j.cancel.is_set(): self._finish(j,'cancelled')
             elif combined is not None and j.processed_documents==j.total_documents:
                 combined['elapsed_seconds']=monotonic()-start
-                self._finish(j,'completed',combined)
+                final_result=j.result_formatter(combined) if j.result_formatter is not None else combined
+                self._finish(j,'completed',final_result)
             else: self._finish(j,'failed')
         except Exception:
             # Neither exception text nor partial decisions enter the public job record.
