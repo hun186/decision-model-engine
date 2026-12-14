@@ -70,6 +70,16 @@ class Jobs:
         elapsed=now-j.started_at if j.started_at is not None else None
         rate=(round(j.completed_window_pairs/elapsed,3)
               if elapsed is not None and elapsed>=1 and j.completed_window_pairs else None)
+        # A provisional current-job estimate, not a calibrated model or queue ETA.
+        # Use unrounded observations and only credit fully accepted groups.
+        remaining=j.total_window_pairs-j.completed_window_pairs
+        estimate=None
+        if j.status=='completed':
+            estimate=0.0
+        elif (j.status=='running' and not j.cancel.is_set() and
+              elapsed is not None and elapsed>=1 and
+              j.completed_window_pairs>0 and remaining>0):
+            estimate=round(elapsed*remaining/j.completed_window_pairs,1)
         work_pct=round(j.completed_window_pairs*100.0/j.total_window_pairs,2) if j.total_window_pairs else 0.0
         pct=round(j.processed_documents*100.0/j.total_documents,2) if j.total_documents else 0.0
         return {'job_id':j.id,'status':j.status,'processed_documents':j.processed_documents,
@@ -79,7 +89,8 @@ class Jobs:
                 'queue_seconds':queue_seconds,'execution_seconds':execution_seconds,
                 'age_seconds':round(max(0.0,now-j.submitted_at),3),
                 'total_window_pairs':j.total_window_pairs,'completed_window_pairs':j.completed_window_pairs,
-                'window_pair_progress_percent':work_pct,'window_pairs_per_second':rate}
+                'window_pair_progress_percent':work_pct,'window_pairs_per_second':rate,
+                'estimated_remaining_seconds':estimate}
 
     def list_jobs(self,*,expected_format=None):
         with self.lock:

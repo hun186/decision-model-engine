@@ -163,6 +163,7 @@ def test_window_pair_workload_tracks_complete_groups_not_document_percentage():
         assert initial['total_window_pairs']==expected>4
         assert initial['completed_window_pairs']==0
         assert initial['window_pairs_per_second'] is None
+        assert initial['estimated_remaining_seconds'] is None
         lock.release()
         held=False
         assert entered.wait(2)
@@ -172,11 +173,13 @@ def test_window_pair_workload_tracks_complete_groups_not_document_percentage():
         assert running['completed_window_pairs']==2
         assert running['window_pair_progress_percent']==round(200/expected,2)
         assert running['window_pairs_per_second']>0
+        assert running['estimated_remaining_seconds']>0
         release.set()
         done=await_terminal(q,key)
         assert done['status']=='completed'
         assert done['completed_window_pairs']==done['total_window_pairs']==expected
         assert done['window_pair_progress_percent']==100
+        assert done['estimated_remaining_seconds']==0
         assert q.result(key)['evaluated_window_pairs']==expected
         assert done['window_pairs_per_second']>0
         assert q.status(key)==done
@@ -209,4 +212,40 @@ def test_cancelled_inflight_group_does_not_credit_baseline_work():
         assert done['window_pairs_per_second'] is None
     finally:
         release.set()
+        q.close()
+
+
+def test_provisional_remaining_estimate_snapshot(monkeypatch):
+    from dme import jobs as module
+    from dme.jobs import Job
+    q=Jobs(Backend(),Lock())
+    clock=[10.0]
+    monkeypatch.setattr(module,'monotonic',lambda: clock[0])
+    j=Job('estimate',4,submitted_at=0.0,total_window_pairs=20)
+    try:
+        assert q._snapshot(j)['estimated_remaining_seconds'] is None
+        j.status='running'; j.started_at=10.0
+        j.completed_window_pairs=5
+        clock[0]=10.9
+        assert q._snapshot(j)['estimated_remaining_seconds'] is None
+        clock[0]=12.0
+        assert q._snapshot(j)['estimated_remaining_seconds']==6.0
+        # A long in-flight group increases the estimate; no promised countdown.
+        clock[0]=14.0
+        assert q._snapshot(j)['estimated_remaining_seconds']==12.0
+        j.completed_window_pairs=10
+        assert q._snapshot(j)['estimated_remaining_seconds']==4.0
+        j.cancel.set()
+        assert q._snapshot(j)['estimated_remaining_seconds'] is None
+        j.cancel.clear()
+        j.completed_window_pairs=20
+        # Result formatting can still be in flight after all baseline pairs.
+        assert q._snapshot(j)['estimated_remaining_seconds'] is None
+        for terminal in ('failed','cancelled','completed'):
+            j.status=terminal; j.finished=14.0
+            expected=0.0 if terminal=='completed' else None
+            assert q._snapshot(j)['estimated_remaining_seconds']==expected
+        clock[0]=50.0
+        assert q._snapshot(j)['estimated_remaining_seconds']==0.0
+    finally:
         q.close()

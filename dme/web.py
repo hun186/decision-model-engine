@@ -91,7 +91,7 @@ async function followJob(basePath,id,key,body){
  while(true){
   const s=await request(path,{headers});el("progress").max=s.total_documents;el("progress").value=s.processed_documents;
   el("jobtiming").textContent=s.queue_seconds==null?"":("排隊："+Number(s.queue_seconds).toFixed(1)+" 秒｜執行："+(s.execution_seconds==null?"尚未開始":Number(s.execution_seconds).toFixed(1)+" 秒")+"｜總耗時："+Number(s.age_seconds).toFixed(1)+" 秒");
-  el("jobwork").textContent=s.total_window_pairs==null?"":("基礎切窗配對："+s.completed_window_pairs+"/"+s.total_window_pairs+"（"+s.window_pair_progress_percent+"%）｜平均處理速率："+(s.window_pairs_per_second==null?"資料不足":Number(s.window_pairs_per_second).toFixed(3)+" 配對/秒"));
+  el("jobwork").textContent=s.total_window_pairs==null?"":("基礎切窗配對："+s.completed_window_pairs+"/"+s.total_window_pairs+"（"+s.window_pair_progress_percent+"%）｜平均處理速率："+(s.window_pairs_per_second==null?"資料不足":Number(s.window_pairs_per_second).toFixed(3)+" 配對/秒")+"｜預估剩餘："+(s.estimated_remaining_seconds==null?"尚無可靠估算":Number(s.estimated_remaining_seconds).toFixed(1)+" 秒（目前任務速率粗估）"));
   const pct=s.progress_percent!=null?"（"+s.progress_percent+"%）":"";
   status("任務 "+id+"｜"+s.status+"｜"+s.processed_documents+"/"+s.total_documents+pct+(s.cancellation_requested?"（取消已請求）":""));
   if(s.status==="completed"){submitted=body;result=await request(path+"/result",{headers});completedJobPath=path;render();status("已取得實際 API 結果");break;}
