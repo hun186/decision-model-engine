@@ -1,6 +1,6 @@
 # Active handoff
 
-> **AARM v1.1.3 upgrade candidate only** — baseline `54a0b3263695d7cbc5603cb826ef4e1430da5aea`, branch `chore/aarm-v1.1.3-upgrade`, official Stable pin `0293f35bb868787f653a2c5b1075a8174a6e010a` (`v1.1.3`); `PREPARED_PENDING_RUNTIME`. See `docs/aarm-upgrade-v1.1.3.md`. Prior product checkpoint below is preserved verbatim as historical snapshot (PR #97 already merged into `main` `54a0b326`; prior frozen Draft PR #98 `v1.1.0` preserved untouched). Recheck actual refs before resuming. Formal `v1.0.0` remains active; no merge or retirement until applicable L1–L6 and exact candidate owner approval.
+> **AARM v1.1.4 upgrade candidate only** — baseline `54a0b3263695d7cbc5603cb826ef4e1430da5aea`, existing Draft PR #99 / branch `chore/aarm-v1.1.3-upgrade`, official Stable pin `5621dc5b4ef90a39130c040c296f06521e3f46b8` (v1.1.4), `PREPARED_PENDING_RUNTIME`. Current supplement: `docs/aarm-upgrade-v1.1.4.md`; prior v1.1.3 report and commit `cea2290135489576c632b586ded68751c7fce116` retained as historical evidence, not current results. The original product checkpoint below is historical (PR #97 merged); frozen PR #98 retained. Formal v1.0.0 remains active. No formal merge/retirement before applicable L1–L6 and bound owner approval. Recheck actual refs and valid authorization before resuming.
 
 - **Task ID**: `DME-011` CSV result export candidate（branch `feat/csv-result-export`，依 `ADR-0006` 隨功能 PR 同步更新 `.ai/`）
 - **Target repo**: `hun186/decision-model-engine`
