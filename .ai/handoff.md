@@ -1,24 +1,8 @@
 # Active handoff
 
-- **Task ID**: `DME-011` CSV result export candidate（branch `feat/csv-result-export`，依 `ADR-0006` 隨功能 PR 同步更新 `.ai/`）
-- **Target repo**: `hun186/decision-model-engine`
-- **Target branch / Verified `main` HEAD SHA**: `main` @ `64005fb83bf43bedb3d62b3900da6c56c5321f9c`（PR #92/#94/#95/#96 均已合併）
-- **Framework source**: `hun186/ai-project-md-template` @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`（tag `v1.0.0`）
-- **Updated UTC**: `2026-12-13T10:43:00Z`
-- **Open PRs**: 僅 `feat/csv-result-export` 待驗收合併
-- **Remote branch hygiene**: `delete_branch_on_merge: true` 已啟用；所有已合併／被取代歷史分支（含 PR #93）皆已清理，僅留 `main` 與現行候選分支。
-- **Local Framework Log status**: 已依使用者核准與 `.ai/FRAMEWORK_LOG.md` 於本機以 `NORMAL` 模式啟用 `.ai/logs/framework/`（僅記錄授權、不含刪除授權），透過 repo-local `.git/info/exclude` 排除，不提交 Git、不自動上傳、不建外部服務；暫不初始化 `.ai/resource-profile.md`。
-- **Observation baseline & AARM feedback**: 見 `docs/aarm-v1-observation-baseline.md`。
-- **Recently completed work**:
-  - **PR #92**（merged `2956c0a6`）：`/demo` 既有非同步任務接續查看與瀏覽器回歸測試。
-  - **PR #94**（merged `2861e174`）：AARM v1.0.0 知識維護、`backlog.md` 歷史歸檔、`ADR-0006` 與非敏感觀測基準。
-  - **PR #95**（merged `f1f033e5`）：非同步任務 `queue_seconds`、`execution_seconds`、`age_seconds` 觀測。
-  - **PR #96**（merged `64005fb8`）：非同步任務基礎 `total_window_pairs`、`completed_window_pairs`、`window_pair_progress_percent`、`window_pairs_per_second` 觀測。
-- **Next options**:
-  - 完成 `feat/csv-result-export` 精確 HEAD Hosted CI 與官方 Codex Code Review 合併。
-  - 待授權 H100 主機就緒時執行 `python -m dme.h100_text_suite` 實機評測與 D3 Pilot40 後續高解析度雙審研究。
-  - 依實際外部串接需求擴充 API（如持久佇列、認證／多租戶、歷史設計原件 `KI-004` 移轉）。
-- **Authorization & operating boundary**:
-  - 遵循 `ADR-0002`（每輪上限 10 PR、精確 HEAD Hosted CI + 官方 Codex Code Review + `expected HEAD SHA` 合併閘門）、`ADR-0003` 與 `ADR-0006`（常規知識更新與 Checkpoint 併入既有功能 PR；里程碑／中斷／壓縮前仍保留必要保存機制）。
-
-> 接續前請依 `.ai/RESUME.md` 重新核對遠端 refs 與現行授權；交接紀錄不授予新權限。
+- Task: DME-012, hun186/decision-model-engine, product baseline 54a0b3263695d7cbc5603cb826ef4e1430da5aea, branch `feat/job-remaining-estimate`. Candidate PR/HEAD and current checks via GitHub. Verify refs before resuming.
+- Completed baseline: PR #92 reattachment, #95 timing, #96 workload/rate, #97 CSV export.
+- Candidate: additive estimated_remaining_seconds on shared job snapshot; /demo display, deterministic clock assertions, mixed-window and browser tests. No local execution in connector; require exact HEAD CPU + Browser CI and official Codex Code Review, unresolved findings zero, expected-head merge.
+- AARM effective v1.0.0; #99 v1.1.4 remains PREPARED_PENDING_RUNTIME, #98 frozen. CI/Review on #99 not runtime acceptance; keep historical evidence and required platforms, no merge. See #99 latest checkpoint and reconcile on future product main changes.
+- Preserve ADR-0002/0003/0006, no sensitive data, deployment, training, external teacher or expanded authorization. Local NORMAL framework logs unavailable here; no raw log commit, no resource profile.
+- Real H100 text suite and D3 independent high-resolution/dual review remain pending. No new calibration evidence.

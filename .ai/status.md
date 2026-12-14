@@ -1,11 +1,10 @@
 # Current status
-- Initialization: INITIALIZED
-- Verified base SHA: 64005fb83bf43bedb3d62b3900da6c56c5321f9c (main; PR #96 merged)
-- Current task IDs: `DME-011` / CSV result export (`feat/csv-result-export`, CI/Review pending)
+- Initialization: INITIALIZED; effective AARM v1.0.0.
+- Verified product base SHA: 54a0b3263695d7cbc5603cb826ef4e1430da5aea (PR #97 merged, CSV export).
+- Current task: DME-012 / provisional remaining time, branch `feat/job-remaining-estimate`, candidate pending CI/Review.
 - Focus:
-  - PR #92（`/demo` 既有任務接續查看）、PR #95（任務排隊／執行／總耗時觀測）、PR #96（基礎切窗配對工作量與速率觀測）均已通過精確 HEAD Hosted CI 與官方 Codex Review CLEAN 並併入 `main`；詳見 `.ai/evidence.md`。
-  - 本候選（`feat/csv-result-export`）新增零相依 CSV 結果匯出端點（`GET /v1/jobs/{job_id}/result.csv`、`GET /v1/screen/jobs/{job_id}/result.csv`，UTF-8 BOM + 公式前綴防護）與 `/demo` `#exportcsv` 匯出整合。
-  - 已依 `.ai/FRAMEWORK_LOG.md` 於本機以 `NORMAL` 模式啟用 `.ai/logs/framework/`（僅記錄授權、由 `.git/info/exclude` 排除、不提交 Git、不含刪除授權）；暫不初始化 `.ai/resource-profile.md`。
-  - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
-- Next action: 驗證 `feat/csv-result-export` 精確 HEAD Hosted CI 與官方 Codex Code Review；H100 實機 P0 仍待授權環境執行。
-- Updated UTC: 2026-12-13T10:43:00Z
+  - PR #92/#95/#96 job reattachment, timing and baseline window-pair work observation merged; PR #97 CSV export merged.
+  - Current candidate adds additive remaining-time estimate to both async API families and demo; uses current-job observations, no queue prediction/history/calibration, no scheduling or model change. Tests authored, not yet executed in connector session.
+  - AARM v1.1.4 PR #99 at f0324e6637989f2e3b43da3e65659de90ebadb51 has current CI and Codex Review clean; necessary actual runtime and equivalence gates remain incomplete; frozen PR #98 retained. No formal adoption, no known-blocked CLI retry.
+  - P0 real H100 Kev/Clef and independent D3 research remain pending authorized environment; no real model claim.
+- Next: verify exact candidate CPU/Browser Hosted CI and official Codex Review under ADR-0002; check refs and applicable gates. Reconcile framework candidate if main advances.
