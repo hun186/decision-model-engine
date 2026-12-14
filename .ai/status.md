@@ -1,4 +1,6 @@
 # Current status
+
+> **AARM v1.1.4 upgrade candidate only** — baseline `54a0b3263695d7cbc5603cb826ef4e1430da5aea`, existing Draft PR #99 / branch `chore/aarm-v1.1.3-upgrade`, official Stable pin `5621dc5b4ef90a39130c040c296f06521e3f46b8` (v1.1.4), `PREPARED_PENDING_RUNTIME`. Current supplement: `docs/aarm-upgrade-v1.1.4.md`; prior v1.1.3 report and commit `cea2290135489576c632b586ded68751c7fce116` retained as historical evidence, not current results. The original product checkpoint below is historical (PR #97 merged); frozen PR #98 retained. Formal v1.0.0 remains active. No formal merge/retirement before applicable L1–L6 and bound owner approval. Recheck actual refs and valid authorization before resuming.
 - Initialization: INITIALIZED
 - Verified base SHA: 64005fb83bf43bedb3d62b3900da6c56c5321f9c (main; PR #96 merged)
 - Current task IDs: `DME-011` / CSV result export (`feat/csv-result-export`, CI/Review pending)
