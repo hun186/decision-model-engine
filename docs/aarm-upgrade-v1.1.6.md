@@ -29,16 +29,16 @@ All 18 updated rule/entrypoint files matched the uncustomized `v1.1.4` blobs bef
 | `.ai/platforms/claude-web.md` | `2332c04e5836a11c71d84a176ee012fe51c14b06` | `1976c5906405b3ae7e627f21d568afff205c82c5` | AG-035 shared startup order reference |
 | `.ai/platforms/gemini-web.md` | `7ce87db84654ac051bb10a8665cf7ea7bcdd34af` | `c0adb6a867658294408a04a9692c7122ef2ad189` | AG-035 shared startup order reference |
 | `.ai/platforms/generic.md` | `bc9bf48d2f940d96ecd427a8ba371e788fc0620e` | `4a1b103765e8c1e31d90590c8e549330a3e409df` | AG-035 shared startup order reference |
-| `.ai/BOOTSTRAP.md` | `e887189983a2417811312f383f793e0690546a52` | `dd80ac9c0a42147021ea06a9082045839fbc2062` | AG-035 startup alignment for first-time install |
-| `.ai/COLLABORATION.md` | `82bc5ed73207c92a4d501d52cc9731317e3c3c94` | `054a392d02e5e1fc1fcf620287bba6b66bcf1171` | AG-035/AG-036 atomic ref update & handoff coordination |
-| `.ai/CORE.md` | `d71b4786426d96cc53564c9c33d08535d882e90b` | `054335f2b6c6fed189b20ebc633258f6b63b655f` | AG-035 & AG-036 core routing & startup integration |
-| `.ai/DELIVERY.md` | `199a54ebfd348f9538443f712b4ea78a22040b99` | `cad4db6f6ac9a063ab6c26696419feb5d429f7e4` | AG-035/AG-036 atomic ref & autonomous delivery alignment |
-| `.ai/PROMPTS.md` | `1c39f02b9c7194b4d2a1fd975925d3020d8225f0` | `411e2d648264ec457b9aa4c39948726a59b74ec4` | AG-036 short prompt guidance |
+| `.ai/BOOTSTRAP.md` | `e8871899d025d948a554aa020a0811ac22083d0b` | `dd80ac9c0a42147021ea06a9082045839fbc2062` | AG-035 startup alignment for first-time install |
+| `.ai/COLLABORATION.md` | `82bc5ed79906afdf57c34df6f24226dac9c63007` | `054a392d02e5e1fc1fcf620287bba6b66bcf1171` | AG-035/AG-036 atomic ref update & handoff coordination |
+| `.ai/CORE.md` | `d71b47861b32175ec45ff739585cd81d0f4676f8` | `054335f2b6c6fed189b20ebc633258f6b63b655f` | AG-035 & AG-036 core routing & startup integration |
+| `.ai/DELIVERY.md` | `199a54ebc6e35ba90c679aed2cb31a99da936e7b` | `cad4db6f6ac9a063ab6c26696419feb5d429f7e4` | AG-035/AG-036 atomic ref & autonomous delivery alignment |
+| `.ai/PROMPTS.md` | `1c39f02bf39193a05e7b26744f409f66c47e2e4f` | `411e2d648264ec457b9aa4c39948726a59b74ec4` | AG-036 short prompt guidance |
 | `.ai/RESUME.md` | `8f243a3718e568817160dd35fb20efc54b324ffb` | `b1884238cb1a1555a049a0f0efd286f91c3a21cc` | AG-036 bound-project autonomous resume & reconciliation |
-| `.ai/TEST_ONLY.md` | `384ae659633a3d7b3a9142c5729a2eb1e5782834` | `899ccd7b6e4d22e2fbc1e51b4d7218ff9e17a4d4` | AG-035 TEST_ONLY bundle/no-push isolation (inactive in DME) |
+| `.ai/TEST_ONLY.md` | `384ae659dcdac0021c5681449411989d969b6ced` | `899ccd7b6e4d22e2fbc1e51b4d7218ff9e17a4d4` | AG-035 TEST_ONLY bundle/no-push isolation (inactive in DME) |
 | `.ai/UPDATE_FRAMEWORK.md` | `b222d976f81a3c9f2494c2a4ffe1d6dabe6203ec` | `c39f5472328a334b9ebd327a94131a6a2b9a8308` | AG-035 single-platform self-sufficiency boundary |
 | `.ai/UPGRADE_VERIFICATION.md` | `f74325dbc67ad0e617685d75be73f7c8c08156a4` | `9e00c30a454109ea9484b12456b6b2b6eab0fe7f` | AG-035 explicit web-entry vs native auto-load L5 distinction |
-| `.ai/templates/upgrade-test-matrix.template.md` | `ea7b9897799c09d9d5f477be9477554494303819` | `bc8ad9088edf5a55d6b46a3c1d7232a25dd57597` | AG-035 entry-mode column alignment |
+| `.ai/templates/upgrade-test-matrix.template.md` | `ea7b9897a0888abe99793c90c7a5598bb69cf6db` | `bc8ad9088edf5a55d6b46a3c1d7232a25dd57597` | AG-035 entry-mode column alignment |
 
 Scope guardrails:
 - Zero product code (`dme/`), test (`tests/`), CI workflow (`.github/workflows/`), config, data, or DME ADR changes.
@@ -53,7 +53,7 @@ Prior exact-head CI and official Codex Code Review results on `v1.1.3` (`cea2290
 |---|---|---|
 | L1 Content Preservation | Partial (file-level 41/41 & full-repo readback verified; full effective-obligation denominator pending independent certification) | Zero deletions; all 12 customized DME files preserved |
 | L2 Semantic Equivalence | Pending independent certification | DME `ADR-0002`/`0003`/`0006` and stricter gates preserved; `TEST_ONLY` strictly non-active in DME |
-| L3–L5 Runtime / Cold Start | Incomplete (`PREPARED_PENDING_RUNTIME`) | Isolated Antigravity clean-context verification executed & recorded on PR; cannot substitute for ChatGPT/Codex native auto-load or cross-platform handoff |
+| L3–L5 Runtime / Cold Start | Incomplete (`PREPARED_PENDING_RUNTIME`) | Isolated Antigravity clean-context verification to be executed & recorded on PR; cannot substitute for ChatGPT/Codex native auto-load or cross-platform handoff |
 | L6 Retirement / Switch Gate | `BLOCKED` | Formal switch/merge approval is NOT requested until required gates pass |
 | Hosted CPU + Browser CI & Official Codex Review | Required fresh on exact new HEAD | Tracked on Draft PR #99 (`ADR-0002`; never substitutes for L3–L5) |
 
