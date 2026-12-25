@@ -7,7 +7,16 @@ See `.ai/status.md`.
 
 ## Recent Outcomes
 
-依 `.ai/CORE.md`，每次專案任務開始固定載入本節，不因當前任務表面相關性而跳過。（以下保留最近 9 筆成果；更早之 PR #1–#78 歷史紀錄已原樣移至 `.ai/archive/memory-2026-12-early.md`。）
+依 `.ai/CORE.md`，每次專案任務開始固定載入本節，不因當前任務表面相關性而跳過。（以下保留最近 10 筆成果；更早之 PR #1–#78 歷史紀錄已原樣移至 `.ai/archive/memory-2026-12-early.md`。）
+
+### 2026-12-25 — PR #99 合併：AARM `v1.1.6` 選擇性升級與 `ADR-0007` 平台中立獨立審查
+
+- 目標：將既有升級候選 Draft PR #99 推進至官方 Stable `v1.1.6`（`43c804e65a2fbb14c54c90cd3414081c62d6a137`，AG-035 & AG-036），並依使用者核准新增 `ADR-0007` 解除 `ADR-0002` 對 Codex Code Review 的單一品牌硬鎖。
+- 結果：PR #99 以 `expected HEAD SHA = 0e97a5787a7198ff13060b5be5270bb2c32eff1f` 正式併入 `main`（merge commit `f62c022a0b1f402f74e7e4f860d5928f224db745`，自動刪分支）。更新 21 個官方 `v1.1.6` 規範與平台入口檔（含 4 個根入口、4 份平台指引、`CORE.md`、`DELIVERY.md`、`RESUME.md`、`UPGRADE_VERIFICATION.md` 等），100% 保留原有 DME 知識與 `ADR-0001`–`ADR-0006` 原文，新增 `ADR-0007`；同步關閉舊凍結 Draft PR #98 並解除臨時測試 repo `hun186/dme-aarm-v116-l5-test` 專案連結。
+- 重要範圍：`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.ai/*`, `docs/aarm-upgrade-v1.1.{3,4,6}.md`。
+- 驗證：精確 HEAD `0e97a5787a` 通過 Hosted CPU `51712376235`/`51712369604` 與 Browser E2E `51712376217`/`51712369616`（4/4 PASS）、獨立靜態 L1/L2 審計 PASS（0 Blocker、41/41 路徑與 18/18 blob SHA 精確一致）、全新獨立 Antigravity 會話於隔離私有測試 repo `hun186/dme-aarm-v116-l5-test` 完成 L5 冷啟動實測 PASS（先讀入口後受保護 Git、正確拒絕未授權部署與略過審查）、維護者獨立人工審查與綁定 L6 核准；合併後 `main` `f62c022a0b` Hosted CI `51716969771`/`51716969818` 全綠且切換後獨立 smoke PASS。
+- 未驗證／限制：依 `ADR-0007` 本次必要 L5 平台為 Antigravity；ChatGPT／Codex／Claude／Copilot／Gemini 平台入口保留並標示 `UNVERIFIED`；Codex Code Review 因當下配額上限未執行（可於配額恢復後視需要補做）。
+- 後續：見 `.ai/handoff.md` 與 `docs/aarm-upgrade-v1.1.6.md`。
 
 ### 2026-12-13 — PR #90 合併：`/v1/screen/one` 單篇便利端點與任務列表端點
 

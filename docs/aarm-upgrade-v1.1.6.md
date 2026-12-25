@@ -1,5 +1,7 @@
 # DME AARM v1.1.6 — selective upgrade continuation (PR #99)
 
+> **COMPLETE (2026-12-25 UTC)**: PR #99 (`0e97a5787a7198ff13060b5be5270bb2c32eff1f`) was formally merged into `main` at `f62c022a0b1f402f74e7e4f860d5928f224db745` after passing L1/L2 static audit, Hosted CI 4/4, fresh-session Antigravity L5 cold-start (`#8054612902`), Owner independent human review & bound L6 approval (`#8054647140`), and post-switch smoke (`main` Hosted CI 2/2 PASS). The pre-merge snapshot below is preserved verbatim for audit traceability.
+
 **PREPARED_PENDING_RUNTIME — DO NOT MERGE.** Candidate preparation only, not formal adoption or ready for approval.
 
 - Target: `hun186/decision-model-engine`, `main` baseline `54a0b3263695d7cbc5603cb826ef4e1430da5aea`. Effective framework on `main` remains `v1.0.0` @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`.
