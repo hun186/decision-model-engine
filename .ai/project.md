@@ -103,7 +103,7 @@ Decision Model Engine (DME) 是一個獨立、API-first 且 local-first 的多�
 
 ## 重要限制與不變條件
 
-- **專案專屬交付閘門（源自 `.ai/decisions.md` `ADR-0002`）**：每輪自主開發上限 10 PR；合併前須確認精確當前 PR HEAD SHA、Hosted CI（CPU + Browser E2E）成功、該精確 SHA 的官方 Codex Code Review 完成且無未解 finding／thread、無衝突並以 expected HEAD SHA 合併。禁止繞過閘門或捏造測試結果。
+- **專案專屬交付閘門（源自 `.ai/decisions.md` `ADR-0002`、`ADR-0007`）**：每輪自主開發上限 10 PR；合併前須確認精確當前 PR HEAD SHA、Hosted CI（CPU + Browser E2E）成功、精確 HEAD 獨立審查完成且無未解 finding／thread（官方 Codex Code Review 可用時優先、可於後續配額恢復時補做，但不作單一品牌硬鎖；高風險 Tier 3 PR 須採獨立人工審查或合格外部獨立審查，不得以 Tier 2 子代理人備援取代；一般低風險 PR 於外部審查不可用時可依 `.ai/DELIVERY.md` 採獨立人工審查或誠實標註之 Tier 2 備援）、無衝突並以 expected HEAD SHA 合併。禁止繞過閘門或捏造測試結果。
 - **證據誠實原則**：絕不將 CPU mock、合成標籤或測試替身（test double）當成真實 GPU／模型推論品質或正式業務準確率。
 - **安全與範圍邊界**：未另行授權前，禁止正式環境部署、正式敏感資料存取、外部教師模型傳輸或模型訓練；遠端一般服務端點強制 HTTPS，禁止經由基準內網 HTTP 傳送 API key。
 - **知識維護原則（`ADR-0006`）**：常規知識更新與 Checkpoint 優先併入既有功能 PR，避免無實質必要之獨立文件 PR；但重要里程碑、中斷及上下文壓縮前仍須確實保存。暫不初始化 `.ai/resource-profile.md`。
