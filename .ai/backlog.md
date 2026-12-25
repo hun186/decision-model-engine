@@ -24,7 +24,7 @@
 | `DME-012` | P1 | Partial / Open | 進程內受限非同步任務、進度、合作式取消與列表查詢（PR #11/#86/#90）、Web 既有任務接續（PR #92）、耗時／配對速率觀測（PR #95/#96）與剩餘時間粗估（PR #100 `0a528c007f`）已併入 | 真實模型 ETA 誤差尚未驗證；重啟可恢復持久化與多使用者隔離待另行授權（`KI-002`） |
 | `DME-013` | P1 | Partial / Open | YAML 模型設定檔、離線 GLM 清冊、服務執行預算、端點池、身分預檢與觀測（PR #20/#23/#24/#26/#27）已併入 | 跨進程／跨專案 GPU 準入控管、自適應派送與內網 HTTP 安全審查仍待完成 |
 | `DME-015` | P1 | Partial / Open | 共用切窗批次、離線校準、結構建議與生成研究基線 B–E（PR #32–#55，research-only）已併入 | 經獨立驗收的自適應級聯策略；未校準低分禁止自動永久拒絕或自動啟用 |
-| `DME-016` | P2 | Partial / Open | 根路徑 `/demo` 導向與 `/health`、`/v1/runtime` 已實作；候選 PR 新增 `scripts/launch_dme_conda.sh`（Linux/WSL，含 `test_launch_scripts.py` 22 項測試）與 `scripts/launch_dme_conda.bat`（強制 loopback 與 `DME_API_KEY`，不放寬遠端 HTTP 策略） | Windows `.bat` 實機執行待 Windows 操作員驗收 |
+| `DME-016` | P2 | Partial / Open | 便利 Conda 啟動腳本已合併（PR #102 `78b167891d`，`scripts/launch_dme_conda.{sh,bat}` + 22 項測試）；本候選 PR 補上先前遺漏（實際為 404）之 `GET /` → `/demo`（`307`）重導向與 `/demo` 手動 `/v1/runtime` 狀態檢視按鈕（無自動輪詢、不放寬遠端 HTTP 策略） | Windows `.bat` 實機執行待 Windows 操作員驗收 |
 | `DME-001` | P2 | Partial / Open | 官方 AARM v1.0.0（PR #85 `a0ec4672`）已完成導入並清理全部已合併／被取代歷史遠端分支 | 歷史設計原件（`text_category_profiler_*`）與 Pilot40 原始 DOCX 二進位檔去向待確認（`KI-004`） |
 | `D3-Pilot-Next` | P1 (Research) | Open | D3 靜態海事影像基準、單人標註 UI、trusted LAN 與 Pilot40 探索性基線歸檔（PR #70–#83） | 獨立高解析度虛構／合法實拍場景、獨立切分與雙人獨立盲審；真實 GPU 遙測與並發仍屬獨立研究閘門（`KI-003`） |
 

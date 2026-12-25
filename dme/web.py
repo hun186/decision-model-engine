@@ -1,7 +1,7 @@
 from pathlib import Path
 import json
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 router=APIRouter()
 HTML="""<!doctype html>
@@ -10,7 +10,7 @@ HTML="""<!doctype html>
 body{font:16px system-ui,sans-serif;color:#192b3d;background:#f4f6f9;margin:0}main{max-width:1200px;margin:auto;padding:24px}h1{margin:0}section{background:white;border:1px solid #d9e0e8;border-radius:10px;padding:20px;margin:16px 0}label{display:block;margin:10px 0 4px}input,select,button,textarea{font:inherit;padding:8px;box-sizing:border-box}textarea{width:100%;min-height:240px;font:13px monospace}button{cursor:pointer;border:1px solid #23527b;background:#23527b;color:white;border-radius:5px;margin:5px 5px 5px 0}button:disabled{opacity:.5;cursor:wait}table{border-collapse:collapse;width:100%}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}td{overflow-wrap:anywhere}#tablewrap{overflow:auto;max-height:550px}#status{white-space:pre-wrap}small{color:#526677}.stats{display:flex;flex-wrap:wrap;gap:20px}.stat{padding:8px;background:#edf3f8;border-radius:6px;min-width:130px}details{margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head><body><main><h1>Decision Model Engine</h1><p>資訊蒐集要項 × 文本｜零樣本決策展示（PoC）</p>
 <section><strong>本地服務</strong><p id="health">尚未確認服務狀態</p><small>健康端點只表示程序狀態，不保證模型可用。結果必須由實際 API 回傳，沒有預設假分數。</small>
-<label for="key">DME API Key（僅本次頁面使用，不持久化）</label><input id="key" type="password" autocomplete="off" size="35">
+<label for="key">DME API Key（僅本次頁面使用，不持久化）</label><input id="key" type="password" autocomplete="off" size="35"><button id="checkruntime">檢視本進程執行狀態</button><p id="runtime" aria-live="polite"></p>
 <label for="source">上傳 JSON 或載入示範資料</label><input type="file" id="source" accept=".json,application/json"><button id="load">載入 32 篇示範文本</button><button id="scale">載入 44 篇／100 面向</button><button id="loadsimple">載入極簡 4 欄位範例</button>
 <label for="xlsxin">匯入／匯出 Excel 工作簿（.xlsx，上限 5 MB，需先填 API Key）</label><input type="file" id="xlsxin" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button id="dltemplate">匯出 Excel 範本</button>
 <label for="apimode">呼叫 API 介面</label><select id="apimode"><option value="jobs" selected>完整比對（/v1/jobs，支援多面向與簡寫要項）</option><option value="screen">極簡對外介面（/v1/screen/jobs，扁平結果）</option></select>
@@ -23,7 +23,7 @@ body{font:16px system-ui,sans-serif;color:#192b3d;background:#f4f6f9;margin:0}ma
 "use strict";
 const el=id=>document.getElementById(id);
 let result=null, submitted=null, draft=null, activeJob=null, activeBasePath=null, activeKey=null, completedJobPath=null, busy=false, listedBasePath=null;
-const controls=["run","load","scale","loadsimple","xlsxin","dltemplate","apimode","source","input","key","batch","threshold","mode","chunk","overlap","loadreq","rawreq","compile","reqmode","refdate","refreshjobs","jobpick"];
+const controls=["run","load","scale","loadsimple","xlsxin","dltemplate","apimode","source","input","key","checkruntime","batch","threshold","mode","chunk","overlap","loadreq","rawreq","compile","reqmode","refdate","refreshjobs","jobpick"];
 function lockControls(value){busy=value;for(const id of controls)el(id).disabled=value;el("apply").disabled=value||!draft;el("export").disabled=value||!result;el("exportcsv").disabled=value||!completedJobPath;el("exportxlsx").disabled=value||!completedJobPath;el("attachjob").disabled=value||!listedBasePath||!el("jobpick").value;}
 function resetDraft(){draft=null;el("preview").textContent="";el("apply").disabled=true;}
 function keyHeaders(key){if(!key)throw Error("請輸入 API Key");return {"Content-Type":"application/json","Authorization":"Bearer "+key};}
@@ -33,7 +33,7 @@ async function requestBlob(path,options={}){const r=await fetch(path,{...options
 function triggerDownload(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function resetJobList(){listedBasePath=null;el("jobpick").replaceChildren(new Option("請先更新任務列表",""));el("attachjob").disabled=true;}
 function selectedBasePath(){return el("apimode").value==="screen"?"/v1/screen/jobs":"/v1/jobs";}
-el("key").oninput=resetJobList;el("apimode").onchange=resetJobList;el("jobpick").onchange=()=>{el("attachjob").disabled=busy||!listedBasePath||!el("jobpick").value;};
+el("key").oninput=()=>{resetJobList();el("runtime").textContent="";};el("apimode").onchange=resetJobList;el("jobpick").onchange=()=>{el("attachjob").disabled=busy||!listedBasePath||!el("jobpick").value;};
 function loadBody(body){resetJobList();el("input").value=JSON.stringify(body,null,2);el("batch").value=body.question_batch??10;el("threshold").value=body.threshold??.8;el("mode").value=body.document_mode??"whole";el("chunk").value=body.chunk_chars??4000;el("overlap").value=body.chunk_overlap??400;clear();resetDraft();}
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function clear(){el("jobwork").textContent="";el("jobtiming").textContent="";result=null;submitted=null;completedJobPath=null;el("stats").replaceChildren();el("rows").replaceChildren();el("docs").replaceChildren();el("export").disabled=true;el("exportcsv").disabled=true;el("exportxlsx").disabled=true;}
@@ -70,6 +70,14 @@ function render(){
  el("exportxlsx").disabled=!completedJobPath;
 }
 el("filter").onchange=render;
+el("checkruntime").onclick=async()=>{if(busy)return;lockControls(true);try{
+ const rt=await request("/v1/runtime",{headers:authHeader(el("key").value)});
+ const o=rt.observations??{};
+ const mean=o.mean_call_seconds==null?"尚無資料":Number(o.mean_call_seconds).toFixed(2)+" 秒";
+ const ep=Array.isArray(o.endpoints)?"｜端點數："+o.endpoints.length:"";
+ el("runtime").textContent="並發上限："+rt.effective_document_concurrency+"｜預設批次："+rt.default_question_batch+"（上限 "+rt.configured_question_limit+"）｜任務忙碌："+(rt.task_busy?"是":"否")+"｜呼叫（中/等/成/敗/逾時）："+(o.active??0)+"/"+(o.waiting??0)+"/"+(o.completed??0)+"/"+(o.failed??0)+"/"+(o.admission_failed??0)+"｜平均呼叫："+mean+ep+"（僅本進程觀測，不代表模型就緒或 GPU 狀態）";
+ status("已更新本進程執行狀態");
+}catch(e){el("runtime").textContent="";status(e.message);}finally{lockControls(false);}};
 async function loadDemo(path,apiMode,msg){if(busy)return;lockControls(true);try{const data=await request(path);el("apimode").value=apiMode;loadBody(data);status(msg);}catch(e){status(e.message);}finally{lockControls(false);}}
 el("load").onclick=()=>loadDemo("/demo/input","jobs","已載入虛構資料");
 el("scale").onclick=()=>loadDemo("/demo/scale","jobs","已載入虛構資料");
@@ -132,6 +140,10 @@ el("exportcsv").onclick=async()=>{if(busy||!completedJobPath)return;lockControls
 el("exportxlsx").onclick=async()=>{if(busy||!completedJobPath)return;lockControls(true);try{const blob=await requestBlob(completedJobPath+"/result.xlsx",{headers:authHeader(el("key").value)});triggerDownload(blob,"dme-results.xlsx");}catch(e){status(e.message);}finally{lockControls(false);}};
 fetch("/health",{cache:"no-store"}).then(r=>r.json()).then(h=>{el("health").textContent=h.status+" / "+h.model_readiness;}).catch(()=>{el("health").textContent="服務狀態無法取得";});
 </script></body></html>"""
+
+@router.get('/',include_in_schema=False)
+def root_redirect():
+    return RedirectResponse(url='/demo',status_code=307,headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
 
 @router.get('/demo',response_class=HTMLResponse,include_in_schema=False)
 def demo():

@@ -27,7 +27,8 @@ def main():
                 page=browser.new_page(accept_downloads=True)
                 errors=[]
                 page.on('pageerror',lambda e:errors.append(str(e)))
-                page.goto('http://127.0.0.1:19012/demo')
+                page.goto('http://127.0.0.1:19012/')
+                assert page.url=='http://127.0.0.1:19012/demo'
                 page.locator('#key').fill('browser-fixture-key')
                 page.locator('#scale').click()
                 expect(page.locator('#status')).to_have_text('已載入虛構資料')
@@ -77,6 +78,12 @@ def main():
                 assert tpl_path.read_bytes()[:2]==b'PK'
                 page.locator('#xlsxin').set_input_files(str(tpl_path))
                 expect(page.locator('#status')).to_have_text('已匯入 Excel 工作簿',timeout=10000)
+                page.locator('#checkruntime').click()
+                expect(page.locator('#status')).to_have_text('已更新本進程執行狀態')
+                expect(page.locator('#runtime')).to_contain_text('並發上限：')
+                expect(page.locator('#runtime')).to_contain_text('呼叫（中/等/成/敗/逾時）：')
+                expect(page.locator('#runtime')).to_contain_text('不代表模型就緒')
+                assert '0/0/0/0/0' not in page.locator('#runtime').text_content()
                 # Also verify simplified 4-field /v1/screen/jobs flow with document_mode='auto' & Excel export.
                 page.locator('#loadsimple').click()
                 expect(page.locator('#status')).to_have_text('已載入極簡虛構資料')
@@ -130,8 +137,14 @@ def main():
                 page.locator('#refreshjobs').click()
                 expect(page.locator('#status')).to_have_text('已取得 1 筆既有任務')
                 page.locator('#jobpick').select_option(screen_id)
+                page.locator('#checkruntime').click()
+                expect(page.locator('#runtime')).to_contain_text('並發上限：')
                 page.locator('#key').fill('wrong-key')
                 expect(page.locator('#attachjob')).to_be_disabled()
+                expect(page.locator('#runtime')).to_have_text('')
+                page.locator('#checkruntime').click()
+                expect(page.locator('#status')).to_contain_text('HTTP 401')
+                expect(page.locator('#runtime')).to_have_text('')
                 page.locator('#refreshjobs').click()
                 expect(page.locator('#status')).to_contain_text('HTTP 401')
                 expect(page.locator('#jobpick option')).to_have_count(1)

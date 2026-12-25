@@ -1,11 +1,11 @@
 # Current status
 - Initialization: INITIALIZED
-- Verified base SHA: 0a528c007ff39e8fb896922fd04bbfd8df9b3eb0 (main; PR #100 `DME-012` merged)
-- Current task IDs: `DME-016` / `feat/dme-016-conda-launcher` (operator convenience Conda launch scripts)
+- Verified base SHA: 78b167891dbac4ca28200aecb91577dbbe51c75b (main; PR #102 `DME-016` Conda launch scripts merged)
+- Current task IDs: `DME-016` / `feat/dme-016-root-redirect-runtime-ui` (`GET /` → `/demo` redirect & on-demand `/v1/runtime` UI)
 - Focus:
-  - PR #100（`DME-012` 非同步任務剩餘時間估計）已於 `0a528c007f` 併入 `main`；AARM `v1.1.6` 與 `ADR-0007` 維持啟用。
-  - 現行候選 `feat/dme-016-conda-launcher` 新增 `scripts/launch_dme_conda.sh` 與 `scripts/launch_dme_conda.bat`（強制 loopback 與 `DME_API_KEY`，不放寬遠端 HTTP 安全策略）及 22 項腳本契約測試（`tests/test_launch_scripts.py`）。
+  - PR #102（`DME-016` 操作員便利 Conda 啟動腳本）已於 `78b167891d` 併入 `main`（合併後 `main` Hosted CI 2/2 PASS）；AARM `v1.1.6` 與 `ADR-0007` 維持啟用。
+  - 現行候選 `feat/dme-016-root-redirect-runtime-ui` 補齊先前文件誤標已實作（實際為 404）的 `GET /` → `/demo`（`307`）重導向，並於 `/demo` 新增手動點擊 `/v1/runtime` 狀態檢視按鈕（無自動背景輪詢、明確標示僅本進程觀測不代表模型就緒或 GPU 狀態）。
   - 依 `ADR-0006` 暫不初始化 `.ai/resource-profile.md`；本機 `.ai/logs/framework/` 若啟用僅限本地 `NORMAL` 記錄且由 `.git/info/exclude` 排除不提交 Git。
   - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
-- Next action: 完成 `DME-016` PR 的 Hosted CI（CPU + Browser E2E）與獨立審查（`ADR-0002` + `ADR-0007`），待核准後合併。
-- Updated UTC: 2026-12-25T08:36:00Z
+- Next action: 完成 `feat/dme-016-root-redirect-runtime-ui` PR 的 Hosted CI（CPU + Browser E2E）與獨立審查（`ADR-0002` + `ADR-0007`），待核准後合併；其餘未完成工項皆需實機 H100／GPU、另行架構授權或人工確認 `KI-004`。
+- Updated UTC: 2026-12-25T10:52:00Z
