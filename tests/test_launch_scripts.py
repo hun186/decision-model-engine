@@ -124,4 +124,6 @@ def test_launch_bat_static_security_guards() -> None:
     assert "Refusing non-loopback DME_HOST" in content
     assert "Invalid DME_CONDA_ENV" in content
     assert "Invalid DME_PORT" in content
+    assert 'cmd /v:on /c "echo(!DME_CONDA_ENV!" | findstr' in content
+    assert 'cmd /v:on /c "echo(!DME_PORT!" | findstr' in content
     assert 'conda run --no-capture-output -n "!DME_CONDA_ENV!" python -m uvicorn dme.api:app --host "!DME_HOST!" --port "!DME_PORT!"' in content

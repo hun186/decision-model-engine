@@ -4,7 +4,7 @@
 - Current task IDs: `DME-016` / `feat/dme-016-conda-launcher` (operator convenience Conda launch scripts)
 - Focus:
   - PR #100（`DME-012` 非同步任務剩餘時間估計）已於 `0a528c007f` 併入 `main`；AARM `v1.1.6` 與 `ADR-0007` 維持啟用。
-  - 現行候選 `feat/dme-016-conda-launcher` 新增 `scripts/launch_dme_conda.sh` 與 `scripts/launch_dme_conda.bat`（強制 loopback 與 `DME_API_KEY`，不放寬遠端 HTTP 安全策略）及 20 項腳本契約測試（`tests/test_launch_scripts.py`）。
+  - 現行候選 `feat/dme-016-conda-launcher` 新增 `scripts/launch_dme_conda.sh` 與 `scripts/launch_dme_conda.bat`（強制 loopback 與 `DME_API_KEY`，不放寬遠端 HTTP 安全策略）及 22 項腳本契約測試（`tests/test_launch_scripts.py`）。
   - 依 `ADR-0006` 暫不初始化 `.ai/resource-profile.md`；本機 `.ai/logs/framework/` 若啟用僅限本地 `NORMAL` 記錄且由 `.git/info/exclude` 排除不提交 Git。
   - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
 - Next action: 完成 `DME-016` PR 的 Hosted CI（CPU + Browser E2E）與獨立審查（`ADR-0002` + `ADR-0007`），待核准後合併。
