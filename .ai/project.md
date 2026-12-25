@@ -6,10 +6,11 @@
 
 - AI 框架來源：`hun186/ai-project-md-template`
 - 框架狀態：`UNIVERSAL_ACTIVE`
-- 已導入框架 Commit SHA：`7962d0b099e00fa29cb7b9a5f11273fed5d28c03`（tag `v1.0.0`）
+- 原始導入框架 Commit SHA：`7962d0b099e00fa29cb7b9a5f11273fed5d28c03`（tag `v1.0.0`，PR #85）
+- 已採用選擇性更新：`v1.1.6`（Stable Release ID `495942921`，commit `43c804e65a2fbb14c54c90cd3414081c62d6a137`，template tree `1a4b7987624d3571220b997fbee9c722e6c742e4`；PR #99 合併於 `f62c022a0b1f402f74e7e4f860d5928f224db745`；已實測必要平台：Antigravity，其餘平台入口保留並標示 `UNVERIFIED`）
 - 初始化狀態：`INITIALIZED`
-- 最後查證日期：`2026-12-13` (UTC)
-- 查證基準：repo `hun186/decision-model-engine`，branch `main`，base HEAD `1e8564dd4dea0692f8d85fb64689186552504495`
+- 最後查證日期：`2026-12-25` (UTC)
+- 查證基準：repo `hun186/decision-model-engine`，branch `main`，base HEAD `f62c022a0b1f402f74e7e4f860d5928f224db745`
 - 維護責任：`待確認`
 
 ## 一句話目的
@@ -103,7 +104,7 @@ Decision Model Engine (DME) 是一個獨立、API-first 且 local-first 的多�
 
 ## 重要限制與不變條件
 
-- **專案專屬交付閘門（源自 `.ai/decisions.md` `ADR-0002`）**：每輪自主開發上限 10 PR；合併前須確認精確當前 PR HEAD SHA、Hosted CI（CPU + Browser E2E）成功、該精確 SHA 的官方 Codex Code Review 完成且無未解 finding／thread、無衝突並以 expected HEAD SHA 合併。禁止繞過閘門或捏造測試結果。
+- **專案專屬交付閘門（源自 `.ai/decisions.md` `ADR-0002`、`ADR-0007`）**：每輪自主開發上限 10 PR；合併前須確認精確當前 PR HEAD SHA、Hosted CI（CPU + Browser E2E）成功、精確 HEAD 獨立審查完成且無未解 finding／thread（官方 Codex Code Review 可用時優先、可於後續配額恢復時補做，但不作單一品牌硬鎖；高風險 Tier 3 PR 須採獨立人工審查或合格外部獨立審查，不得以 Tier 2 子代理人備援取代；一般低風險 PR 於外部審查不可用時可依 `.ai/DELIVERY.md` 採獨立人工審查或誠實標註之 Tier 2 備援）、無衝突並以 expected HEAD SHA 合併。禁止繞過閘門或捏造測試結果。
 - **證據誠實原則**：絕不將 CPU mock、合成標籤或測試替身（test double）當成真實 GPU／模型推論品質或正式業務準確率。
 - **安全與範圍邊界**：未另行授權前，禁止正式環境部署、正式敏感資料存取、外部教師模型傳輸或模型訓練；遠端一般服務端點強制 HTTPS，禁止經由基準內網 HTTP 傳送 API key。
 - **知識維護原則（`ADR-0006`）**：常規知識更新與 Checkpoint 優先併入既有功能 PR，避免無實質必要之獨立文件 PR；但重要里程碑、中斷及上下文壓縮前仍須確實保存。暫不初始化 `.ai/resource-profile.md`。

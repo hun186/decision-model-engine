@@ -1,8 +1,23 @@
 # Active handoff
 
-- Task: DME-012, hun186/decision-model-engine, product baseline 54a0b3263695d7cbc5603cb826ef4e1430da5aea, branch `feat/job-remaining-estimate`. Candidate PR/HEAD and current checks via GitHub. Verify refs before resuming.
-- Completed baseline: PR #92 reattachment, #95 timing, #96 workload/rate, #97 CSV export.
-- Candidate: additive estimated_remaining_seconds on shared job snapshot; /demo display, deterministic clock assertions, mixed-window and browser tests. No local execution in connector; require exact HEAD CPU + Browser CI and official Codex Code Review, unresolved findings zero, expected-head merge.
-- AARM effective v1.0.0; #99 v1.1.4 remains PREPARED_PENDING_RUNTIME, #98 frozen. CI/Review on #99 not runtime acceptance; keep historical evidence and required platforms, no merge. See #99 latest checkpoint and reconcile on future product main changes.
-- Preserve ADR-0002/0003/0006, no sensitive data, deployment, training, external teacher or expanded authorization. Local NORMAL framework logs unavailable here; no raw log commit, no resource profile.
-- Real H100 text suite and D3 independent high-resolution/dual review remain pending. No new calibration evidence.
+- **Task ID**: `DME-012`（open PR #100 `feat/job-remaining-estimate` — provisional remaining-time estimate for async jobs）
+- **Target repo**: `hun186/decision-model-engine`
+- **Target branch / Verified `main` HEAD SHA**: `main` @ `eb786caf9c6ccfc36e10d9d97a6c84550744c9e5`（PR #97、PR #99、PR #101 均已合併）
+- **Framework source**: `hun186/ai-project-md-template`（原始導入 `v1.0.0` @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`；已選擇性更新至 Stable **`v1.1.6`** @ `43c804e65a2fbb14c54c90cd3414081c62d6a137`，必要實測平台：Antigravity，其餘平台保留入口檔並標示 `UNVERIFIED`）
+- **Updated UTC**: `2026-12-25T06:20:00Z`
+- **Open PRs**:
+  - **PR #100**（`feat/job-remaining-estimate`）：`DME-012` 非同步任務剩餘時間估計（已調解與 `main` 之 `.ai/` 衝突，待最新 HEAD CI 與獨立審查）。
+- **Remote branch hygiene**: `delete_branch_on_merge: true` 已啟用；PR #99、PR #101 合併分支已自動刪除，舊 Draft PR #98 已關閉（保留歷史分支與 R2.6／R3 證據），臨時 L5 測試 repo `hun186/dme-aarm-v116-l5-test` 已解除專案連結。
+- **Local Framework Log & Resource status**: 依 `ADR-0006` 不提交 `.ai/logs/framework/`，暫不初始化 `.ai/resource-profile.md`。
+- **Recently completed work**:
+  - **PR #101**（merged `eb786caf9c`，2026-12-25）：AARM `v1.1.6` 採用後 `.ai/` metadata 與證據索引同步。
+  - **PR #99**（merged `f62c022a0b`，2026-12-25）：AARM `v1.1.6` 選擇性升級與 `ADR-0007`（解除 Codex 單一品牌審查硬鎖，採平台中立獨立審查與 Antigravity L5 範圍）。
+  - **PR #97**（merged `54a0b326`，2026-12-13）：`DME-011` 零相依 CSV 結果匯出 API 與 `/demo` 下載整合。
+- **Next options**:
+  - 完成 PR #100（`feat/job-remaining-estimate`）最新 HEAD Hosted CI 與獨立審查，待核准後以 `expected HEAD SHA` 合併。
+  - 待授權 H100 主機就緒時執行 `python -m dme.h100_text_suite` 實機評測與 D3 Pilot40 後續高解析度雙審研究。
+  - 依實際外部串接需求擴充 API（如持久佇列、認證／多租戶、歷史設計原件 `KI-004` 移轉）。
+- **Authorization & operating boundary**:
+  - 遵循 `ADR-0002` + `ADR-0007`（每輪上限 10 PR、精確 HEAD Hosted CPU + Browser E2E CI、平台中立獨立審查——Codex Review 可用時優先且可事後補做、Tier 3 高風險須獨立人工或合格外部審查不得降級 Tier 2、`expected HEAD SHA` 合併）、`ADR-0003` 與 `ADR-0006`。
+
+> 接續前請依 `.ai/RESUME.md` 重新核對遠端 refs 與現行授權；交接紀錄不授予新權限。

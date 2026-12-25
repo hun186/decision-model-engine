@@ -7,11 +7,12 @@
 | ID | 決策 | 狀態 | 日期 | 影響範圍 | 被取代／取代者 |
 | --- | --- | --- | --- | --- | --- |
 | `ADR-0001` | DME 獨立於 `text-category-profiler`、GLM 與 SRAF，採 API-first、local-first，P0 後端為 Kev-9B 與 Clef-Flash 9B（BF16、零樣本） | Accepted | 2026-12-08 | `dme/`, 專案邊界 | — |
-| `ADR-0002` | 授權每輪最多 10 PR 自主開發與驗證後合併，嚴格執行精確 PR HEAD 之 Hosted CI + 官方 Codex Code Review + `expected HEAD SHA` 合併閘門（取代 `specs/mvp.md` 初期不自動合併聲明） | Accepted | 2026-12-08 | PR／Review／Merge 流程 | 取代 `specs/mvp.md` 初期 no-auto-merge 敘述（僅限已驗證 repo 變更） |
+| `ADR-0002` | 授權每輪最多 10 PR 自主開發與驗證後合併，嚴格執行精確 PR HEAD 之 Hosted CI + 官方 Codex Code Review + `expected HEAD SHA` 合併閘門（取代 `specs/mvp.md` 初期不自動合併聲明） | Accepted（部分由 `ADR-0007` 修訂） | 2026-12-08 | PR／Review／Merge 流程 | 取代 `specs/mvp.md` 初期 no-auto-merge 敘述；Codex 單一外部審查品牌鎖定條款由 `ADR-0007` 取代（其餘閘門保留） |
 | `ADR-0003` | 禁止未另行授權的正式部署、正式敏感資料存取、外部教師模型傳輸或模型訓練；絕不以 CPU mock／合成 test double 冒充真實模型推論 | Accepted | 2026-12-08 | 安全、資料、測試與展示 | — |
 | `ADR-0004` | 初期暫行 `.ai/` 目錄，待移轉官方 `ai-project-md-template` 與歷史設計原件 | Superseded（框架部分） | 2026-12-08 | `.ai/` | 框架部分由 `ADR-0005` 取代；歷史原件移轉仍待處理（`KI-004`） |
 | `ADR-0005` | 正式導入官方 AARM 通用框架（`hun186/ai-project-md-template` v1.0.0 @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`），100% 保全專案專屬規則、既有決策、待辦與歷史記憶 | Accepted | 2026-12-13 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.ai/` | 取代 `ADR-0004` 之暫行 `.ai/` 框架聲明 |
 | `ADR-0006` | 常規知識更新與 Checkpoint 優先併入既有功能 PR（仍保留里程碑／中斷／壓縮前必要保存）；以 `NORMAL` 模式啟用本地 Framework Log（僅記錄、`.git/info/exclude` 排除、不提交／不上傳／不含刪除授權）；暫不初始化 `.ai/resource-profile.md` | Accepted | 2026-12-13 | `.ai/` 知識維護、本地觀測紀錄 | 補充 `ADR-0005`（不改動 AARM 核心與 `ADR-0002` 閘門） |
+| `ADR-0007` | 採平台中立獨立審查與「純 Antigravity＋人工審查」路線：官方 Codex Code Review 改為可用時優先（可事後補做）而非單一品牌硬鎖；高風險（Tier 3）PR 得以獨立人工審查滿足外部審查閘門，AARM `v1.1.6` 升級必要平台範圍核定為 Antigravity（其餘平台入口保留並標示 `UNVERIFIED`） | Accepted | 2026-12-25 | PR／Review／Merge 流程、AARM 升級驗收範圍 | 部分取代 `ADR-0002` 之 Codex 單一品牌審查硬鎖（保留 10 PR 上限、精確 HEAD Hosted CI、zero unresolved findings、`expected HEAD SHA` 與 `ADR-0003` 安全邊界） |
 
 ## Decision Records
 
@@ -79,6 +80,46 @@ AARM v1.0.0 導入後連續完成 8 個 PR（PR #84–#91），其中 2 個（PR
 
 #### References
 - `.ai/FRAMEWORK_LOG.md`, `.ai/archive/backlog-2026-12-early.md`, `docs/aarm-v1-observation-baseline.md`
+
+### ADR-0007 — 平台中立獨立審查與純 Antigravity＋人工審查路線（鬆綁 Codex 單一品牌硬鎖）
+
+- 狀態：`Accepted`（經使用者 2026-12-25 明確核准）
+- 日期：`2026-12-25`
+- 影響範圍：PR／Review／Merge 審查閘門、AARM `v1.1.6` 選擇性升級驗收範圍（`.ai/decisions.md`, `.ai/project.md`, `docs/aarm-upgrade-v1.1.6.md`）
+- 決策者／來源：使用者明確指令「採這個『純 Antigravity＋人工審查』路線，codex review 如果之後有的話，可以補做，但不應該這樣直接鎖死。相關 decision.md 也做修正。」
+- 取代：`ADR-0002` 中「強制綁定單一外部審查品牌（官方 Codex Code Review）」之鎖定條款（`ADR-0002` 原文保留供稽核追溯；其餘閘門包括每輪 10 PR 上限、精確 HEAD Hosted CI CPU + Browser E2E、零未解 finding／thread、`expected HEAD SHA` 合併與禁止繞過均完全保留）
+- 被取代：`none`
+
+#### Context
+`ADR-0002` 最初將官方 Codex Code Review 設為所有 PR 合併前之唯一必備外部審查。實際推進 Draft PR #99（AARM `v1.1.6` 高風險選擇性升級）時，`chatgpt-codex-connector` 因配額上限無法審查（PR #99 comment `8033965921`），導致即使專案擁有者已準備以獨立人工審查搭配全新 Antigravity 冷啟動驗證，仍被單一外部服務配額完全鎖死。此鎖定亦與 AARM `v1.1.6`（`AG-035` 單一 AI 平台自主完備性及平台中立 Tier 1／Tier 3 獨立審查）精神衝突。
+
+#### Decision
+1. **解除單一品牌審查硬鎖，採平台中立獨立審查**：
+   - 官方 Codex Code Review 改為 **Tier 1 可用時優先**；若配額不足或服務不可用，**不得鎖死開發與高風險交付**，並允許於後續配額恢復時視需要補做。
+   - **高風險（Tier 3）PR**（含代理人框架更新、安全與交付閘門修改、破壞性資料或核心契約變更）：須取得**與實作者獨立的人工審查**（或合格外部獨立審查）＋精確 HEAD Hosted CI 全綠＋必要實機／等價性驗收＋綁定精確 HEAD 之專項核准；**不得**以同一開發上下文之自我審查或 Tier 2 子代理人備援取代。
+   - **一般低風險 PR**：官方 Codex Code Review 可用時優先；不可用或配額耗盡時，可採獨立人工審查，或依 `.ai/DELIVERY.md` 採 Tier 2 備援（最新 HEAD 完整 Hosted CI＋獨立乾淨上下文對抗式子代理人審查），並誠實標註限制。
+2. **AARM `v1.1.6` 升級必要平台範圍核定為 Antigravity**：
+   - 本次 PR #99 正式採用之必要實機冷啟動（L5）平台核定為 **Antigravity**，須以真正獨立之全新 Antigravity 會話掛載精確候選 HEAD（透過可丟棄私有隔離測試 repo 預設分支或本機切分支）完成實測；**不得**以同一開發對話之子代理人或靜態檢查冒充 L5。
+   - 其餘平台入口檔（`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.ai/platforms/*`）全部保留於 repo，未實測平台誠實標註 `UNVERIFIED`；日後若恢復或擴增其他平台（如 ChatGPT／Codex），再定向補驗必要能力即可，無需重裝框架。
+3. **不弱化任何既有安全與交付核心閘門**：
+   - 保留 `ADR-0002` 其餘條件（每輪最多 10 PR、精確 HEAD Hosted CPU + Browser E2E CI、零未解 finding／thread、無衝突、`expected HEAD SHA` 合併）、`ADR-0003`（禁未授權正式部署／敏感資料／外部教師模型／模型訓練／mock 冒充實機）與 `ADR-0006`（知識維護與本地 `NORMAL` Framework Log 邊界）。
+
+#### Alternatives Considered
+- **維持 `ADR-0002` Codex 單一硬鎖並持續無限期等待配額**：使單一外部服務配額成為所有高風險與日常維護之單點阻擋。
+- **允許 Tier 2 子代理人直接核准 Tier 3 高風險 PR**：違反獨立信任邊界與 AARM 核心安全原則，明確拒絕。
+
+#### Consequences
+- 正面：消除單一 AI 審查服務配額造成之流程鎖死；讓專案可在「純 Antigravity＋獨立人工審查＋Hosted CI」下合規推進，同時保留日後隨時補做 Codex Review 的彈性。
+- 代價／風險：高風險 PR 缺乏外部自動化 Bot 時，獨立人工審查須由維護者親自承擔審查責任；未實測之非 Antigravity 平台相容性維持 `UNVERIFIED` 直到另行補驗。
+- 後續義務：每次使用獨立人工審查替代外部 Bot 時，須於 PR 明確記錄精確審查 HEAD、審查範圍與結論；不得將同對話子代理人自審混稱為人工或外部審查。
+
+#### Verification
+- `.ai/decisions.md` 保留 `ADR-0001` 至 `ADR-0006` 全文並記錄 `ADR-0002` -> `ADR-0007` 取代鏈。
+- `.ai/project.md` 重要限制段落已同步引用 `ADR-0002`、`ADR-0007`（專案版本 metadata 維持 `v1.0.0` 直至正式合併採用）。
+- PR #99 精確 HEAD 須通過 Hosted CI（CPU + Browser E2E）、獨立靜態 L1/L2 複審、全新隔離 Antigravity L5 冷啟動實測及獨立人工審查與 L6 專項核准。
+
+#### References
+- `.ai/DELIVERY.md`, `.ai/UPGRADE_VERIFICATION.md`, `docs/aarm-upgrade-v1.1.6.md`, PR #99 comment `8033965921`
 
 ## 維護規則
 

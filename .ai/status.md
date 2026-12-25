@@ -1,10 +1,11 @@
 # Current status
-- Initialization: INITIALIZED; effective AARM v1.0.0.
-- Verified product base SHA: 54a0b3263695d7cbc5603cb826ef4e1430da5aea (PR #97 merged, CSV export).
-- Current task: DME-012 / provisional remaining time, branch `feat/job-remaining-estimate`, candidate pending CI/Review.
+- Initialization: INITIALIZED
+- Verified base SHA: eb786caf9c6ccfc36e10d9d97a6c84550744c9e5 (main; PR #99 AARM v1.1.6 + ADR-0007 & PR #101 metadata sync merged)
+- Current task IDs: `DME-012` / `feat/job-remaining-estimate` (PR #100 — provisional remaining-time estimate for async jobs)
 - Focus:
-  - PR #92/#95/#96 job reattachment, timing and baseline window-pair work observation merged; PR #97 CSV export merged.
-  - Current candidate adds additive remaining-time estimate to both async API families and demo; uses current-job observations, no queue prediction/history/calibration, no scheduling or model change. Tests authored, not yet executed in connector session.
-  - AARM v1.1.4 PR #99 at f0324e6637989f2e3b43da3e65659de90ebadb51 has current CI and Codex Review clean; necessary actual runtime and equivalence gates remain incomplete; frozen PR #98 retained. No formal adoption, no known-blocked CLI retry.
-  - P0 real H100 Kev/Clef and independent D3 research remain pending authorized environment; no real model claim.
-- Next: verify exact candidate CPU/Browser Hosted CI and official Codex Review under ADR-0002; check refs and applicable gates. Reconcile framework candidate if main advances.
+  - AARM `v1.1.6`（`43c804e6`）選擇性更新與 `ADR-0007`（平台中立獨立審查、Antigravity 必要 L5 範圍）已於 PR #99（`f62c022a0b`）正式併入 `main`，PR #101（`eb786caf9c`）已完成採用後 metadata 同步。
+  - 現行候選 PR #100（`feat/job-remaining-estimate`，`DME-012`）於共用非同步任務快照新增 `estimated_remaining_seconds` 並在兩組 API 與 `/demo` 顯示（僅使用當前任務執行耗時與基準配對進度，無排隊預測或校準宣稱）；已完成與 `main` 衝突調解，待最新 HEAD 本機測試、Hosted CI 與獨立審查通過。
+  - 依 `ADR-0006` 暫不初始化 `.ai/resource-profile.md`；本機 `.ai/logs/framework/` 若啟用僅限本地 `NORMAL` 記錄且由 `.git/info/exclude` 排除不提交 Git。
+  - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
+- Next action: 完成 PR #100（`feat/job-remaining-estimate`）最新 HEAD 本機驗證、Hosted CI（CPU + Browser E2E）與獨立審查（`ADR-0002` + `ADR-0007`），待核准後合併。
+- Updated UTC: 2026-12-25T06:20:00Z
