@@ -1,11 +1,11 @@
 # Current status
 - Initialization: INITIALIZED
-- Verified base SHA: f62c022a0b1f402f74e7e4f860d5928f224db745 (main; PR #99 merged — AARM v1.1.6 + ADR-0007 active)
-- Current task IDs: Post-adoption `.ai/` metadata sync; open product PR #100 (`DME-012` / `feat/job-remaining-estimate`)
+- Verified base SHA: eb786caf9c6ccfc36e10d9d97a6c84550744c9e5 (main; PR #99 AARM v1.1.6 + ADR-0007 & PR #101 metadata sync merged)
+- Current task IDs: `DME-012` / `feat/job-remaining-estimate` (PR #100 — provisional remaining-time estimate for async jobs)
 - Focus:
-  - AARM `v1.1.6`（`43c804e6`）選擇性更新與 `ADR-0007`（平台中立獨立審查、Antigravity 必要 L5 範圍）已於 PR #99（`f62c022a0b`）正式併入 `main`，合併後 Hosted CI 2/2 與切換後獨立 smoke 均 PASS；舊 Draft PR #98 已關閉、臨時 L5 測試 repo 已解除專案連結。
-  - 遠端現行唯一開放產品 PR 為 PR #100（`feat/job-remaining-estimate`，`DME-012` 非同步任務剩餘時間估計）；PR #97（CSV 結果匯出）已於 `54a0b326` 併入 `main`。
+  - AARM `v1.1.6`（`43c804e6`）選擇性更新與 `ADR-0007`（平台中立獨立審查、Antigravity 必要 L5 範圍）已於 PR #99（`f62c022a0b`）正式併入 `main`，PR #101（`eb786caf9c`）已完成採用後 metadata 同步。
+  - 現行候選 PR #100（`feat/job-remaining-estimate`，`DME-012`）於共用非同步任務快照新增 `estimated_remaining_seconds` 並在兩組 API 與 `/demo` 顯示（僅使用當前任務執行耗時與基準配對進度，無排隊預測或校準宣稱）；已完成與 `main` 衝突調解，待最新 HEAD 本機測試、Hosted CI 與獨立審查通過。
   - 依 `ADR-0006` 暫不初始化 `.ai/resource-profile.md`；本機 `.ai/logs/framework/` 若啟用僅限本地 `NORMAL` 記錄且由 `.git/info/exclude` 排除不提交 Git。
   - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
-- Next action: 合併本精簡 metadata 同步 PR 後，可接續檢視並推進開放中的 PR #100（`feat/job-remaining-estimate`），或於授權 H100 環境執行實機 P0。
-- Updated UTC: 2026-12-25T03:31:00Z
+- Next action: 完成 PR #100（`feat/job-remaining-estimate`）最新 HEAD 本機驗證、Hosted CI（CPU + Browser E2E）與獨立審查（`ADR-0002` + `ADR-0007`），待核准後合併。
+- Updated UTC: 2026-12-25T06:20:00Z
