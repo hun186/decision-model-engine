@@ -1,11 +1,11 @@
 # Current status
 - Initialization: INITIALIZED
-- Verified base SHA: eb786caf9c6ccfc36e10d9d97a6c84550744c9e5 (main; PR #99 AARM v1.1.6 + ADR-0007 & PR #101 metadata sync merged)
-- Current task IDs: `DME-012` / `feat/job-remaining-estimate` (PR #100 — provisional remaining-time estimate for async jobs)
+- Verified base SHA: 0a528c007ff39e8fb896922fd04bbfd8df9b3eb0 (main; PR #100 `DME-012` merged)
+- Current task IDs: `DME-016` / `feat/dme-016-conda-launcher` (operator convenience Conda launch scripts)
 - Focus:
-  - AARM `v1.1.6`（`43c804e6`）選擇性更新與 `ADR-0007`（平台中立獨立審查、Antigravity 必要 L5 範圍）已於 PR #99（`f62c022a0b`）正式併入 `main`，PR #101（`eb786caf9c`）已完成採用後 metadata 同步。
-  - 現行候選 PR #100（`feat/job-remaining-estimate`，`DME-012`）於共用非同步任務快照新增 `estimated_remaining_seconds` 並在兩組 API 與 `/demo` 顯示（僅使用當前任務執行耗時與基準配對進度，無排隊預測或校準宣稱）；已完成與 `main` 衝突調解，待最新 HEAD 本機測試、Hosted CI 與獨立審查通過。
+  - PR #100（`DME-012` 非同步任務剩餘時間估計）已於 `0a528c007f` 併入 `main`；AARM `v1.1.6` 與 `ADR-0007` 維持啟用。
+  - 現行候選 `feat/dme-016-conda-launcher` 新增 `scripts/launch_dme_conda.sh` 與 `scripts/launch_dme_conda.bat`（強制 loopback 與 `DME_API_KEY`，不放寬遠端 HTTP 安全策略）及 22 項腳本契約測試（`tests/test_launch_scripts.py`）。
   - 依 `ADR-0006` 暫不初始化 `.ai/resource-profile.md`；本機 `.ai/logs/framework/` 若啟用僅限本地 `NORMAL` 記錄且由 `.git/info/exclude` 排除不提交 Git。
   - 專案核心 P0 仍為真實 H100／中文業務語料對 Kev-9B 與 Clef-Flash 9B 實機評測，以及 D3 Pilot40 後續高解析度獨立影像與雙人獨立標註研究閘門。
-- Next action: 完成 PR #100（`feat/job-remaining-estimate`）最新 HEAD 本機驗證、Hosted CI（CPU + Browser E2E）與獨立審查（`ADR-0002` + `ADR-0007`），待核准後合併。
-- Updated UTC: 2026-12-25T06:20:00Z
+- Next action: 完成 `DME-016` PR 的 Hosted CI（CPU + Browser E2E）與獨立審查（`ADR-0002` + `ADR-0007`），待核准後合併。
+- Updated UTC: 2026-12-25T08:36:00Z
