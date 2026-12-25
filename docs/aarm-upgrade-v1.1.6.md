@@ -4,16 +4,16 @@
 
 - Target: `hun186/decision-model-engine`, `main` baseline `54a0b3263695d7cbc5603cb826ef4e1430da5aea`. Effective framework on `main` remains `v1.0.0` @ `7962d0b099e00fa29cb7b9a5f11273fed5d28c03`.
 - Official Stable `v1.1.6` [Release](https://github.com/hun186/ai-project-md-template/releases/tag/v1.1.6), ID `495942921`, published `2026-12-24T10:15:50Z`, not draft/prerelease. Tag commit `43c804e65a2fbb14c54c90cd3414081c62d6a137` equals merged central [PR #45](https://github.com/hun186/ai-project-md-template/pull/45), template tree `1a4b7987624d3571220b997fbee9c722e6c742e4`. (`v1.1.5` @ `df867fab97f9914e5470d0905900781d91f65949` touched central `docs/` only, with zero `template/` changes.)
-- Existing Draft PR #99 branch `chore/aarm-v1.1.3-upgrade` retained (no duplicate branch/PR); previous `v1.1.4` candidate `f0324e6637989f2e3b43da3e65659de90ebadb51` is the parent commit of this continuation. Resulting candidate SHA is recorded in PR metadata and verification checkpoints. Prior reports (`docs/aarm-upgrade-v1.1.3.md`, `docs/aarm-upgrade-v1.1.4.md`) and frozen Draft PR #98 (`52c92823ccfa86560a322b50825042d6ec3cca9f`) are preserved untouched.
-- Owner explicitly approved advancing existing Draft PR #99 to official Stable `v1.1.6` (`43c804e6`), preserving all DME knowledge and ADRs (`ADR-0002`, `ADR-0003`, `ADR-0006`), running static preservation checks, exact-HEAD Hosted CI, official `@codex review`, and isolated verification in this Antigravity VM, with **no automatic merge to `main`**.
-- Existing owner-confirmed prospective policy scope ([#99 comment 7694703032](https://github.com/hun186/decision-model-engine/pull/99#issuecomment-7694703032)) retains ChatGPT, Codex, Antigravity, and other actual necessary multi-platform capabilities without silent retirement or expanded permissions. Under effective `v1.0.0` governance, candidate rules never self-authorize; L1–L6 gates, DME `ADR-0002`/`0003`/`0006`, and bound owner approval remain mandatory.
+- Existing Draft PR #99 branch `chore/aarm-v1.1.3-upgrade` retained (no duplicate branch/PR); previous `v1.1.4` candidate `f0324e6637989f2e3b43da3e65659de90ebadb51` is the ancestor commit of this continuation. Resulting candidate SHA is recorded in PR metadata and verification checkpoints. Prior reports (`docs/aarm-upgrade-v1.1.3.md`, `docs/aarm-upgrade-v1.1.4.md`) and frozen Draft PR #98 (`52c92823ccfa86560a322b50825042d6ec3cca9f`) are preserved untouched.
+- Owner explicitly approved advancing existing Draft PR #99 to official Stable `v1.1.6` (`43c804e6`), preserving all DME knowledge and ADRs (`ADR-0002`, `ADR-0003`, `ADR-0006`), and subsequently explicitly approved `ADR-0007` (2026-12-25): adopting the **Antigravity + independent human review** pathway so that official Codex Code Review remains **preferred when available (and optional to supplement later)** rather than a single-vendor hard lock, and scoping the necessary runtime platform for this upgrade adoption to **Antigravity** (preserving ChatGPT, Codex, Claude, Copilot, and Gemini entrypoints in-repo and honestly marking unverified platforms `UNVERIFIED` until separately tested).
+- Under effective `v1.0.0` governance, candidate rules never self-authorize; L1–L6 gates, exact-HEAD Hosted CI (CPU + Browser E2E), independent human review (for Tier 3 high-risk changes when external bot quota is unavailable), true fresh-session Antigravity L5 cold-start verification (via disposable private isolated test repo default branch or local checkout), and bound L6 owner approval remain mandatory. No automatic merge to `main`.
 
 ## Exact source mapping and preservation
 
 Complete 41-path template tree comparison (`v1.0.0` -> `v1.1.4` -> `v1.1.6`):
-- **21 imported exact official `v1.1.6` blobs**: 18 updated in this commit (table below) + 3 unchanged since `v1.1.3`/`v1.1.4` (`.ai/FRAMEWORK_LOG.md`, `.ai/UPGRADE.md`, `.ai/templates/upgrade-report.template.md`).
+- **21 imported exact official `v1.1.6` blobs**: 18 updated from `v1.1.4` (table below) + 3 unchanged since `v1.1.3`/`v1.1.4` (`.ai/FRAMEWORK_LOG.md`, `.ai/UPGRADE.md`, `.ai/templates/upgrade-report.template.md`).
 - **8 unchanged shared template/protocol files**: byte-identical across `v1.0.0`, `v1.1.4`, `v1.1.6`, and DME baseline.
-- **12 customized DME project files preserved**: `.ai/project.md` and `.ai/evidence.md` (both had upstream `template/` edits in `v1.1.0–v1.1.6` and are preserved untouched to protect DME metadata and verification ledger), plus `.ai/architecture.md`, `.ai/backlog.md`, `.ai/contracts.md`, `.ai/decisions.md`, `.ai/known_issues.md`, `.ai/memory.md`, `.ai/workflows.md`, `.ai/archive/README.md` untouched, and `.ai/status.md`/`.ai/handoff.md` with only the top candidate notice line updated (historical bodies preserved byte-for-byte).
+- **12 customized DME project files preserved**: `.ai/evidence.md`, `.ai/architecture.md`, `.ai/backlog.md`, `.ai/contracts.md`, `.ai/known_issues.md`, `.ai/memory.md`, `.ai/workflows.md`, `.ai/archive/README.md` remain completely untouched; `.ai/decisions.md` preserves all historical decisions verbatim and adds owner-approved `ADR-0007`; `.ai/project.md` preserves all metadata (`v1.0.0` until post-merge adoption) and knowledge while syncing the delivery-gate bullet to `ADR-0007`; `.ai/status.md`/`.ai/handoff.md` update only the top candidate notice line (historical bodies preserved byte-for-byte).
 
 ### Increment from `v1.1.4` (`f0324e6637`) to `v1.1.6` (`43c804e6`)
 
@@ -41,21 +41,22 @@ All 18 updated rule/entrypoint files matched the uncustomized `v1.1.4` blobs bef
 | `.ai/templates/upgrade-test-matrix.template.md` | `ea7b9897a0888abe99793c90c7a5598bb69cf6db` | `bc8ad9088edf5a55d6b46a3c1d7232a25dd57597` | AG-035 entry-mode column alignment |
 
 Scope guardrails:
-- Zero product code (`dme/`), test (`tests/`), CI workflow (`.github/workflows/`), config, data, or DME ADR changes.
+- Zero product code (`dme/`), test (`tests/`), CI workflow (`.github/workflows/`), config, or data changes; project-knowledge edits are strictly limited to owner-approved `ADR-0007` (`.ai/decisions.md` + `.ai/project.md` delivery-gate bullet) and candidate notices (`.ai/status.md`, `.ai/handoff.md`).
 - Zero deleted files; zero `.ai/resource-profile.md` creation; zero raw log commits; zero `TEST_ONLY` activation in DME.
 - Anti-leakage: no test answer keys or concrete subject prompts are included in this report.
 
 ## Acceptance continuation & honest boundaries
 
-Prior exact-head CI and official Codex Code Review results on `v1.1.3` (`cea2290135`) and `v1.1.4` (`f0324e6637`) are strictly historical and never reused for this new `v1.1.6` HEAD. Because `v1.1.6` modifies all 4 root platform entrypoints, 4 platform guides, `CORE.md`, `DELIVERY.md`, `RESUME.md`, `COLLABORATION.md`, `UPDATE_FRAMEWORK.md`, and `UPGRADE_VERIFICATION.md`, the affected L1–L5 surface expands and requires fresh verification:
+Prior exact-head CI and official Codex Code Review results on `v1.1.3` (`cea2290135`), `v1.1.4` (`f0324e6637`), and earlier `v1.1.6` snapshots (`917526a97a`, `e911409032`) are strictly historical and never reused for the current HEAD.
 
 | Gate | Status at commit time | Notes |
 |---|---|---|
-| L1 Content Preservation | Partial (file-level 41/41 & full-repo readback verified; full effective-obligation denominator pending independent certification) | Zero deletions; all 12 customized DME files preserved |
-| L2 Semantic Equivalence | Pending independent certification | DME `ADR-0002`/`0003`/`0006` and stricter gates preserved; `TEST_ONLY` strictly non-active in DME |
-| L3–L5 Runtime / Cold Start | Incomplete (`PREPARED_PENDING_RUNTIME`) | Isolated Antigravity clean-context verification to be executed & recorded on PR; cannot substitute for ChatGPT/Codex native auto-load or cross-platform handoff |
-| L6 Retirement / Switch Gate | `BLOCKED` | Formal switch/merge approval is NOT requested until required gates pass |
-| Hosted CPU + Browser CI & Official Codex Review | Required fresh on exact new HEAD | Tracked on Draft PR #99 (`ADR-0002`; never substitutes for L3–L5) |
+| L1 Content Preservation | Static 41/41 & full-repo readback verified; re-audit on final HEAD | Zero deletions; all historical DME knowledge and ADRs preserved verbatim; `ADR-0007` added per owner direction |
+| L2 Semantic Equivalence | Static clean-context audit verified on `v1.1.6` rules; re-audit on final HEAD | DME `ADR-0002`/`0003`/`0006`/`0007` aligned; `TEST_ONLY` strictly non-active in DME |
+| L3–L5 Runtime / Cold Start | `PREPARED_PENDING_RUNTIME` (necessary platform: **Antigravity** per `ADR-0007`) | Requires true fresh-session Antigravity cold-start verification on exact HEAD (disposable private isolated test repo default branch); ChatGPT/Codex/other platforms retained in-repo and labeled `UNVERIFIED` |
+| L6 Retirement / Switch Gate | `BLOCKED` | Formal switch/merge approval requested only after L5 cold-start, exact-HEAD Hosted CI, and independent human review pass |
+| Hosted CPU + Browser CI | Required fresh on exact new HEAD | Tracked on Draft PR #99 (never substitutes for L3–L5) |
+| Tier 3 Independent Review (`ADR-0007`) | Pending independent human review on exact HEAD | Codex Code Review quota exhausted at `917526a97a` (`8033965921`); per `ADR-0007`, independent human review satisfies Tier 3 gate and Codex Review may be supplemented later if quota recovers |
 
 Rollback plan:
 - Before formal merge: keep `main` (`54a0b326`) untouched; abandoning PR #99 requires zero reset or history changes on `main`.
