@@ -59,7 +59,7 @@ case "$DME_HOST" in
     ;;
 esac
 
-if [[ ! "$DME_PORT" =~ ^[0-9]+$ ]] || ((10#$DME_PORT < 1 || 10#$DME_PORT > 65535)); then
+if [[ ! "$DME_PORT" =~ ^[1-9][0-9]{0,4}$ ]] || ((DME_PORT > 65535)); then
   echo "Invalid DME_PORT '$DME_PORT': must be an integer between 1 and 65535." >&2
   exit 2
 fi

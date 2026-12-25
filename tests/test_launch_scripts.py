@@ -61,7 +61,7 @@ def test_launch_sh_rejects_non_loopback_host(tmp_path: Path, bad_host: str) -> N
     assert "ARGS:" not in proc.stdout
 
 
-@pytest.mark.parametrize("bad_port", ["0", "65536", "-1", "abc", "9012;id"])
+@pytest.mark.parametrize("bad_port", ["0", "0009012", "65536", "18446744073709560628", "-1", "abc", "9012;id"])
 def test_launch_sh_rejects_invalid_port(tmp_path: Path, bad_port: str) -> None:
     fake = _make_fake_conda(tmp_path)
     env = _base_env(fake, DME_PORT=bad_port)
@@ -116,7 +116,12 @@ def test_launch_sh_missing_conda_exits_127(tmp_path: Path) -> None:
 
 def test_launch_bat_static_security_guards() -> None:
     content = BAT_SCRIPT.read_text(encoding="utf-8")
-    assert 'if "%DME_API_KEY%"==""' in content
-    assert 'if /i "%DME_HOST%"=="127.0.0.1"' in content
+    assert "setlocal EnableExtensions EnableDelayedExpansion" in content
+    assert "if not defined DME_API_KEY (" in content
+    assert "%DME_API_KEY%" not in content
+    assert "!DME_API_KEY!" not in content
+    assert 'if /i "!DME_HOST!"=="127.0.0.1"' in content
     assert "Refusing non-loopback DME_HOST" in content
-    assert "conda run --no-capture-output -n \"%DME_CONDA_ENV%\" python -m uvicorn dme.api:app" in content
+    assert "Invalid DME_CONDA_ENV" in content
+    assert "Invalid DME_PORT" in content
+    assert 'conda run --no-capture-output -n "!DME_CONDA_ENV!" python -m uvicorn dme.api:app --host "!DME_HOST!" --port "!DME_PORT!"' in content
