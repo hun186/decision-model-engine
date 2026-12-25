@@ -16,8 +16,9 @@ if not defined DME_CONDA_ENV set "DME_CONDA_ENV=DME"
 if not defined DME_HOST set "DME_HOST=127.0.0.1"
 if not defined DME_PORT set "DME_PORT=9012"
 
+setlocal DisableDelayedExpansion
 cmd /v:on /c "echo(!DME_CONDA_ENV!" | findstr /r "^[A-Za-z0-9._-][A-Za-z0-9._-]*$" >nul
-if errorlevel 1 (
+endlocal & if errorlevel 1 (
   echo Invalid DME_CONDA_ENV: must match ^^[A-Za-z0-9._-]+$ 1>&2
   exit /b 2
 )
@@ -31,8 +32,9 @@ if "!LOOPBACK_OK!"=="0" (
   exit /b 2
 )
 
+setlocal DisableDelayedExpansion
 cmd /v:on /c "echo(!DME_PORT!" | findstr /r "^[1-9][0-9]*$" >nul
-if errorlevel 1 (
+endlocal & if errorlevel 1 (
   echo Invalid DME_PORT "!DME_PORT!": must be an integer between 1 and 65535. 1>&2
   exit /b 2
 )
