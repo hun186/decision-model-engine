@@ -6,10 +6,11 @@
 
 - AI 框架來源：`hun186/ai-project-md-template`
 - 框架狀態：`UNIVERSAL_ACTIVE`
-- 已導入框架 Commit SHA：`7962d0b099e00fa29cb7b9a5f11273fed5d28c03`（tag `v1.0.0`）
+- 原始導入框架 Commit SHA：`7962d0b099e00fa29cb7b9a5f11273fed5d28c03`（tag `v1.0.0`，PR #85）
+- 已採用選擇性更新：`v1.1.6`（Stable Release ID `495942921`，commit `43c804e65a2fbb14c54c90cd3414081c62d6a137`，template tree `1a4b7987624d3571220b997fbee9c722e6c742e4`；PR #99 合併於 `f62c022a0b1f402f74e7e4f860d5928f224db745`；已實測必要平台：Antigravity，其餘平台入口保留並標示 `UNVERIFIED`）
 - 初始化狀態：`INITIALIZED`
-- 最後查證日期：`2026-12-13` (UTC)
-- 查證基準：repo `hun186/decision-model-engine`，branch `main`，base HEAD `1e8564dd4dea0692f8d85fb64689186552504495`
+- 最後查證日期：`2026-12-25` (UTC)
+- 查證基準：repo `hun186/decision-model-engine`，branch `main`，base HEAD `f62c022a0b1f402f74e7e4f860d5928f224db745`
 - 維護責任：`待確認`
 
 ## 一句話目的
